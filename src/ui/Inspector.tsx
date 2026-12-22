@@ -147,6 +147,10 @@ const FIELDS: readonly Field[] = [
     range: (_radix, limits) => [limits.min, limits.max],
     show: String,
   },
+  { param: 'to', label: msg('Width out'), range: (_radix, limits) => [limits.min, limits.max], show: String },
+  { param: 'rows', label: msg('Rows'), range: (_radix, limits) => [limits.min, limits.max], show: String },
+  { param: 'cols', label: msg('Columns'), range: (_radix, limits) => [limits.min, limits.max], show: String },
+  { param: 'seed', label: msg('Seed'), range: (_radix, limits) => [limits.min, limits.max], show: String },
 ]
 
 /** What the select digits steer, where it is not a choice among ways. */
@@ -160,6 +164,8 @@ const CHOICES: readonly { param: string; label: string; options: readonly string
   { param: 'left', label: msg('Direction'), options: [msg('Down (right)'), msg('Up (left)')] },
   { param: 'rotate', label: msg('Brings in'), options: [msg('Zeros'), msg('The digits pushed out')] },
   { param: 'up', label: msg('Pulls to'), options: [msg('0 (down)'), msg('The top value (up)')] },
+  { param: 'sign', label: msg('Fills with'), options: [msg('Zeros'), msg('The sign')] },
+  { param: 'priority', label: msg('Two inputs on'), options: [msg('Give X'), msg('The highest wins')] },
   {
     param: 'color',
     label: msg('Light'),

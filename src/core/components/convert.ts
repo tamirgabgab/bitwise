@@ -63,3 +63,27 @@ export const fromBits: ComponentDef = {
     return { outputs: { out: [value < radix ? value : X] } }
   },
 }
+
+/**
+ * A bit extender: a bus made wider or narrower. The digits that are added
+ * on top are 0, or with `sign` set, the top value when the highest digit is
+ * in the upper half of the radix (a negative number in the radix's
+ * complement) and 0 otherwise. A narrower bus keeps the lowest digits.
+ */
+export const bitExtender: ComponentDef = {
+  type: 'extend',
+  params: { width: { default: 4, min: 1, max: 64 }, to: { default: 8, min: 1, max: 64 }, sign: { default: 0, min: 0, max: 1 } },
+  ports({ width, to }) {
+    return [
+      { name: 'in', direction: 'in', width },
+      { name: 'out', direction: 'out', width: to },
+    ]
+  },
+  evaluate(inputs, { width, to, sign }, _state, { radix }) {
+    const digits = inputs.in.map((digit) => (digit < 0 || digit >= radix ? X : digit))
+    const top = digits[width - 1]
+    const fill = sign === 0 ? 0 : top === X ? X : 2 * top >= radix ? radix - 1 : 0
+    const out = Array.from({ length: to }, (_, index) => (index < width ? digits[index] : fill))
+    return { outputs: { out } }
+  },
+}

@@ -124,9 +124,11 @@ export interface SymbolReadout {
    * How the digits are shown: as a number with its decimal value (the
    * default), as seven segments lit by their pins (`segments`, the pins in
    * the order a to g and the point), or as one character in seven segments
-   * (`character`, the value of a bus).
+   * (`character`, the value of a bus), as lines of text from the part's
+   * screen (`screen`, from `digits`, the top left, `size` the height of a
+   * line), or as a grid of lamps, one row per pin (`matrix`).
    */
-  readonly kind?: 'number' | 'segments' | 'character'
+  readonly kind?: 'number' | 'segments' | 'character' | 'screen' | 'matrix'
   /** The pins that carry the digits, least significant first. */
   readonly pins: readonly string[]
   /** The middle of the digits, written in the circuit's radix. */
@@ -888,6 +890,27 @@ function largeSymbol(type: string, params: Readonly<Record<string, number>>): Co
         [{ name: 'q', text: 'Q', bus }],
         [{ name: 'reset', text: 'R' }],
       )
+    case 'encoder':
+      return blockSymbol(
+        'Encoder',
+        numberedPins('in', params.inputs, false),
+        [
+          { name: 'out', text: '', bus: (params.select ?? 1) > 1 },
+          { name: 'valid', text: 'V' },
+        ],
+      )
+    case 'extend':
+      return blockSymbol(
+        params.sign === 1 ? 'Sign ext' : 'Extend',
+        [{ name: 'in', text: '', bus: (params.width ?? 4) > 1 }],
+        [{ name: 'out', text: '', bus: (params.to ?? 8) > 1 }],
+      )
+    case 'random':
+      return blockSymbol(
+        'Random',
+        [{ name: 'clk', text: '', clock: true }],
+        [{ name: 'out', text: '', bus: (params.width ?? 4) > 1 }],
+      )
     case 'shiftreg':
       return blockSymbol(
         'Shift',
@@ -1101,6 +1124,91 @@ function pullSymbol(width: number, up: boolean): ComponentSymbol {
   }
 }
 
+/** A text terminal: a screen of a few lines, its data and controls on the left. */
+function terminalSymbol(width: number): ComponentSymbol {
+  const inputs: { name: string; text: string; clock?: boolean }[] = [
+    { name: 'data', text: 'D' },
+    { name: 'clk', text: '', clock: true },
+    { name: 'we', text: 'WE' },
+    { name: 'clear', text: 'Clr' },
+  ]
+  return {
+    pins: inputs.map((pin, index): PinGeometry => ({
+      name: pin.name,
+      direction: 'in',
+      pos: { x: -9, y: index * 2 - 3 },
+      dir: LEFT,
+      ...(pin.name === 'data' && width > 1 ? { weight: 2 } : {}),
+    })),
+    bounds: { x0: -9, y0: -5, x1: 9, y1: 5 },
+    notes: inputs.map((pin, index): SymbolLabel => ({ text: pin.text, pos: { x: -6.9, y: index * 2 - 3 }, size: 0.55 })),
+    readout: { kind: 'screen', pins: [], digits: { x: -5.4, y: -3.6 }, decimal: { x: 0, y: 0 }, size: 1.25 },
+    draw(ctx) {
+      ctx.beginPath()
+      ctx.roundRect(-8, -5, 17, 10, 0.3)
+      ctx.fill()
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.roundRect(-5.8, -4.3, 14.1, 8.6, 0.2)
+      ctx.stroke()
+    },
+  }
+}
+
+/** A keyboard: what waits in it written across, the clock and Read in, the data out. */
+function keyboardSymbol(width: number): ComponentSymbol {
+  return {
+    pins: [
+      { name: 'clk', direction: 'in', pos: { x: -7, y: -1 }, dir: LEFT },
+      { name: 'read', direction: 'in', pos: { x: -7, y: 1 }, dir: LEFT },
+      { name: 'data', direction: 'out', pos: { x: 7, y: -1 }, dir: RIGHT, ...(width > 1 ? { weight: 2 } : {}) },
+      { name: 'avail', direction: 'out', pos: { x: 7, y: 1 }, dir: RIGHT },
+    ],
+    bounds: { x0: -7, y0: -3, x1: 7, y1: 3 },
+    notes: [
+      { text: 'Keyboard', pos: { x: 0, y: -2 }, size: 0.7 },
+      { text: 'Rd', pos: { x: -4.9, y: 1 }, size: 0.55 },
+      { text: 'D', pos: { x: 5.1, y: -1 }, size: 0.55 },
+      { text: 'Av', pos: { x: 5, y: 1 }, size: 0.55 },
+    ],
+    readout: { kind: 'screen', pins: [], digits: { x: -3.6, y: -0.2 }, decimal: { x: 0, y: 0 }, size: 1.2 },
+    draw(ctx) {
+      ctx.beginPath()
+      ctx.roundRect(-6, -3, 12, 6, 0.3)
+      ctx.fill()
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(-6, -1.3)
+      ctx.lineTo(6, -1.3)
+      ctx.stroke()
+    },
+  }
+}
+
+/** A matrix of lamps, one row per input bus. */
+function matrixSymbol(rows: number, cols: number): ComponentSymbol {
+  const height = Math.max(rows, 2)
+  const top = 0 - Math.floor(height / 2)
+  const pins: PinGeometry[] = Array.from({ length: rows }, (_, index) => ({
+    name: `r${index}`,
+    direction: 'in',
+    pos: { x: -2, y: top + index },
+    dir: LEFT,
+    ...(cols > 1 ? { weight: 2 } : {}),
+  }))
+  return {
+    pins,
+    bounds: { x0: -2, y0: top - 1, x1: cols, y1: top + height },
+    readout: { kind: 'matrix', pins: pins.map((pin) => pin.name), digits: { x: 0, y: top }, decimal: { x: 0, y: 0 }, size: 1 },
+    draw(ctx) {
+      ctx.beginPath()
+      ctx.roundRect(-1, top - 1, cols + 1, height + 1, 0.3)
+      ctx.fill()
+      ctx.stroke()
+    },
+  }
+}
+
 function buildSymbol(type: string, params: Readonly<Record<string, number>>): ComponentSymbol {
   switch (type) {
     case 'clock':
@@ -1138,6 +1246,12 @@ function buildSymbol(type: string, params: Readonly<Record<string, number>>): Co
       return displaySymbol(params.digits)
     case 'seg7':
       return segmentsSymbol()
+    case 'terminal':
+      return terminalSymbol(params.width ?? 7)
+    case 'keyboard':
+      return keyboardSymbol(params.width ?? 7)
+    case 'matrix':
+      return matrixSymbol(params.rows ?? 5, params.cols ?? 5)
     case 'digit':
       return characterSymbol(params.width ?? 4)
     case 'tristate':

@@ -73,6 +73,12 @@ export interface ComponentDef<S = unknown> {
    * RAM has it.
    */
   memory?(state: S): readonly Signal[]
+  /**
+   * Lines of text a part shows on its face out of its state, such as what a
+   * terminal has printed or what a keyboard holds. Only parts with a screen
+   * have it.
+   */
+  screen?(state: S): readonly string[]
 }
 
 /** Fills in defaults and rejects unknown, fractional or out-of-range values. */

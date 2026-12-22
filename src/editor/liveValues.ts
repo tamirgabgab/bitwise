@@ -36,6 +36,8 @@ export interface LiveValues {
   output(componentId: string, port: string): Digit
   /** The same, every digit of it. */
   outputSignal(componentId: string, port: string): Signal
+  /** The lines a part with a screen shows: a terminal, a keyboard. */
+  screen(componentId: string): readonly string[] | undefined
 }
 
 const FLOATING: WireValue = { digit: Z, signal: [Z], conflict: false, mixed: false }
@@ -103,6 +105,7 @@ export function readLiveValues(doc: CircuitDoc, bridge: SimBridge): LiveValues {
     net,
     faceSignal,
     outputSignal,
+    screen: (componentId) => bridge.screenOf(componentId),
     at(terminal) {
       const key = terminalKey(terminal)
       const name = netOf.get(key)

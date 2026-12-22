@@ -354,6 +354,21 @@ export function switchValue(docId: string): InputValue | undefined {
   return current().bridge.inputValues()[docId]
 }
 
+/** The lines a part of the open circuit with a screen shows. */
+export function screenOf(docId: string): readonly string[] | undefined {
+  return current().bridge.screenOf(docId)
+}
+
+/** Types a character, by its code, into a keyboard of the open circuit. */
+export function typeOnKeyboard(docId: string, code: number): boolean {
+  const { bridge, runner } = current()
+  if (!bridge.typeOn(docId, code)) return false
+  runner.nudge()
+  useSim.setState({ pokes: useSim.getState().pokes + 1 })
+  publish()
+  return true
+}
+
 /** Presses a push button or lets go of it. */
 export function holdButton(docId: string, pressed: boolean): void {
   const { bridge, runner } = current()

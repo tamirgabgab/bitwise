@@ -7,6 +7,7 @@ declare global {
     bitwise?: {
       parts(): { id: string; type: string; label?: string }[]
       wires(): string[][]
+      screen(id: string): readonly string[] | null
       part(id: string): Point | null
       pin(id: string, port: string): Point | null
     }

@@ -404,6 +404,12 @@ export class Simulator {
     return this.instance(id).state
   }
 
+  /** The lines a part with a screen shows, or undefined for a part without one. */
+  getScreen(id: ComponentId): readonly string[] | undefined {
+    const instance = this.instance(id)
+    return instance.def.screen?.(instance.state)
+  }
+
   /** The value a memory part keeps, or undefined for a part that keeps none. */
   getStored(id: ComponentId): Signal | undefined {
     const instance = this.instance(id)

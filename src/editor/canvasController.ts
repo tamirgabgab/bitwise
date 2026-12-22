@@ -29,6 +29,7 @@ import {
   evaluatedParts,
   holdButton,
   pokeInput,
+  typeOnKeyboard,
   pressKey,
   releaseKey,
   releaseKeys,
@@ -556,6 +557,20 @@ export class CanvasController {
     if (hit.kind === 'pin') return terminalEnd(doc, hit.terminal)
     if (hit.kind === 'junction' || hit.kind === 'wire') return { pos: hit.pos }
     return undefined
+  }
+
+  /** Sends a key to the one selected keyboard, if one is selected. True when it took the key. */
+  private typeOnSelectedKeyboard(event: KeyboardEvent): boolean {
+    const { selection, doc } = useEditor.getState()
+    if (selection.size !== 1 || event.ctrlKey || event.metaKey || event.altKey) return false
+    const [id] = selection
+    if (doc.components[id]?.type !== 'keyboard') return false
+    const code =
+      event.key === 'Enter' ? 10 : event.key === 'Backspace' ? 8 : event.key.length === 1 ? event.key.charCodeAt(0) : undefined
+    if (code === undefined || code > 126) return false
+    event.preventDefault()
+    typeOnKeyboard(id, code)
+    return true
   }
 
   /** How much further a finger reaches than a mouse, in grid units at the present zoom. */
@@ -1141,6 +1156,8 @@ export class CanvasController {
       this.requestDraw()
       return
     }
+    // A selected keyboard takes what is typed, before any shortcut.
+    if (this.typeOnSelectedKeyboard(event)) return
     const state = useEditor.getState()
     const command = event.ctrlKey || event.metaKey
     // `code` names the physical key, so shortcuts work on any keyboard layout.

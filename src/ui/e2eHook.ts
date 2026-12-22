@@ -1,6 +1,7 @@
 import { terminalEnd } from '../editor/document.ts'
 import { useEditor } from '../editor/store.ts'
 import { worldToScreen } from '../editor/view.ts'
+import { screenOf } from '../editor/session.ts'
 
 /*
  * What the end-to-end tests (`e2e/`) need to know and cannot read off the
@@ -29,6 +30,8 @@ export interface E2EHook {
   part(id: string): Point | null
   /** Where a pin of a part is on the page, in CSS pixels. */
   pin(id: string, port: string): Point | null
+  /** The lines a part with a screen shows, such as a terminal. */
+  screen(id: string): readonly string[] | null
 }
 
 declare global {
@@ -61,6 +64,7 @@ export function installE2EHook(): void {
       const part = useEditor.getState().doc.components[id]
       return part ? onPage(part.pos) : null
     },
+    screen: (id) => screenOf(id) ?? null,
     pin(id, port) {
       const end = terminalEnd(useEditor.getState().doc, { kind: 'pin', component: id, port })
       return end ? onPage(end.pos) : null

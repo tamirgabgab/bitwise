@@ -19,6 +19,8 @@ export { ALU_OPERATIONS } from './components/arith.ts'
 export { branchWidths } from './components/bus.ts'
 export { MAX_BITS } from './components/convert.ts'
 export { MAX_WAYS } from './components/select.ts'
+export { typed } from './components/peripheral.ts'
+export type { KeyboardState } from './components/peripheral.ts'
 export { TABLE_CELLS, tableCell } from './components/table.ts'
 export {
   MAX_ADDRESS,

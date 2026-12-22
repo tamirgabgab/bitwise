@@ -41,6 +41,12 @@ const NAMES: Readonly<Record<string, string>> = {
   seg7: msg('Seven-segment display'),
   digit: msg('Digit display'),
   shiftreg: msg('Shift register'),
+  encoder: msg('Encoder'),
+  extend: msg('Bit extender'),
+  keyboard: msg('Keyboard'),
+  terminal: msg('Terminal'),
+  matrix: msg('Lamp matrix'),
+  random: msg('Random'),
   tff: msg('T flip-flop'),
   jkff: msg('JK flip-flop'),
   cycle: msg('Cycle'),
@@ -130,6 +136,30 @@ const HINTS: Readonly<Record<string, readonly [binary: string, general: string]>
   shiftreg: [
     msg('On each rising clock edge the digits move up one place and Din comes in at the bottom'),
     msg('On each rising clock edge the digits move up one place and Din comes in at the bottom'),
+  ],
+  encoder: [
+    msg('Gives the number of the input that is 1, and V says whether one is'),
+    msg('Gives the number of the input at the top value, and V says whether one is'),
+  ],
+  extend: [
+    msg('Makes a bus wider with zeros or with its sign, or narrower'),
+    msg('Makes a bus wider with zeros or with its sign, or narrower'),
+  ],
+  keyboard: [
+    msg('Select it and type: Data shows the oldest character, read away on a clock edge while Rd is 1'),
+    msg('Select it and type: Data shows the oldest character, read away on a clock edge while Rd is at the top value'),
+  ],
+  terminal: [
+    msg('Prints the character on D on each rising clock edge while WE is 1'),
+    msg('Prints the character on D on each rising clock edge while WE is at the top value'),
+  ],
+  matrix: [
+    msg('A grid of lamps: one bus per row, each digit of it one lamp'),
+    msg('A grid of lamps: one bus per row, each digit lit at the top value'),
+  ],
+  random: [
+    msg('A new random number on each rising clock edge, the same ones again from the same seed'),
+    msg('A new random number on each rising clock edge, the same ones again from the same seed'),
   ],
   dff: [
     msg('Takes the value of D each time the clock rises, and keeps it until the next'),
@@ -289,6 +319,12 @@ const KEYWORDS: Readonly<Record<string, string>> = {
   seg7: msg('seven segment led digit screen'),
   digit: msg('hex digit seven segment screen'),
   shiftreg: msg('shift serial parallel register'),
+  encoder: msg('encode priority number index'),
+  extend: msg('sign zero extend widen narrow truncate'),
+  keyboard: msg('keyboard type input ascii character'),
+  terminal: msg('terminal screen print text ascii character console'),
+  matrix: msg('led dot matrix grid pixels screen'),
+  random: msg('random noise dice chance generator'),
   tff: msg('flip-flop toggle memory'),
   jkff: msg('flip-flop memory'),
   cycle: msg('sequence steps'),

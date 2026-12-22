@@ -300,6 +300,12 @@ function drawFace(
   drawValue(ctx, text, pos, size, fill ? inkOn(fill) : theme.ink)
 }
 
+/** What a readout shows beside its digits: the lines of a screen, the rows of a matrix. */
+interface ReadoutExtra {
+  readonly lines?: readonly string[]
+  readonly signals?: readonly Signal[]
+}
+
 /** Which of the segments a to g each character lights, 0 to F, then the dash. */
 const CHARACTER_SEGMENTS = [
   'abcdef',
@@ -375,7 +381,34 @@ function drawReadout(
   digits: readonly Digit[] | undefined,
   radix: number,
   theme: CanvasTheme,
+  extra?: ReadoutExtra,
 ): void {
+  if (readout.kind === 'screen') {
+    const lines = extra?.lines ?? []
+    lines.forEach((line, index) => {
+      if (line === '') return
+      const at = { x: readout.digits.x + line.length * readout.size * 0.24, y: readout.digits.y + index * readout.size }
+      drawValue(ctx, line, at, readout.size * 0.8, theme.ink)
+    })
+    return
+  }
+  if (readout.kind === 'matrix') {
+    const rows = extra?.signals ?? readout.pins.map(() => [])
+    const alpha = ctx.globalAlpha
+    rows.forEach((row, y) => {
+      const cols = Math.max(row.length, 1)
+      for (let x = 0; x < cols; x++) {
+        const on = row[x] === radix - 1
+        ctx.globalAlpha = alpha * (on ? 1 : 0.15)
+        ctx.beginPath()
+        ctx.arc(readout.digits.x + x + 0.5 - 0.5, readout.digits.y + y, 0.36, 0, Math.PI * 2)
+        ctx.fillStyle = on ? theme.signalHigh : theme.ink
+        ctx.fill()
+      }
+    })
+    ctx.globalAlpha = alpha
+    return
+  }
   if (readout.kind === 'segments') {
     const lit = new Set(readout.pins.filter((_pin, index) => digits?.[index] === radix - 1))
     drawSegments(ctx, lit, readout.digits, readout.size, theme, false)
@@ -420,7 +453,7 @@ function drawPart(
   style: ValueStyle | null,
   faceSignal: Signal | undefined,
   name?: string,
-  number?: { readonly digits: readonly Digit[]; readonly radix: number },
+  number?: { readonly digits: readonly Digit[]; readonly radix: number } & ReadoutExtra,
   keyCap?: string,
   wireOn?: (pin: PinGeometry) => WireLook | undefined,
   tint?: { readonly color: string; readonly top: number },
@@ -457,7 +490,7 @@ function drawPart(
     drawText(ctx, note.text, note.pos, note.size, look.stroke)
   }
   if (symbol.readout) {
-    drawReadout(ctx, symbol.readout, number?.digits, number?.radix ?? 2, theme)
+    drawReadout(ctx, symbol.readout, number?.digits, number?.radix ?? 2, theme, number)
   }
   if (name) {
     // The name of the part, just above it.
@@ -691,6 +724,11 @@ export function renderScene(
       // A net label carries its name inside.
       component.type === NET_TYPE ? undefined : component.label,
       symbol.readout && {
+        lines: symbol.readout.kind === 'screen' ? live.screen(component.id) : undefined,
+        signals:
+          symbol.readout.kind === 'matrix'
+            ? symbol.readout.pins.map((port) => live.at({ kind: 'pin', component: component.id, port }).signal)
+            : undefined,
         digits:
           symbol.readout.kind === 'character'
             ? live.at({ kind: 'pin', component: component.id, port: symbol.readout.pins[0] }).signal

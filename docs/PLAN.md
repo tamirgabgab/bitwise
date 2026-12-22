@@ -438,7 +438,7 @@ end-to-end tests, and `HANDOFF.md` notes it.
 - **DD10, sharing.** A PNG picture and printing, a read-only page to embed,
   and reading Logisim files.
 
-Status: DD1 and DD2 done; DD3 under way.
+Status: DD1 to DD3 done; DD4 under way.
 
 ## Sources
 

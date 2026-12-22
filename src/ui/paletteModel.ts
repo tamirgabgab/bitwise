@@ -18,15 +18,15 @@ export interface PaletteSection {
 }
 
 const FIXED_SECTIONS: readonly PaletteSection[] = [
-  { id: 'io', title: msg('Inputs and outputs'), types: ['input', 'button', 'output', 'display', 'seg7', 'digit'] },
-  { id: 'sequential', title: msg('Sequential'), types: ['clock', 'cycle', 'sr', 'dlatch', 'dff', 'tff', 'jkff', 'fsm'] },
-  { id: 'bits', title: msg('Digits and bits'), types: ['tobits', 'frombits'] },
+  { id: 'io', title: msg('Inputs and outputs'), types: ['input', 'button', 'output', 'display', 'seg7', 'digit', 'matrix', 'keyboard', 'terminal'] },
+  { id: 'sequential', title: msg('Sequential'), types: ['clock', 'cycle', 'random', 'sr', 'dlatch', 'dff', 'tff', 'jkff', 'fsm'] },
+  { id: 'bits', title: msg('Digits and bits'), types: ['tobits', 'frombits', 'extend'] },
   { id: 'buses', title: msg('Buses'), types: ['split', 'merge', 'tristate', 'pull'] },
   { id: 'wiring', title: msg('Wiring'), types: ['net'] },
   {
     id: 'large',
     title: msg('Larger parts'),
-    types: ['mux', 'demux', 'decoder', 'adder', 'subtractor', 'multiplier', 'alu', 'shifter', 'compare', 'register', 'shiftreg', 'counter', 'rom', 'ram'],
+    types: ['mux', 'demux', 'decoder', 'encoder', 'adder', 'subtractor', 'multiplier', 'alu', 'shifter', 'compare', 'register', 'shiftreg', 'counter', 'rom', 'ram'],
   },
   { id: 'notes', title: msg('Notes'), types: ['text', 'frame'] },
 ]

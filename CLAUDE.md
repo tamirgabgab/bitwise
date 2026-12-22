@@ -87,6 +87,16 @@ keeps text files LF in the repository.
   display (`digit`, one bus, 0 to F) are sinks drawn by `drawSegments` in
   `render.ts` through `readout.kind`; a lamp's `color` (1 to 5, the CSS
   `--lamp-*` colors) lights it at the top value.
+- Parts for the world outside (`components/peripheral.ts`): a keyboard
+  holds what is typed while it is selected (the controller sends keys
+  through `typeOnKeyboard`, the bridge sets its state with `typed`) and
+  gives the oldest on `data`, read away on a clock edge while `read` is on;
+  a terminal prints the character on `data` on a clock edge while `we` is
+  on; a lamp matrix lights one row per bus; a random source gives the same
+  numbers again from its `seed`. A part with text on its face has `screen`
+  in its `ComponentDef` (`readout.kind` `screen`). An encoder (`select.ts`)
+  gives the number of the input that is on, the highest with `priority`; a
+  bit extender (`convert.ts`) widens with zeros or the sign, or narrows.
 - A net is one electrical node. Several outputs may drive it: Z drivers are
   ignored, and two different digits read as X and set the net's `conflict`
   flag.

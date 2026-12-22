@@ -400,6 +400,43 @@ export const parts: Dictionary = {
   'seven segment led digit screen': 'שבעה מקטעים נורה ספרה מסך',
   'hex digit seven segment screen': 'ספרה הקסדצימלית מקטעים מסך',
   'shift serial parallel register': 'הזזה טורי מקבילי אוגר',
+  // The parts of phase DD3 (src/ui/parts.ts, src/ui/Inspector.tsx).
+  'Width out': 'רוחב ביציאה',
+  Rows: 'שורות',
+  Columns: 'עמודות',
+  Seed: 'זרע',
+  'Fills with': 'ממלא ב',
+  'The sign': 'הסימן',
+  'Two inputs on': 'שתי כניסות דולקות',
+  'Give X': 'נותן X',
+  'The highest wins': 'הגבוהה גוברת',
+  Encoder: 'מקודד',
+  'Bit extender': 'מרחיב סיביות',
+  Keyboard: 'מקלדת',
+  Terminal: 'מסוף',
+  'Lamp matrix': 'מטריצת נוריות',
+  Random: 'אקראי',
+  'Gives the number of the input that is 1, and V says whether one is': 'נותן את מספר הכניסה שהיא 1, ו-V אומר אם יש כזו',
+  'Gives the number of the input at the top value, and V says whether one is':
+    'נותן את מספר הכניסה שבערך העליון, ו-V אומר אם יש כזו',
+  'Makes a bus wider with zeros or with its sign, or narrower': 'מרחיב אפיק באפסים או בסימן שלו, או מצר אותו',
+  'Select it and type: Data shows the oldest character, read away on a clock edge while Rd is 1':
+    'בוחרים אותה ומקלידים: D מציגה את התו הוותיק, שנקרא ויוצא בעליית שעון כש-Rd הוא 1',
+  'Select it and type: Data shows the oldest character, read away on a clock edge while Rd is at the top value':
+    'בוחרים אותה ומקלידים: D מציגה את התו הוותיק, שנקרא ויוצא בעליית שעון כש-Rd בערך העליון',
+  'Prints the character on D on each rising clock edge while WE is 1': 'מדפיס את התו שעל D בכל עליית שעון כש-WE הוא 1',
+  'Prints the character on D on each rising clock edge while WE is at the top value':
+    'מדפיס את התו שעל D בכל עליית שעון כש-WE בערך העליון',
+  'A grid of lamps: one bus per row, each digit of it one lamp': 'רשת של נוריות: אפיק לכל שורה, וכל ספרה בו נורה',
+  'A grid of lamps: one bus per row, each digit lit at the top value': 'רשת של נוריות: אפיק לכל שורה, וכל ספרה דולקת בערך העליון',
+  'A new random number on each rising clock edge, the same ones again from the same seed':
+    'מספר אקראי חדש בכל עליית שעון, ואותם מספרים שוב מאותו זרע',
+  'encode priority number index': 'מקודד עדיפות מספר אינדקס',
+  'sign zero extend widen narrow truncate': 'סימן אפס הרחבה הצרה חיתוך',
+  'keyboard type input ascii character': 'מקלדת הקלדה קלט תו',
+  'terminal screen print text ascii character console': 'מסוף מסך הדפסה טקסט תו',
+  'led dot matrix grid pixels screen': 'נוריות מטריצה רשת פיקסלים מסך',
+  'random noise dice chance generator': 'אקראי רעש קובייה מזל מחולל',
   // The head of the inspector's sheet on a phone (src/ui/InspectorSheet.tsx).
   'Show settings': 'הצגת ההגדרות',
   'Hide settings': 'הסתרת ההגדרות',

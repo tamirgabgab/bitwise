@@ -1,7 +1,7 @@
 import { ComponentRegistry } from '../component.ts'
 import { adder, alu, comparator, multiplier, shifter, subtractor } from './arith.ts'
 import { merger, splitter } from './bus.ts'
-import { fromBits, toBits } from './convert.ts'
+import { bitExtender, fromBits, toBits } from './convert.ts'
 import {
   addGate,
   andGate,
@@ -22,7 +22,8 @@ import { ram, rom } from './memory.ts'
 import { digitDisplay, displaySink, outputSink, sevenSegment } from './output.ts'
 import { pullResistor, triStateBuffer } from './drive.ts'
 import { counter, register, shiftRegister } from './register.ts'
-import { decoder, demultiplexer, multiplexer } from './select.ts'
+import { decoder, demultiplexer, encoder, multiplexer } from './select.ts'
+import { keyboard, lampMatrix, randomSource, terminal } from './peripheral.ts'
 import { tableGate } from './table.ts'
 import {
   clockSource,
@@ -56,6 +57,12 @@ export function createBuiltinRegistry(): ComponentRegistry {
     .register(outputSink)
     .register(displaySink)
     .register(sevenSegment)
+    .register(lampMatrix)
+    .register(keyboard)
+    .register(terminal)
+    .register(randomSource)
+    .register(encoder)
+    .register(bitExtender)
     .register(digitDisplay)
     .register(triStateBuffer)
     .register(pullResistor)

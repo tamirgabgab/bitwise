@@ -20,6 +20,8 @@ import type { CircuitDoc } from './document.ts'
 import { flatten } from './flatten.ts'
 import type { Library, Netlist } from './flatten.ts'
 import type { InputValue } from './steps.ts'
+import { typed } from '../core/index.ts'
+import type { KeyboardState } from '../core/index.ts'
 
 interface Mirrored {
   readonly simId: ComponentId
@@ -126,6 +128,20 @@ export class SimBridge {
    * Presses a push button (it gives the top value) or lets go of it (0).
    * Returns false if the part is no button.
    */
+  /** Types a character into a keyboard. Returns false if the part is no keyboard. */
+  typeOn(docId: string, code: number): boolean {
+    const entry = this.mirrored.get(docId)
+    if (!entry || entry.type !== 'keyboard') return false
+    this.sim.setState(entry.simId, typed(this.sim.getState(entry.simId) as KeyboardState, code))
+    return true
+  }
+
+  /** The lines a part with a screen shows, such as a terminal. */
+  screenOf(docId: string): readonly string[] | undefined {
+    const component = this.simComponent(docId)
+    return component === undefined ? undefined : this.sim.getScreen(component)
+  }
+
   setButton(docId: string, pressed: boolean): boolean {
     const entry = this.mirrored.get(docId)
     if (!entry || entry.type !== 'button') return false

@@ -107,3 +107,50 @@ export const decoder: ComponentDef = {
     return { outputs }
   },
 }
+
+/** A number written as `width` digits in the radix, the lowest first; undefined when it does not fit. */
+function digitsOf(value: number, width: number, radix: number): Signal | undefined {
+  const digits: number[] = []
+  let rest = value
+  for (let i = 0; i < width; i++) {
+    digits.push(rest % radix)
+    rest = Math.floor(rest / radix)
+  }
+  return rest === 0 ? digits : undefined
+}
+
+/**
+ * An encoder, the way back from a decoder: `out` gives the number of the
+ * input that is on (at the top value), and `valid` says whether one is.
+ * With `priority` set the highest input that is on wins; without it, two
+ * inputs on at once give X. An unknown input that could change the answer
+ * gives X too.
+ */
+export const encoder: ComponentDef = {
+  type: 'encoder',
+  params: { inputs: waysParam, select: selectParam, priority: { default: 1, min: 0, max: 1 } },
+  ports({ inputs, select }) {
+    return [
+      ...numbered('in', inputs, 'in', 1),
+      { name: 'out', direction: 'out', width: select },
+      { name: 'valid', direction: 'out', width: 1 },
+    ]
+  },
+  evaluate(inputs, { inputs: count, select, priority }, _state, { radix }) {
+    const unknown = { out: filled(select, X), valid: [X] }
+    const on: number[] = []
+    for (let index = count - 1; index >= 0; index--) {
+      const digit = inputs[`in${index}`][0]
+      if (digit === radix - 1) {
+        on.push(index)
+        if (priority === 1) break
+      } else if (digit === X || digit < -1 || digit >= radix) {
+        // Floating or unknown: it might be on.
+        if (priority === 1 || on.length === 0) return { outputs: unknown }
+      }
+    }
+    if (on.length === 0) return { outputs: { out: filled(select, 0), valid: [0] } }
+    if (on.length > 1) return { outputs: { out: filled(select, X), valid: [radix - 1] } }
+    return { outputs: { out: digitsOf(on[0], select, radix) ?? filled(select, X), valid: [radix - 1] } }
+  },
+}
