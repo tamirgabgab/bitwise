@@ -5,7 +5,9 @@ test('the first challenge is solved with one NAND, and the next level opens', as
   await visit(page)
   await page.getByRole('dialog').getByRole('button', { name: 'Challenges' }).click()
   const levels = page.getByRole('dialog', { name: 'Challenges' })
-  await expect(levels.getByRole('button', { name: /Start the level “AND from NAND”/ })).toBeDisabled()
+  // A locked level has a lock and no button to start it.
+  await expect(levels.getByRole('button', { name: /Start the level “AND from NAND”/ })).toHaveCount(0)
+  await expect(levels.getByRole('img', { name: 'Locked' }).first()).toBeVisible()
   await levels.getByRole('button', { name: /Start the level “NOT from NAND”/ }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
