@@ -4,6 +4,7 @@ import { addressOf, formatSignal, memoryCell, wordCount } from '../core/index.ts
 import { readPart, useEditor, useSim } from '../editor/index.ts'
 import type { DocComponent } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
+import { useChrome } from './chrome.ts'
 import { addressText, typedWord, wordText, wordsFromText } from './memoryWords.ts'
 
 /** One word to type over. It takes the word when it loses focus or on Enter; Esc puts it back. */
@@ -172,9 +173,14 @@ export function MemoryEditor({ component }: { component: DocComponent }) {
           </div>
         </div>
       ) : (
-        <button type="button" className="button memory-fill" onClick={() => setPasting(true)}>
-          {t('Fill from text')}
-        </button>
+        <div className="memory-actions">
+          <button type="button" className="button" onClick={() => useChrome.getState().openAssembler(component.id)}>
+            {component.program ? t('Edit the program') : t('Write a program')}
+          </button>
+          <button type="button" className="button" onClick={() => setPasting(true)}>
+            {t('Fill from text')}
+          </button>
+        </div>
       )}
     </section>
   )

@@ -947,6 +947,17 @@ kbd {
   color: var(--text-muted);
 }
 
+.challenges-track {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.challenges-track h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
 .challenges-list {
   display: flex;
   flex-direction: column;
@@ -1056,6 +1067,112 @@ kbd {
 
 .tests {
   width: min(640px, calc(100vw - 16px));
+}
+
+/* The assembler of a ROM or RAM (`AssemblerDialog.tsx`). */
+.dialog.assembler {
+  width: min(900px, calc(100vw - 16px));
+}
+
+.assembler-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 18px;
+  max-height: min(82vh, 760px);
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+}
+
+@media (max-width: 720px) {
+  .assembler-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.assembler-code,
+.assembler-set {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.assembler-set h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.assembler-text {
+  min-height: 240px;
+  overflow-x: auto;
+  /* A program keeps its columns: lines run on instead of wrapping. */
+  white-space: pre;
+}
+
+.assembler-errors {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assembler-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.assembler-listing {
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.assembler-listing table,
+.assembler-instructions {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.assembler-listing th,
+.assembler-instructions th {
+  position: sticky;
+  top: 0;
+  padding: 2px 6px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-weight: 500;
+  text-align: start;
+}
+
+.assembler-listing td,
+.assembler-instructions td {
+  padding: 2px 6px;
+  border-top: 1px solid var(--border);
+}
+
+.assembler-name,
+.assembler-code-field {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--canvas-bg);
+  color: var(--text);
+  font: inherit;
+  direction: ltr;
+}
+
+.assembler-code-field {
+  width: 8ch;
 }
 
 /* The circuit library (`LibraryDialog.tsx`). */
@@ -1750,7 +1867,10 @@ kbd {
   background: var(--accent-soft);
 }
 
-.memory-fill {
+.memory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 8px;
 }
 

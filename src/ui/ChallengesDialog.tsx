@@ -1,4 +1,5 @@
-import { CHALLENGES, openLevels } from '../editor/index.ts'
+import { CHALLENGES, CHALLENGE_TRACKS, openLevels, trackLevels } from '../editor/index.ts'
+import type { Challenge } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { solvedText } from './ChallengeBar.tsx'
@@ -33,40 +34,62 @@ export function ChallengesDialog() {
                 count: CHALLENGES.length,
               })}
             </p>
-            <ol className="challenges-list">
-              {CHALLENGES.map((challenge, index) => {
-                const done = Object.hasOwn(best, challenge.id)
-                const can = playable.has(challenge.id)
-                return (
-                  <li key={challenge.id} className={can ? 'challenge' : 'challenge challenge-locked'}>
-                    <span className="challenge-number" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    <span className="challenge-text">
-                      <span className="challenge-title">{t(challenge.title)}</span>
-                      <span className="challenge-goal">{can ? t(challenge.goal) : t('Solve the level before to open this one.')}</span>
-                      {done && (
-                        <span className="challenge-score">
-                          {solvedText(best[challenge.id], challenge.best)}
-                        </span>
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      className={done || !can ? 'button' : 'button button-main'}
-                      disabled={!can}
-                      aria-label={t('Start the level “{name}”', { name: t(challenge.title) })}
-                      onClick={() => void openChallenge(challenge)}
-                    >
-                      {done ? t('Play again') : t('Start')}
-                    </button>
-                  </li>
-                )
-              })}
-            </ol>
+            {CHALLENGE_TRACKS.map((radix) => (
+              <section key={radix} className="challenges-track" aria-labelledby={`challenges-track-${radix}`}>
+                <h3 id={`challenges-track-${radix}`}>
+                  {radix === 2 ? t('Radix 2: Boolean logic') : t('Radix {radix}: a track of its own, open from the start', { radix })}
+                </h3>
+                <Levels levels={trackLevels(radix)} best={best} playable={playable} />
+              </section>
+            ))}
           </div>
         </div>
       )}
     </dialog>
+  )
+}
+
+/** The levels of one track. */
+function Levels({
+  levels,
+  best,
+  playable,
+}: {
+  levels: readonly Challenge[]
+  best: Readonly<Record<string, number>>
+  playable: ReadonlySet<string>
+}) {
+  return (
+    <ol className="challenges-list">
+      {levels.map((challenge, index) => {
+        const done = Object.hasOwn(best, challenge.id)
+        const can = playable.has(challenge.id)
+        return (
+          <li key={challenge.id} className={can ? 'challenge' : 'challenge challenge-locked'}>
+            <span className="challenge-number" aria-hidden="true">
+              {index + 1}
+            </span>
+            <span className="challenge-text">
+              <span className="challenge-title">{t(challenge.title)}</span>
+              <span className="challenge-goal">{can ? t(challenge.goal) : t('Solve the level before to open this one.')}</span>
+              {done && (
+                <span className="challenge-score">
+                  {solvedText(best[challenge.id], challenge.best)}
+                </span>
+              )}
+            </span>
+            <button
+              type="button"
+              className={done || !can ? 'button' : 'button button-main'}
+              disabled={!can}
+              aria-label={t('Start the level “{name}”', { name: t(challenge.title) })}
+              onClick={() => void openChallenge(challenge)}
+            >
+              {done ? t('Play again') : t('Start')}
+            </button>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

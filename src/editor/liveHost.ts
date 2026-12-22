@@ -1,5 +1,5 @@
-import { Simulator } from '../core/index.ts'
-import type { ComponentId, PinRef, SimSnapshot } from '../core/index.ts'
+import { Simulator, snapshotDelta } from '../core/index.ts'
+import type { ComponentId, PinRef, SimSnapshot, SnapshotDelta } from '../core/index.ts'
 import { replayOps } from './journaledSim.ts'
 import type { SimOp } from './journaledSim.ts'
 import { SimHost } from './simHost.ts'
@@ -51,7 +51,8 @@ export interface FromHost {
   readonly seq: number
   /** The last `advance` taken into account. */
   readonly advanced: number
-  readonly snapshot: SimSnapshot
+  /** What changed in the simulator since the last answer about it. */
+  readonly delta: SnapshotDelta
   readonly evaluated: readonly ComponentId[]
   readonly oscillating: boolean
   readonly canStepBack: boolean
@@ -83,6 +84,8 @@ interface Touched {
 export class LiveHostServer {
   private readonly hosts = new Map<number, SimHost>()
   private readonly touched = new Map<number, Touched>()
+  /** The snapshot each last answer described, which the page has a copy of. */
+  private readonly sent = new Map<number, SimSnapshot>()
   private seq = 0
   private advanced = 0
 
@@ -126,9 +129,11 @@ export class LiveHostServer {
       if (engine < 0) {
         this.hosts.clear()
         this.touched.clear()
+        this.sent.clear()
       } else {
         this.hosts.delete(engine)
         this.touched.delete(engine)
+        this.sent.delete(engine)
       }
       return
     }
@@ -190,12 +195,15 @@ export class LiveHostServer {
         ...(touched.rewound ? { rewound: true } : {}),
         ...(touched.hit ? { hit: touched.hit } : {}),
       }
+      const snapshot = host.sim.snapshot()
+      const delta = snapshotDelta(this.sent.get(engine), snapshot)
+      this.sent.set(engine, snapshot)
       replies.push({
         type: 'report',
         engine,
         seq: this.seq,
         advanced: this.advanced,
-        snapshot: host.sim.snapshot(),
+        delta,
         evaluated: host.sim.evaluated,
         oscillating: host.runner.oscillating,
         canStepBack: host.runner.canStepBack,

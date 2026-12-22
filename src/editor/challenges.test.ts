@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addComponent, addWire } from './document.ts'
 import type { CircuitDoc, Terminal } from './document.ts'
-import { CHALLENGES, challengeDoc, checkChallenge, gateCount, openLevels } from './challenges.ts'
+import { CHALLENGES, challengeDoc, checkChallenge, gateCount, nextLevel, openLevels, trackLevels } from './challenges.ts'
 import type { Challenge } from './challenges.ts'
 
 /**
@@ -14,9 +14,15 @@ function solve(challenge: Challenge, gates: readonly string[], wires: readonly [
   const ids = new Map<string, string>()
   for (const part of Object.values(doc.components)) ids.set(part.label!, part.id)
   gates.forEach((spec, index) => {
-    // "or:3" is an OR gate of three inputs.
-    const [type, inputs] = spec.split(':')
-    const options = inputs ? { params: { inputs: Number(inputs) } } : {}
+    // "or:3" is an OR gate of three inputs, "shift/by:1" a part with a parameter.
+    const [kind, setting] = spec.split('/')
+    const [type, inputs] = kind.split(':')
+    const params: Record<string, number> = inputs ? { inputs: Number(inputs) } : {}
+    if (setting) {
+      const [name, value] = setting.split(':')
+      params[name] = Number(value)
+    }
+    const options = Object.keys(params).length > 0 ? { params } : {}
     const added = addComponent(doc, type, { x: 8 + 4 * index, y: 20 + 4 * index }, options)
     doc = added.doc
     ids.set(String(index), added.id)
@@ -86,6 +92,47 @@ const SOLUTIONS: Record<string, [readonly string[], readonly [string, string][]]
     ['xor', 'dff'],
     [['t.out', '0.in0'], ['1.q', '0.in1'], ['0.out', '1.d'], ['clk.out', '1.clk'], ['1.q', 'q.in']],
   ],
+  // The ternary track. A search over every circuit of fewer gates found none
+  // for the first four (scripts kept out of the repository).
+  'ternary-not': [
+    ['nand', 'nand', 'nand', 'nand', 'nand'],
+    [
+      ['a.out', '0.in0'], ['a.out', '0.in1'], ['a.out', '1.in0'], ['0.out', '1.in1'], ['a.out', '2.in0'],
+      ['1.out', '2.in1'], ['1.out', '3.in0'], ['1.out', '3.in1'], ['2.out', '4.in0'], ['3.out', '4.in1'], ['4.out', 'y.in'],
+    ],
+  ],
+  // max(a, 2 − a) + 1 is 2 only at 1.
+  'is-one': [['not', 'nor'], [['a.out', '0.in'], ['a.out', '1.in0'], ['0.out', '1.in1'], ['1.out', 'y.in']]],
+  // MAX by De Morgan.
+  'min-max': [
+    ['and', 'not', 'not', 'and', 'not'],
+    [
+      ['a.out', '0.in0'], ['b.out', '0.in1'], ['0.out', 'lo.in'], ['a.out', '1.in'], ['b.out', '2.in'],
+      ['1.out', '3.in0'], ['2.out', '3.in1'], ['3.out', '4.in'], ['4.out', 'hi.in'],
+    ],
+  ],
+  // a · b · (s + 1) modulo 3 is 2 exactly when the sum carries.
+  'ternary-half-adder': [
+    ['add', 'shift/by:1', 'mul:3'],
+    [
+      ['a.out', '0.in0'], ['b.out', '0.in1'], ['0.out', 's.in'], ['0.out', '1.in'],
+      ['a.out', '2.in0'], ['b.out', '2.in1'], ['1.out', '2.in2'], ['2.out', 'c.in'],
+    ],
+  ],
+  'ternary-selector': [
+    ['decoder/outputs:3', 'and', 'and', 'and', 'or:3'],
+    [
+      ['s.out', '0.sel'], ['a.out', '1.in0'], ['0.out0', '1.in1'], ['b.out', '2.in0'], ['0.out1', '2.in1'],
+      ['c.out', '3.in0'], ['0.out2', '3.in1'], ['1.out', '4.in0'], ['2.out', '4.in1'], ['3.out', '4.in2'], ['4.out', 'y.in'],
+    ],
+  ],
+  // q + en + en modulo 3 is q + 1 while en is 2.
+  'mod3-counter': [
+    ['add:3', 'dff'],
+    [
+      ['1.q', '0.in0'], ['en.out', '0.in1'], ['en.out', '0.in2'], ['0.out', '1.d'], ['clk.out', '1.clk'], ['1.q', 'q.in'],
+    ],
+  ],
 }
 
 describe('challenges', () => {
@@ -112,8 +159,13 @@ describe('challenges', () => {
 
   it('counts only gates, and opens each level after the one before is solved', () => {
     expect(gateCount(challengeDoc(level('full-adder')), {})).toBe(0)
-    expect([...openLevels(new Set())]).toEqual([CHALLENGES[0].id])
+    // The first level of each track is open from the start.
+    expect([...openLevels(new Set())]).toEqual([CHALLENGES[0].id, 'ternary-not'])
     expect(openLevels(new Set([CHALLENGES[0].id])).has(CHALLENGES[1].id)).toBe(true)
     expect(openLevels(new Set([CHALLENGES[0].id])).has(CHALLENGES[2].id)).toBe(false)
+    expect(openLevels(new Set(['ternary-not'])).has('is-one')).toBe(true)
+    expect(nextLevel(level('toggle'))).toBeUndefined()
+    expect(nextLevel(level('ternary-not'))?.id).toBe('is-one')
+    expect(trackLevels(3)).toHaveLength(6)
   })
 })

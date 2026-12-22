@@ -30,9 +30,18 @@ export interface Challenge {
   readonly tests: string
   /** The fewest gates a solution is known to need. */
   readonly best: number
+  /** The radix the level is played at; 2 when left out. Each radix is a track of its own. */
+  readonly radix?: number
+}
+
+/** The radix a level is played at, which is also its track. */
+export function radixOf(challenge: Challenge): number {
+  return challenge.radix ?? 2
 }
 
 const GATES = ['and', 'or', 'not', 'nand', 'nor', 'xor', 'xnor']
+/** The gates of the ternary track: those of radix 2, with ADD, MUL and Shift. Not IS, which would give the answers away. */
+const TERNARY_GATES = [...GATES, 'add', 'mul', 'shift']
 
 export const CHALLENGES: readonly Challenge[] = [
   {
@@ -128,7 +137,85 @@ export const CHALLENGES: readonly Challenge[] = [
     tests: 't clk | q\n0 C | 0\n1 C | 1\n1 C | 0\n0 C | 0\n1 C | 1\n0 C | 1\n',
     best: 2,
   },
+  // The ternary track: each wire carries 0, 1 or 2.
+  {
+    id: 'ternary-not',
+    title: msg('Ternary NOT from NAND'),
+    goal: msg('At radix 3, make y = 2 − a, using only NAND gates: here NAND is the smaller input plus one, modulo 3.'),
+    inputs: ['a'],
+    outputs: ['y'],
+    parts: ['nand'],
+    tests: 'a | y\n0 | 2\n1 | 1\n2 | 0\n',
+    best: 5,
+    radix: 3,
+  },
+  {
+    id: 'is-one',
+    title: msg('Value detector'),
+    goal: msg('Make y 2 when a is exactly 1, and 0 otherwise. The IS detector is not allowed.'),
+    inputs: ['a'],
+    outputs: ['y'],
+    parts: TERNARY_GATES,
+    tests: 'a | y\n0 | 0\n1 | 2\n2 | 0\n',
+    best: 2,
+    radix: 3,
+  },
+  {
+    id: 'min-max',
+    title: msg('MIN and MAX'),
+    goal: msg('Make lo the smaller of a and b and hi the larger, using only NOT and AND gates.'),
+    inputs: ['a', 'b'],
+    outputs: ['lo', 'hi'],
+    parts: ['not', 'and'],
+    tests:
+      'a b | lo hi\n0 0 | 0 0\n0 1 | 0 1\n0 2 | 0 2\n1 0 | 0 1\n1 1 | 1 1\n1 2 | 1 2\n2 0 | 0 2\n2 1 | 1 2\n2 2 | 2 2\n',
+    best: 5,
+    radix: 3,
+  },
+  {
+    id: 'ternary-half-adder',
+    title: msg('Ternary half adder'),
+    goal: msg('Add two trits: s is a + b modulo 3, and the carry c is 2 when the sum reaches 3, otherwise 0.'),
+    inputs: ['a', 'b'],
+    outputs: ['s', 'c'],
+    parts: TERNARY_GATES,
+    tests:
+      'a b | s c\n0 0 | 0 0\n0 1 | 1 0\n0 2 | 2 0\n1 0 | 1 0\n1 1 | 2 0\n1 2 | 0 2\n2 0 | 2 0\n2 1 | 0 2\n2 2 | 1 2\n',
+    best: 3,
+    radix: 3,
+  },
+  {
+    id: 'ternary-selector',
+    title: msg('Three-way selector'),
+    goal: msg('Make y follow a while s is 0, b while s is 1 and c while s is 2. A decoder is allowed; a multiplexer is not.'),
+    inputs: ['a', 'b', 'c', 's'],
+    outputs: ['y'],
+    parts: [...TERNARY_GATES, 'decoder'],
+    tests:
+      'a b c s | y\n0 1 2 0 | 0\n2 0 1 0 | 2\n1 2 0 0 | 1\n0 1 2 1 | 1\n2 0 1 1 | 0\n1 2 0 1 | 2\n0 1 2 2 | 2\n2 0 1 2 | 1\n1 2 0 2 | 0\n',
+    best: 5,
+    radix: 3,
+  },
+  {
+    id: 'mod3-counter',
+    title: msg('Counter modulo 3'),
+    goal: msg('Make q count 0, 1, 2, 0 on each clock pulse while en is 2, and hold while en is 0, from a D flip-flop and gates.'),
+    inputs: ['en', 'clk'],
+    outputs: ['q'],
+    parts: [...TERNARY_GATES, 'dff'],
+    tests: 'en clk | q\n2 C | 1\n2 C | 2\n2 C | 0\n0 C | 0\n2 C | 1\n0 C | 1\n',
+    best: 2,
+    radix: 3,
+  },
 ]
+
+/** The tracks of levels, one for each radix, in the order they are listed. */
+export const CHALLENGE_TRACKS: readonly number[] = [...new Set(CHALLENGES.map(radixOf))]
+
+/** The levels of a track, in order. */
+export function trackLevels(radix: number): Challenge[] {
+  return CHALLENGES.filter((challenge) => radixOf(challenge) === radix)
+}
 
 /** The level with an id, if there is one. */
 export function challengeById(id: string | undefined): Challenge | undefined {
@@ -188,8 +275,9 @@ export function checkChallenge(challenge: Challenge, doc: CircuitDoc, circuits: 
   const found = new Set<string>()
   forbidden(doc, circuits, new Set(challenge.parts), found, new Set())
   if (found.size > 0) return { kind: 'forbidden', types: [...found].sort() }
-  const tests = parseTests(challenge.tests, doc, 2)
-  const run = runTests(doc, circuits, 2, tests)
+  const radix = radixOf(challenge)
+  const tests = parseTests(challenge.tests, doc, radix)
+  const run = runTests(doc, circuits, radix, tests)
   if (!run || tests.kind !== 'table') return { kind: 'error', message: t('The level has no test table.') }
   if (run.kind === 'error') return { kind: 'error', message: run.message }
   const miss = run.rows.find((row) => !row.passed)
@@ -204,11 +292,20 @@ export function checkChallenge(challenge: Challenge, doc: CircuitDoc, circuits: 
   return { kind: 'solved', gates: gateCount(doc, circuits), best: challenge.best }
 }
 
-/** Which levels can be played: the first, and each one after a level solved. */
+/** Which levels can be played: the first of each track, and each one after a level solved. */
 export function openLevels(solved: ReadonlySet<string>): Set<string> {
   const open = new Set<string>()
-  CHALLENGES.forEach((challenge, index) => {
-    if (index === 0 || solved.has(CHALLENGES[index - 1].id)) open.add(challenge.id)
-  })
+  for (const radix of CHALLENGE_TRACKS) {
+    const levels = trackLevels(radix)
+    levels.forEach((challenge, index) => {
+      if (index === 0 || solved.has(levels[index - 1].id)) open.add(challenge.id)
+    })
+  }
   return open
+}
+
+/** The level after this one in its track, if there is one. */
+export function nextLevel(challenge: Challenge): Challenge | undefined {
+  const levels = trackLevels(radixOf(challenge))
+  return levels[levels.indexOf(challenge) + 1]
 }

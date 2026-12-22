@@ -278,23 +278,41 @@ describe('ternary bus counter', () => {
   })
 })
 
-describe('small processor', () => {
-  it('runs its program: each clock edge does one instruction to the accumulator', () => {
-    const project = load('small-processor')
-    const doc = project.circuits[project.active].doc
-    const bridge = new SimBridge()
-    bridge.sim.setRadix(2)
-    bridge.sync(doc, project.circuits)
-    const acc = Object.values(doc.components).find((part) => part.type === 'output' && part.label === 'ACC')!
-    const seen: number[] = []
-    for (let tick = 0; tick < 400; tick++) {
-      bridge.sim.run(1)
-      const probe = bridge.probeTerminal(terminalKey({ kind: 'pin', component: acc.id, port: 'in' }))
-      const value = probe ? numberValue(probe.value, 2) : undefined
-      if (value !== undefined && value !== seen.at(-1)) seen.push(value)
+/** The values the accumulator of a processor example takes, each time it changes. */
+function accumulatorRun(id: string, radix: number, ticks: number): number[] {
+  const project = load(id)
+  const doc = project.circuits[project.active].doc
+  const bridge = new SimBridge()
+  bridge.sim.setRadix(radix)
+  bridge.sync(doc, project.circuits)
+  const acc = Object.values(doc.components).find((part) => part.type === 'output' && part.label === 'ACC')!
+  const seen: number[] = []
+  for (let tick = 0; tick < ticks; tick++) {
+    bridge.sim.run(1)
+    const probe = bridge.probeTerminal(terminalKey({ kind: 'pin', component: acc.id, port: 'in' }))
+    const value = probe ? numberValue(probe.value, radix) : undefined
+    if (value !== undefined && value !== seen.at(-1)) seen.push(value)
+  }
+  return seen
+}
+
+describe('the processors', () => {
+  it('run the small program: count down, jump out at zero, and jump back to the start', () => {
+    // LDI 9, SUB 1 until zero, OR 12, SHR, JMP start.
+    expect(accumulatorRun('small-processor', 2, 900).slice(0, 15)).toEqual([0, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 12, 6, 9, 8])
+  })
+
+  it('run the ternary program in trits', () => {
+    // LDI 8, SUB 1 until zero, ADD 2, SHL twice, JMP start.
+    expect(accumulatorRun('ternary-processor', 3, 900).slice(0, 14)).toEqual([0, 8, 7, 6, 5, 4, 3, 2, 1, 0, 2, 6, 18, 8])
+  })
+
+  it('keep the program their words came from', () => {
+    for (const id of ['small-processor', 'ternary-processor']) {
+      const project = load(id)
+      const rom = Object.values(project.circuits[project.active].doc.components).find((part) => part.type === 'rom')!
+      expect(rom.program?.source).toContain('JZ done')
     }
-    // ADD 3, ADD 4, SUB 2, AND 6, OR 9, XOR 15, SHL, SHR.
-    expect(seen.slice(0, 9)).toEqual([0, 3, 7, 5, 4, 13, 2, 4, 2])
   })
 })
 

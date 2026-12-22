@@ -68,6 +68,17 @@ export interface FileComponent {
   readonly size?: FilePoint
   /** On a part of type "fsm": the machine it runs. */
   readonly machine?: FileMachine
+  /** On a ROM or a RAM: the program its words were assembled from. */
+  readonly program?: FileProgram
+}
+
+/** A program of a memory part and the instruction set that assembles it. */
+export interface FileProgram {
+  readonly source: string
+  readonly set: {
+    readonly operandDigits: number
+    readonly instructions: readonly { readonly name: string; readonly code: number; readonly operand: boolean }[]
+  }
 }
 
 /**
@@ -144,6 +155,16 @@ export const MAX_PIN_NAME = 6
 export const MAX_TESTS_LENGTH = 8000
 /** How far a state may sit in the machine editor, both ways, in pixels. */
 export const MACHINE_SPACE = 2000
+/** The longest program of a memory part, in characters. */
+export const MAX_PROGRAM_LENGTH = 20000
+/** The most instructions in the instruction set of a program. */
+export const MAX_INSTRUCTIONS = 64
+/** The longest name of an instruction. */
+export const MAX_INSTRUCTION_NAME = 12
+/** The largest code of an instruction. */
+export const MAX_INSTRUCTION_CODE = 65535
+/** The most digits of a memory word, as in the core. */
+const MAX_PROGRAM_DIGITS = 8
 
 /**
  * Whether `id` can name a circuit, part, junction or wire: a letter and then
@@ -352,6 +373,34 @@ function settingsOf(value: unknown): FileSettings {
   }
 }
 
+function programOf(value: unknown, what: string): FileProgram {
+  const bad = (): never => fail(t('{what} has a program this app could not have written.', { what }))
+  if (!isObject(value) || typeof value.source !== 'string' || value.source.length > MAX_PROGRAM_LENGTH) bad()
+  const record = value as Record<string, unknown>
+  const set = record.set
+  if (!isObject(set) || !Array.isArray(set.instructions) || set.instructions.length > MAX_INSTRUCTIONS) bad()
+  const { operandDigits, instructions } = set as Record<string, unknown>
+  if (!isWhole(operandDigits) || operandDigits < 0 || operandDigits > MAX_PROGRAM_DIGITS) bad()
+  const names = new Set<string>()
+  const list = (instructions as unknown[]).map((item) => {
+    if (!isObject(item)) return bad()
+    const { name, code, operand } = item
+    const fits =
+      typeof name === 'string' &&
+      name.length <= MAX_INSTRUCTION_NAME &&
+      /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) &&
+      !names.has(name.toUpperCase()) &&
+      isWhole(code) &&
+      code >= 0 &&
+      code <= MAX_INSTRUCTION_CODE &&
+      typeof operand === 'boolean'
+    if (!fits) return bad()
+    names.add((name as string).toUpperCase())
+    return { name: name as string, code: code as number, operand: operand as boolean }
+  })
+  return { source: record.source as string, set: { operandDigits: operandDigits as number, instructions: list } }
+}
+
 function machineOf(value: unknown, what: string): FileMachine {
   if (!isObject(value)) fail(t('{what} is a state machine with no machine.', { what }))
   const isDigit = (digit: unknown): digit is number => isWhole(digit) && digit >= 0 && digit < MAX_RADIX
@@ -500,7 +549,12 @@ function componentOf(value: unknown, where: string, circuitIds: ReadonlySet<stri
   } catch (error) {
     fail(t('{what}: {problem}.', { what, problem: error instanceof Error ? error.message : t('invalid parameters') }))
   }
-  return { id, type: value.type, params, delay, pos, rotation, ...flipped, ...named, ...keyed, ...machine }
+  let programmed = {}
+  if (value.program !== undefined) {
+    if (value.type !== 'rom' && value.type !== 'ram') fail(t('{what} has a program, which only a ROM or a RAM can have.', { what }))
+    programmed = { program: programOf(value.program, what) }
+  }
+  return { id, type: value.type, params, delay, pos, rotation, ...flipped, ...named, ...keyed, ...machine, ...programmed }
 }
 
 function terminalOf(

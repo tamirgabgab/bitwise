@@ -1,4 +1,5 @@
-import type { ComponentId, PinRef, Simulator } from '../core/index.ts'
+import { patchSnapshot } from '../core/index.ts'
+import type { ComponentId, PinRef, SimSnapshot, Simulator } from '../core/index.ts'
 import type { JournaledSimulator, SimOp } from './journaledSim.ts'
 import type { FromHost, HostCommand, HostFailed, ToHost } from './liveHost.ts'
 import { Recorder } from './scope.ts'
@@ -95,6 +96,9 @@ export interface WorkerPort {
 /** Answers whose snapshot will not restore, in a row, before giving up on the worker. */
 const MISMATCH_LIMIT = 3
 
+/** How long after the page last asked a run at full speed goes on by itself, in milliseconds. */
+const FLAT_OUT = 100
+
 /** The most real time one `advance` may carry, as on the page. */
 const MOST_SECONDS = 0.1
 
@@ -108,10 +112,18 @@ interface Remote extends HostLink {
   evaluated: readonly ComponentId[]
   /** The `seq` of the latest `advance`, or 0 when none is waiting for an answer. */
   waiting: number
+  /**
+   * While the circuit runs at full speed: when the page last asked and
+   * whether the heat map counts. The next round is then asked for as soon
+   * as an answer comes, so the worker never waits for a frame.
+   */
+  flat: { readonly at: number; readonly heat: boolean } | null
   /** Real time that passed while an `advance` was out. */
   owed: number
   rows: string
   breaks: string
+  /** A copy of the snapshot the last answer described, for the next to change. */
+  base: SimSnapshot | undefined
 }
 
 /**
@@ -185,9 +197,11 @@ export class LiveWorker {
       canStepBack: false,
       evaluated: [],
       waiting: 0,
+      flat: null,
       owed: 0,
       rows: '',
       breaks: '',
+      base: undefined,
       setRows(rows) {
         const text = JSON.stringify(rows)
         if (text === remote.rows) return
@@ -203,6 +217,7 @@ export class LiveWorker {
       record() {},
       advance(seconds, speed, heat) {
         remote.owed += seconds
+        remote.flat = speed === 'max' ? { at: performance.now(), heat } : null
         // A circuit at rest has nothing to run, and a worker still busy
         // with the last frame gets the time that passed with the next one.
         if (remote.waiting > 0 || sim.pendingEvents === 0) return
@@ -240,16 +255,19 @@ export class LiveWorker {
     const remote = this.links.get(message.engine)
     if (!remote) return
     applyRecord(remote.recorder, message.record, remote.seen)
+    // Every answer changes the copy, restored or not, so the next one fits it.
+    remote.base = patchSnapshot(remote.base, message.delta)
     if (message.heat) remote.heat = new Map(message.heat)
     remote.evaluated = message.evaluated
     remote.oscillating = message.oscillating
     remote.canStepBack = message.canStepBack
-    if (remote.waiting > 0 && message.advanced >= remote.waiting) remote.waiting = 0
+    const answered = remote.waiting > 0 && message.advanced >= remote.waiting
+    if (answered) remote.waiting = 0
     // A snapshot is restored only when nothing was sent after it was taken:
     // an older one would undo a switch the page has already set.
     let restored = false
     if (message.seq === this.seq && this.journal.length === 0) {
-      restored = remote.sim.restore(message.snapshot)
+      restored = remote.sim.restore(remote.base)
       if (restored) {
         this.mismatches = 0
       } else if (++this.mismatches >= MISMATCH_LIMIT) {
@@ -259,6 +277,10 @@ export class LiveWorker {
     }
     const { report } = message
     remote.onReport(restored && !report.moved ? { ...report, moved: true } : report)
+    const { flat } = remote
+    if (answered && flat && !report.hit && performance.now() - flat.at < FLAT_OUT && remote.sim.pendingEvents > 0) {
+      remote.waiting = this.post(message.engine, { type: 'advance', seconds: 0, speed: 'max', heat: flat.heat })
+    }
   }
 
   private fail(reason: string): void {

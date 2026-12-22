@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CHALLENGES, challengeById, checkChallenge, useEditor } from '../editor/index.ts'
+import { challengeById, checkChallenge, nextLevel, radixOf, trackLevels, useEditor } from '../editor/index.ts'
 import type { ChallengeResult } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useProgress } from './challengeProgress.ts'
@@ -21,8 +21,8 @@ export function ChallengeBar() {
   useEffect(() => setResult(null), [doc, id])
 
   if (!challenge) return null
-  const index = CHALLENGES.indexOf(challenge)
-  const next = CHALLENGES[index + 1]
+  const index = trackLevels(radixOf(challenge)).indexOf(challenge)
+  const next = nextLevel(challenge)
 
   const check = (): void => {
     const state = useEditor.getState()

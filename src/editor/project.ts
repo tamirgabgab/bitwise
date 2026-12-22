@@ -7,6 +7,8 @@ import {
   presetAvailable,
   resolveParams,
 } from '../core/index.ts'
+import { cleanProgram } from './assembler.ts'
+import type { MemoryProgram } from './assembler.ts'
 import { MACHINE_TYPE, cleanMachine, compileMachine, defaultMachine } from './machine.ts'
 import type { Machine } from './machine.ts'
 import {
@@ -24,6 +26,7 @@ import {
   deleteItems,
   isSwitchKey,
   takesKey,
+  takesProgram,
 } from './document.ts'
 import type { CircuitDoc, DocComponent, DocJunction, DocWire, Terminal } from './document.ts'
 import type { Point, Rotation } from './geometry.ts'
@@ -105,6 +108,8 @@ export interface ComponentData {
   readonly size?: Point
   /** On a state machine: the machine it runs. */
   readonly machine?: Machine
+  /** On a ROM or a RAM: the program its words came from. */
+  readonly program?: MemoryProgram
 }
 
 export interface CircuitData {
@@ -170,6 +175,7 @@ function docToData(doc: CircuitDoc): Pick<CircuitData, 'nextId' | 'components' |
       ...(component.text !== undefined ? { text: component.text } : {}),
       ...(component.size ? { size: component.size } : {}),
       ...(component.machine ? { machine: component.machine } : {}),
+      ...(component.program ? { program: component.program } : {}),
     })),
     junctions: Object.values(doc.junctions),
     wires: Object.values(doc.wires),
@@ -293,7 +299,9 @@ function componentOf(data: ComponentData): DocComponent | undefined {
   if (!builtinComponents.has(data.type)) return undefined
   try {
     const params = resolveParams(builtinComponents.get(data.type), data.params)
-    return { id: data.id, type: data.type, params, delay, pos, rotation, ...flipped, ...named, ...keyed }
+    const program = takesProgram(data.type) ? cleanProgram(data.program) : undefined
+    const programmed = program ? { program } : {}
+    return { id: data.id, type: data.type, params, delay, pos, rotation, ...flipped, ...named, ...keyed, ...programmed }
   } catch {
     return undefined
   }

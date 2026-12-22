@@ -1,8 +1,10 @@
+import { defaultPresetId } from '../core/index.ts'
 import { create } from 'zustand'
 import {
   DEFAULT_SETTINGS,
   canvasRuntime,
   challengeDoc,
+  radixOf,
   isBlankProject,
   projectSnapshot,
   showStep,
@@ -521,7 +523,10 @@ export async function openLesson(lesson: Example): Promise<void> {
 export async function openChallenge(challenge: Challenge): Promise<void> {
   const name = t(challenge.title)
   const circuit = { id: 'k1', name, doc: challengeDoc(challenge), tests: challenge.tests, challenge: challenge.id }
-  const data = toProjectData({ circuits: { k1: circuit }, order: ['k1'], active: 'k1', settings: DEFAULT_SETTINGS })
+  const radix = radixOf(challenge)
+  // Above radix 2 every gate is on the palette: the level says which it allows.
+  const settings = radix === 2 ? DEFAULT_SETTINGS : { ...DEFAULT_SETTINGS, radix, preset: defaultPresetId(radix), sandbox: true }
+  const data = toProjectData({ circuits: { k1: circuit }, order: ['k1'], active: 'k1', settings })
   if (await openAsNew(name, t('The level “{name}”', { name }), () => useEditor.getState().loadProject(data))) {
     if (useChrome.getState().overlay !== null) useChrome.getState().closeOverlay()
     toast(t('Started the level “{name}”', { name }))

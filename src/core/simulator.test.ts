@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ComponentDef } from './component.ts'
 import { createBuiltinRegistry } from './components/index.ts'
 import { formatSignal, parseSignal } from './signal.ts'
-import { Simulator } from './simulator.ts'
+import { Simulator, patchSnapshot, snapshotDelta } from './simulator.ts'
 import type { ComponentId, PinRef } from './simulator.ts'
 
 const pin = (component: ComponentId, port: string): PinRef => ({ component, port })
@@ -809,5 +809,40 @@ describe('evaluated', () => {
     expect(sim.evaluated).toEqual([])
     sim.run(1)
     expect(sim.evaluated).toEqual([clock])
+  })
+})
+
+describe('snapshot deltas', () => {
+  it('carry only what changed, and make the same snapshot again', () => {
+    const sim = new Simulator()
+    const input = sim.addComponent('input')
+    const gates = Array.from({ length: 5 }, () => sim.addComponent('not'))
+    sim.connect({ component: input, port: 'out' }, { component: gates[0], port: 'in' })
+    sim.run(3)
+    const first = sim.snapshot()
+    const whole = snapshotDelta(undefined, first)
+    expect(whole.whole).toBe(true)
+    const copy = patchSnapshot(undefined, structuredClone(whole))
+    sim.setState(input, [1])
+    sim.run(3)
+    const second = sim.snapshot()
+    const delta = snapshotDelta(first, second)
+    expect(delta.whole).toBe(false)
+    expect(delta.parts.length).toBeLessThan((whole.parts as unknown[]).length)
+    const other = new Simulator()
+    const id = other.addComponent('input')
+    Array.from({ length: 5 }, () => other.addComponent('not'))
+    other.connect({ component: id, port: 'out' }, { component: gates[0], port: 'in' })
+    expect(other.restore(patchSnapshot(copy, structuredClone(delta)))).toBe(true)
+    expect(other.readPin({ component: gates[0], port: 'out' })).toEqual([0])
+    expect(other.time).toBe(sim.time)
+  })
+
+  it('send a snapshot of a new shape whole', () => {
+    const sim = new Simulator()
+    sim.addComponent('input')
+    const first = sim.snapshot()
+    sim.addComponent('not')
+    expect(snapshotDelta(first, sim.snapshot()).whole).toBe(true)
   })
 })

@@ -195,6 +195,34 @@ describe('a project through the file format', () => {
     expect(odd.circuits[first.id].look).toEqual({ width: 14 })
   })
 
+  it('reads the program of a ROM back, and refuses one this app could not write', () => {
+    const data = EXAMPLES.find((example) => example.id === 'small-processor')!.build()
+    const [first, ...rest] = data.circuits
+    const rom = first.components.find((part) => part.type === 'rom')!
+    const program = {
+      source: 'top: ADD 3\n  JMP top ; again\n',
+      set: { operandDigits: 4, instructions: [{ name: 'ADD', code: 0, operand: true }, { name: 'JMP', code: 9, operand: true }] },
+    }
+    const marked = {
+      ...data,
+      circuits: [{ ...first, components: first.components.map((part) => (part === rom ? { ...part, program } : part)) }, ...rest],
+    }
+    const text = serializeProject(marked)
+    expect(parseProject(text)).toEqual(marked)
+    const loaded = fromProjectData(parseProject(text))
+    expect(loaded.circuits[first.id].doc.components[rom.id].program).toEqual(program)
+    expect(toProjectData(loaded)).toEqual(toProjectData(fromProjectData(marked)))
+    expect(() => parseProject(text.replace('"code":9', '"code":-1'))).toThrow(/program/)
+    expect(() => parseProject(text.replace('"name":"JMP"', '"name":"ADD"'))).toThrow(/program/)
+    // The lenient reader keeps the instructions it can use.
+    const odd = { ...program, set: { ...program.set, instructions: [...program.set.instructions, { name: '9x', code: 1, operand: true }] } }
+    const cut = fromProjectData({
+      ...marked,
+      circuits: [{ ...first, components: first.components.map((part) => (part === rom ? { ...part, program: odd } : part)) }, ...rest],
+    })
+    expect(cut.circuits[first.id].doc.components[rom.id].program).toEqual(program)
+  })
+
   it('gives a file without colors the colors a new project starts with', () => {
     const data = EXAMPLES[0].build()
     const text = serializeProject({ ...data, settings: { ...data.settings, palette: [] } })
@@ -215,6 +243,10 @@ describe('the limits of a file', () => {
     expect(io.MAX_TESTS_LENGTH).toBe(editor.MAX_TESTS_LENGTH)
     expect(io.NET_COLORS).toBe(editor.NET_COLORS)
     expect(io.MACHINE_SPACE).toBe(editor.MACHINE_SPACE)
+    expect(io.MAX_PROGRAM_LENGTH).toBe(editor.MAX_PROGRAM_LENGTH)
+    expect(io.MAX_INSTRUCTIONS).toBe(editor.MAX_INSTRUCTIONS)
+    expect(io.MAX_INSTRUCTION_NAME).toBe(editor.MAX_NAME)
+    expect(io.MAX_INSTRUCTION_CODE).toBe(editor.MAX_CODE)
     for (const id of ['k1', 'c12', 'constructor', '__proto__', '1a', 'a'.repeat(33)]) {
       expect(io.isSafeId(id)).toBe(editor.isSafeId(id))
     }

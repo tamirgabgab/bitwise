@@ -20,6 +20,7 @@ export type Overlay =
   | 'history'
   | 'describe'
   | 'machine'
+  | 'assembler'
   | 'expression'
   | 'verilog'
   | 'parts'
@@ -56,6 +57,8 @@ interface ChromeState {
   readonly presenting: boolean
   /** The state machine part the machine editor works on. */
   readonly machinePart: string | null
+  /** The ROM or RAM the assembler works on. */
+  readonly assemblerPart: string | null
   /** The use of a named circuit being looked into: part ids from the open circuit inwards. */
   readonly insidePath: readonly string[]
 
@@ -79,6 +82,8 @@ interface ChromeState {
   openChallenges(): void
   /** Opens the machine editor on a state machine part of the open circuit. */
   openMachine(part: string): void
+  /** Opens the assembler on a ROM or RAM of the open circuit. */
+  openAssembler(part: string): void
   openInside(path: readonly string[]): void
   openLibrary(): void
   startTour(): void
@@ -138,6 +143,7 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   problemsOpen: false,
   presenting: false,
   machinePart: null,
+  assemblerPart: null,
   insidePath: [],
   ...load(),
 
@@ -182,6 +188,9 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   openMachine(part) {
     set({ overlay: 'machine', machinePart: part })
+  },
+  openAssembler(part) {
+    set({ overlay: 'assembler', assemblerPart: part })
   },
   openInside(path) {
     set({ overlay: 'inside', insidePath: path })

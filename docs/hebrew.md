@@ -150,7 +150,7 @@ only.
 - **panels:** panels and windows in `src/ui`: `SettingsPanel`,
   `TimingPanel`, `TimingList`, `EmbedView`, `embed`, `InsideDialog`, `LibraryDialog`, `circuitLibrary`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
   `HomeScreen`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,
-  `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeProgress`,
+  `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`, `AssemblerDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeProgress`,
   `BaseCalculator`, `calculator`, `MachineEditor`, `persistence`,
   `projectList`, `LazyOverlays`, `useResolvedTheme`.
 - **editor:** `src/editor` without the Verilog files, and `src/io`.

@@ -39,6 +39,7 @@ import {
   setComponentKey,
   setComponentLabel,
   setComponentMachine,
+  setComponentProgram,
   setComponentParams,
   setComponentText,
   withinBounds,
@@ -47,6 +48,7 @@ import type { BusFormat, CircuitDoc, Fragment, Terminal, WireEnd } from './docum
 import { setBusFormat } from './busFormat.ts'
 import { setNetColor } from './netColor.ts'
 import { autoLayout } from './layout.ts'
+import type { MemoryProgram } from './assembler.ts'
 import type { Machine } from './machine.ts'
 import { machineCircuit } from './machineCircuit.ts'
 import { expressionCircuit, isExpressionError, parseExpression } from './expression.ts'
@@ -264,6 +266,8 @@ export interface EditorState {
   setText(id: string, text: string): void
   /** Gives a state machine part a new machine: one step of undo. */
   setMachine(id: string, machine: Machine): void
+  /** Gives a ROM or a RAM a program and the words assembled from it, as one edit. */
+  setProgram(id: string, program: MemoryProgram, words: Readonly<Record<string, number>>): void
   /**
    * Builds the machine of a state machine part from flip-flops and gates, as
    * a new circuit of the project, and opens it. Its id, or why it cannot.
@@ -687,6 +691,10 @@ export const useEditor = create<EditorState>()((set, get) => {
 
     setMachine(id, machine) {
       commit(setComponentMachine(get().doc, id, machine))
+    },
+
+    setProgram(id, program, words) {
+      commit(setComponentProgram(get().doc, id, program, words))
     },
 
     machineToCircuit(partId) {

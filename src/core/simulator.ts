@@ -101,6 +101,72 @@ interface Net {
   conflict: boolean
 }
 
+/**
+ * What changed between two snapshots of one simulator: enough to make the
+ * second from a copy of the first (`patchSnapshot`). Values are compared by
+ * identity, which works because the simulator never changes a value in
+ * place. A snapshot of another shape is sent whole.
+ */
+export interface SnapshotDelta {
+  readonly time: number
+  readonly shape: number
+  readonly seq: number
+  readonly wakes: number
+  readonly events: readonly SimEvent[]
+  /** True when `parts` and `nets` are whole, not pairs of place and value. */
+  readonly whole: boolean
+  readonly parts: readonly unknown[]
+  readonly nets: readonly unknown[]
+}
+
+function changedPairs(from: readonly unknown[], to: readonly unknown[]): unknown[] {
+  const pairs: unknown[] = []
+  for (let at = 0; at < to.length; at++) {
+    if (from[at] !== to[at]) pairs.push(at, to[at])
+  }
+  return pairs
+}
+
+/** What `to` changes from `from`; `to` whole when there is no `from` of its shape. */
+export function snapshotDelta(from: SimSnapshot | undefined, to: SimSnapshot): SnapshotDelta {
+  const next = to as Snapshot
+  const base = from as Snapshot | undefined
+  const whole =
+    !base ||
+    base.shape !== next.shape ||
+    base.parts.length !== next.parts.length ||
+    base.nets.length !== next.nets.length
+  return {
+    time: next.time,
+    shape: next.shape,
+    seq: next.seq,
+    wakes: next.wakes,
+    events: next.events,
+    whole,
+    parts: whole ? next.parts : changedPairs(base.parts, next.parts),
+    nets: whole ? next.nets : changedPairs(base.nets, next.nets),
+  }
+}
+
+/**
+ * The snapshot `delta` describes, made from `base`, the snapshot it was
+ * taken against. The values of `base` are overwritten in place, so `base`
+ * must be a copy no simulator holds on to.
+ */
+export function patchSnapshot(base: SimSnapshot | undefined, delta: SnapshotDelta): SimSnapshot {
+  const { time, shape, seq, wakes, events } = delta
+  if (delta.whole || !base) {
+    return { time, shape, seq, wakes, events, parts: [...delta.parts], nets: [...delta.nets] } as Snapshot
+  }
+  const old = base as Snapshot
+  const parts = old.parts as unknown[]
+  const nets = old.nets as unknown[]
+  for (let at = 0; at < delta.parts.length; at += 2) parts[delta.parts[at] as number] = delta.parts[at + 1]
+  for (let at = 0; at < delta.nets.length; at += 2) nets[delta.nets[at] as number] = delta.nets[at + 1]
+  const patched: Snapshot = { time, shape, seq, wakes, events, parts, nets }
+  return patched
+}
+
 function pinKey(pin: PinRef): string {
   return `${pin.component}:${pin.port}`
 }

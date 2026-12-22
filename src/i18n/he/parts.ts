@@ -498,6 +498,8 @@ export const parts: Dictionary = {
   'The rest become 0; Undo brings back the old words.': 'השאר יהיו 0, וביטול פעולה מחזיר את המילים הקודמות.',
   'Fill the words': 'מילוי המילים',
   'Fill from text': 'מילוי מטקסט',
+  'Edit the program': 'עריכת התוכנית',
+  'Write a program': 'כתיבת תוכנית',
   'Type up to {width} digits from 0 to {top}.': 'מקלידים עד {width} ספרות, כל אחת בין 0 ל-{top}.',
   'Write at least one word.': 'צריך לכתוב לפחות מילה אחת.',
   'This memory holds {count} words; the text has {given}.': 'הזיכרון הזה מכיל {count} מילים, ובטקסט יש {given}.',

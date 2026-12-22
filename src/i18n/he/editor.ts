@@ -51,8 +51,11 @@ export const editor: Dictionary = {
   'Two NOR gates that remember one bit': 'שני שערי NOR שזוכרים ביט אחד',
   'Why A AND NOT A can flash, seen in the timing diagram': 'למה A AND NOT A יכול להבהב, כפי שרואים בדיאגרמת הזמנים',
   'Small processor': 'מעבד קטן',
-  'Radix 2. A program in a ROM runs an ALU on an accumulator, one instruction a clock':
-    'בסיס 2. תוכנית ב-ROM מפעילה ALU על צובר, פקודה אחת בכל פעימת שעון',
+  'Radix 2. An assembled program runs an ALU on an accumulator, with jumps, one instruction a clock':
+    'בסיס 2. תוכנית מאוסמבלת מפעילה ALU על צובר, עם קפיצות, פקודה אחת בכל פעימת שעון',
+  'Ternary processor': 'מעבד טרנרי',
+  'Radix 3. The same processor in trits: 27 words of program and numbers up to 26':
+    'בסיס 3. אותו מעבד בטריטים: 27 מילים של תוכנית ומספרים עד 26',
   // Challenge levels (src/editor/challenges.ts).
   'NOT from NAND': 'NOT מ-NAND',
   'Make y the opposite of a, using only NAND gates.': 'הפכו את y להיפך של a, רק בשערי NAND.',
@@ -72,6 +75,24 @@ export const editor: Dictionary = {
   Toggle: 'מתהפך',
   'Make q change on each clock pulse while t is 1 and hold while t is 0, from a D flip-flop and gates.':
     'q ישתנה בכל פעימת שעון כש-t הוא 1 ויישאר כש-t הוא 0, מפליפ-פלופ D ושערים.',
+  'Ternary NOT from NAND': 'NOT טרנרי מ-NAND',
+  'At radix 3, make y = 2 − a, using only NAND gates: here NAND is the smaller input plus one, modulo 3.':
+    'בבסיס 3, y יהיה 2 − a, רק בשערי NAND: כאן NAND הוא הכניסה הקטנה ועוד אחד, מודולו 3.',
+  'Value detector': 'גלאי ערך',
+  'Make y 2 when a is exactly 1, and 0 otherwise. The IS detector is not allowed.':
+    'y יהיה 2 כש-a הוא בדיוק 1, ו-0 בכל מקרה אחר. גלאי IS אסור בשלב הזה.',
+  'MIN and MAX': 'MIN ו-MAX',
+  'Make lo the smaller of a and b and hi the larger, using only NOT and AND gates.':
+    'lo יהיה הקטן מבין a ו-b, ו-hi הגדול מביניהם, רק בשערי NOT ו-AND.',
+  'Ternary half adder': 'חצי מחבר טרנרי',
+  'Add two trits: s is a + b modulo 3, and the carry c is 2 when the sum reaches 3, otherwise 0.':
+    'חברו 2 טריטים: ‏s הוא a + b מודולו 3, והנשא c הוא 2 כשהסכום מגיע ל-3, אחרת 0.',
+  'Three-way selector': 'בורר משלושה',
+  'Make y follow a while s is 0, b while s is 1 and c while s is 2. A decoder is allowed; a multiplexer is not.':
+    'y ילך אחרי a כש-s הוא 0, אחרי b כש-s הוא 1 ואחרי c כש-s הוא 2. מפענח מותר, מרבב לא.',
+  'Counter modulo 3': 'מונה מודולו 3',
+  'Make q count 0, 1, 2, 0 on each clock pulse while en is 2, and hold while en is 0, from a D flip-flop and gates.':
+    'q יספור 0, 1, 2, 0 בכל פעימת שעון כש-en הוא 2, ויישאר כש-en הוא 0, מפליפ-פלופ D ושערים.',
   'The level has no test table.': 'לשלב אין טבלת בדיקה.',
   '{where}: the challenge is not a name this app could give one.': '{where}: האתגר אינו שם שהאפליקציה הייתה נותנת.',
   '{what} has a color that is not from 1 to {most}.': '{what} עם צבע שאינו בין 1 ל-{most}.',
@@ -254,6 +275,23 @@ export const editor: Dictionary = {
   '{what} has an invalid rotation.': '{what}: הסיבוב אינו תקין.',
   '{what} must have a delay from 1 to {most}.': '{what}: ההשהיה צריכה להיות בין 1 ל-{most}.',
   '{what} has a label that is not text.': '{what}: התווית אינה טקסט.',
+  '{what} has a program this app could not have written.': '{what}: יש לו תוכנית שהאפליקציה לא הייתה כותבת.',
+  '{what} has a program, which only a ROM or a RAM can have.': '{what}: יש לו תוכנית, ורק ל-ROM או ל-RAM יכולה להיות תוכנית.',
+  // The assembler (src/editor/assembler.ts).
+  '"{name}" cannot name a label: use letters, digits and _, at most {most}.':
+    'השם "{name}" לא יכול לשמש תווית: השתמשו באותיות, ספרות ו-_, עד {most} תווים.',
+  'An instruction takes at most one operand.': 'לפקודה יש לכל היותר אופרנד אחד.',
+  'The label "{name}" is given twice.': 'התווית "{name}" מוגדרת פעמיים.',
+  '.org needs an address from {least} to {most}.': 'ההוראה ‎.org צריכה כתובת בין {least} ל-{most}.',
+  '"{text}" is neither a number nor a label.': '"{text}" אינו מספר ואינו תווית.',
+  'The memory holds only {most} words.': 'בזיכרון יש מקום רק ל-{most} מילים.',
+  '.word needs a value.': 'ההוראה ‎.word צריכה ערך.',
+  'A word holds values up to {most}.': 'מילה מחזיקה ערכים עד {most}.',
+  'There is no instruction "{name}".': 'אין פקודה בשם "{name}".',
+  'The code of {name} does not fit the word: codes go up to {most}.': 'הקוד של {name} לא נכנס במילה: הקודים מגיעים עד {most}.',
+  '{name} needs an operand.': 'הפקודה {name} צריכה אופרנד.',
+  '{name} takes no operand.': 'הפקודה {name} לא מקבלת אופרנד.',
+  'An operand holds values up to {most}.': 'אופרנד מחזיק ערכים עד {most}.',
   '{what} has a keyboard key it cannot have.': '{what}: מוגדר מקש מקלדת שאסור לרכיב הזה.',
   '{what} stands for a circuit that is not in the file.': '{what}: מייצג מעגל שאינו בקובץ.',
   '{what} is a text label with nothing written on it.': '{what}: תווית טקסט שלא כתוב עליה כלום.',

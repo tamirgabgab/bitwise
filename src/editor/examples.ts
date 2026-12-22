@@ -6,7 +6,10 @@ import {
   addText,
   addWire,
   emptyDoc,
+  setComponentProgram,
 } from './document.ts'
+import { accumulatorSet, assemble, wordParams } from './assembler.ts'
+import type { MemoryProgram } from './assembler.ts'
 import type { AddComponentOptions, Terminal } from './document.ts'
 import { DEFAULT_SETTINGS, toProjectData } from './project.ts'
 import type { ProjectData, ProjectSettings } from './project.ts'
@@ -72,6 +75,10 @@ function sketch() {
     /** One wire after another, from each stop to the next. */
     run(...stops: readonly string[]): void {
       for (let i = 0; i + 1 < stops.length; i++) this.wire(stops[i], stops[i + 1])
+    },
+    /** Gives a ROM its program and the words assembled from it. */
+    program(id: string, program: MemoryProgram, words: Readonly<Record<string, number>>): void {
+      doc = setComponentProgram(doc, id, program, words)
     },
     done(id: string, name: string, steps?: readonly Step[]): Circuit {
       return steps ? { id, name, doc, steps } : { id, name, doc }
@@ -404,60 +411,100 @@ function busCounter(): ProjectData {
   return project([circuit], circuit, { radix: 3, preset: 'kleene', showDigits: true })
 }
 
-/** A word of a ROM as its parameter keeps it: the digits from the lowest, each a digit of radix 16. */
-function romWord(bits: number, width: number): number {
-  let value = 0
-  for (let index = width - 1; index >= 0; index--) value = value * 16 + ((bits >> index) & 1)
-  return value
-}
+/** The program the small processor starts with. */
+export const SMALL_PROGRAM = `; Count down from 9, then make 12 and halve it.
+start:  LDI 9       ; begin at nine
+loop:   SUB 1       ; one less
+        JZ done     ; at zero, leave the loop
+        JMP loop
+done:   OR 12       ; 0 OR 12 is 12
+        SHR         ; half of it: 6
+        JMP start   ; and again
+`
 
-/** What the program of the small processor does, one instruction a line. */
-const PROGRAM: readonly [op: number, operand: number][] = [
-  [0, 3], // ADD 3   -> 3
-  [0, 4], // ADD 4   -> 7
-  [1, 2], // SUB 2   -> 5
-  [2, 6], // AND 6   -> 4
-  [3, 9], // OR 9    -> 13
-  [4, 15], // XOR 15 -> 2
-  [6, 0], // SHL     -> 4
-  [7, 0], // SHR     -> 2
-]
+/** The program the ternary processor starts with. */
+export const TERNARY_PROGRAM = `; Count down from 8, then make 2 and triple it twice.
+start:  LDI 8       ; begin at eight
+loop:   SUB 1       ; one less
+        JZ done     ; at zero, leave the loop
+        JMP loop
+done:   ADD 2       ; 2
+        SHL         ; a trit up is three times as much: 6
+        SHL         ; 18
+        JMP start   ; and again
+`
 
 /**
- * A small processor at radix 2: a program counter steps through a ROM, each
- * word an operation (its high four bits, for the ALU) and a number (its low
- * four bits), and the accumulator takes what the ALU makes of itself and
- * that number on every clock edge.
+ * An accumulator processor at radix 2 or 3. A program counter steps through
+ * a ROM whose words are an instruction (the high digits) and an operand
+ * (the low digits). The eight operations of the ALU work on the
+ * accumulator and the operand; LDI loads the operand; JMP loads it into
+ * the program counter, and JZ does so only while the accumulator is zero,
+ * which a decoder of the accumulator tells. A jump leaves the accumulator
+ * as it is. The words come from a program in the ROM, which the assembler
+ * opens.
  */
-function smallProcessor(): ProjectData {
+function accumulatorProcessor(radix: 2 | 3): ProjectData {
+  const digits = radix === 2 ? 4 : 3
+  const source = radix === 2 ? SMALL_PROGRAM : TERNARY_PROGRAM
+  const set = accumulatorSet(2 * digits)
+  const target = { radix, width: 2 * digits, words: radix ** digits }
+  const { words, errors } = assemble(source, set, target)
+  if (errors.length > 0) throw new Error(`The example program does not assemble: ${errors[0].message}`)
   const cpu = sketch()
-  const words: Record<string, number> = {}
-  PROGRAM.forEach(([op, operand], index) => {
-    words[`m${index}`] = romWord((op << 4) | operand, 8)
-  })
-  const clock = cpu.part('clock', 0, 8, { params: { half: 10 } })
-  const pc = cpu.part('counter', 8, 8, { params: { width: 4 }, label: 'PC' })
-  const rom = cpu.part('rom', 20, 8, { params: { address: 4, width: 8, ...words }, label: 'Program' })
-  const split = cpu.part('split', 30, 8, { params: { width: 8, each: 4 } })
-  const alu = cpu.part('alu', 40, 4, { params: { width: 4, select: 4 } })
-  const acc = cpu.part('register', 52, 4, { params: { width: 4 }, label: 'ACC' })
-  const shown = cpu.part('output', 64, 4, { params: { width: 4 }, label: 'ACC' })
-  const where = cpu.part('digit', 20, 20, { params: { width: 4 }, label: 'PC' })
-  const value = cpu.part('digit', 64, 12, { params: { width: 4 }, label: 'ACC' })
+  const clock = cpu.part('clock', 0, 10, { params: { half: 10 } })
+  const pc = cpu.part('counter', 8, 8, { params: { width: digits }, label: 'PC' })
+  const rom = cpu.part('rom', 22, 8, { params: { address: digits, width: 2 * digits }, label: 'Program' })
+  cpu.program(rom, { source, set }, wordParams(words, target.words))
+  const split = cpu.part('split', 34, 8, { params: { width: 2 * digits, each: digits } })
+  const alu = cpu.part('alu', 46, 0, { params: { width: digits, select: digits } })
+  const pick = cpu.part('mux', 58, 2, { params: { inputs: radix, select: 1, width: digits } })
+  const acc = cpu.part('register', 70, 2, { params: { width: digits }, label: 'ACC' })
+  const shown = cpu.part('output', 84, 2, { params: { width: digits }, label: 'ACC' })
+  const where = cpu.part('output', 22, 22, { params: { width: digits }, label: 'PC' })
+  const decode = cpu.part('decoder', 46, 14, { params: { outputs: 11, select: digits }, label: 'Instruction' })
+  const zero = cpu.part('decoder', 84, 12, { params: { outputs: 2, select: digits }, label: 'Zero' })
+  const notJmp = cpu.part('not', 58, 22)
+  const notJz = cpu.part('not', 58, 28)
+  const keep = cpu.part('and', 66, 24)
+  const taken = cpu.part('and', 74, 30)
+  const notTaken = cpu.part('not', 82, 30)
+  const stay = cpu.part('and', 90, 24)
+  const load = cpu.part('not', 98, 24)
   cpu.wire(`${clock}.out`, `${pc}.clk`)
   cpu.wire(`${clock}.out`, `${acc}.clk`)
   cpu.wire(`${pc}.q`, `${rom}.a`)
   cpu.wire(`${pc}.q`, `${where}.in`)
   cpu.wire(`${rom}.q`, `${split}.in`)
+  // The operand: for the ALU, for LDI and for a jump.
   cpu.wire(`${split}.d0`, `${alu}.b`)
+  for (let way = 1; way < radix; way++) cpu.wire(`${split}.d0`, `${pick}.in${way}`)
+  cpu.wire(`${split}.d0`, `${pc}.d`)
+  // The instruction: an operation of the ALU, or one the decoder names.
   cpu.wire(`${split}.d1`, `${alu}.op`)
+  cpu.wire(`${split}.d1`, `${decode}.sel`)
   cpu.wire(`${acc}.q`, `${alu}.a`)
-  cpu.wire(`${alu}.y`, `${acc}.d`)
+  cpu.wire(`${alu}.y`, `${pick}.in0`)
+  cpu.wire(`${decode}.out8`, `${pick}.sel`)
+  cpu.wire(`${pick}.out`, `${acc}.d`)
   cpu.wire(`${acc}.q`, `${shown}.in`)
-  cpu.wire(`${acc}.q`, `${value}.in`)
-  cpu.note('ADD 3, ADD 4, SUB 2, AND 6, OR 9, XOR 15, SHL, SHR', 42, 24)
+  cpu.wire(`${acc}.q`, `${zero}.sel`)
+  // The accumulator keeps its value through a jump.
+  cpu.wire(`${decode}.out9`, `${notJmp}.in`)
+  cpu.wire(`${decode}.out10`, `${notJz}.in`)
+  cpu.wire(`${notJmp}.out`, `${keep}.in0`)
+  cpu.wire(`${notJz}.out`, `${keep}.in1`)
+  cpu.wire(`${keep}.out`, `${acc}.en`)
+  // The counter loads on JMP, and on JZ while the accumulator is zero.
+  cpu.wire(`${decode}.out10`, `${taken}.in0`)
+  cpu.wire(`${zero}.out0`, `${taken}.in1`)
+  cpu.wire(`${taken}.out`, `${notTaken}.in`)
+  cpu.wire(`${notJmp}.out`, `${stay}.in0`)
+  cpu.wire(`${notTaken}.out`, `${stay}.in1`)
+  cpu.wire(`${stay}.out`, `${load}.in`)
+  cpu.wire(`${load}.out`, `${pc}.load`)
   const circuit = cpu.done('k1', 'Processor')
-  return project([circuit], circuit, {})
+  return project([circuit], circuit, radix === 2 ? {} : { radix: 3, preset: 'kleene' })
 }
 
 /*
@@ -597,7 +644,13 @@ export const EXAMPLES: readonly Example[] = [
   {
     id: 'small-processor',
     name: msg('Small processor'),
-    summary: msg('Radix 2. A program in a ROM runs an ALU on an accumulator, one instruction a clock'),
-    build: smallProcessor,
+    summary: msg('Radix 2. An assembled program runs an ALU on an accumulator, with jumps, one instruction a clock'),
+    build: () => accumulatorProcessor(2),
+  },
+  {
+    id: 'ternary-processor',
+    name: msg('Ternary processor'),
+    summary: msg('Radix 3. The same processor in trits: 27 words of program and numbers up to 26'),
+    build: () => accumulatorProcessor(3),
   },
 ]

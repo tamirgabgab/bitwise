@@ -25,6 +25,7 @@ const WINDOWS: readonly (readonly [Overlay, LazyExoticComponent<ComponentType>])
   ['history', deferred(() => import('./HistoryDialog.tsx'), 'HistoryDialog')],
   ['describe', deferred(() => import('./DescribeDialog.tsx'), 'DescribeDialog')],
   ['machine', deferred(() => import('./MachineEditor.tsx'), 'MachineEditor')],
+  ['assembler', deferred(() => import('./AssemblerDialog.tsx'), 'AssemblerDialog')],
   ['expression', deferred(() => import('./ExpressionDialog.tsx'), 'ExpressionDialog')],
   ['verilog', deferred(() => import('./VerilogDialog.tsx'), 'VerilogDialog')],
   ['parts', deferred(() => import('./PartPicker.tsx'), 'PartPicker')],

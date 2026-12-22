@@ -9,7 +9,17 @@ export { attached, useTapConnect, wireBetween } from './tapConnect.ts'
 export { freeSpot } from './freeSpot.ts'
 export { MAX_TESTS_LENGTH, fillTests, parseTests, runTests } from './testTable.ts'
 export { NET_COLORS, colorAt } from './netColor.ts'
-export { CHALLENGES, challengeById, challengeDoc, checkChallenge, openLevels } from './challenges.ts'
+export {
+  CHALLENGES,
+  CHALLENGE_TRACKS,
+  challengeById,
+  challengeDoc,
+  checkChallenge,
+  nextLevel,
+  openLevels,
+  radixOf,
+  trackLevels,
+} from './challenges.ts'
 export type { Challenge, ChallengeResult } from './challenges.ts'
 export type { ParsedTests, RowResult, TestRun } from './testTable.ts'
 export { bendChain } from './wireShape.ts'
@@ -70,6 +80,19 @@ export {
 } from './machine.ts'
 export type { Machine, MachineNode, MachineRule } from './machine.ts'
 export type { ProjectData } from './project.ts'
+export {
+  ACCUMULATOR_INSTRUCTIONS,
+  MAX_CODE,
+  MAX_INSTRUCTIONS,
+  MAX_NAME,
+  MAX_PROGRAM_LENGTH,
+  accumulatorSet,
+  assemble,
+  disassemble,
+  isAsmName,
+  wordParams,
+} from './assembler.ts'
+export type { AsmError, Assembled, Instruction, InstructionSet, MemoryProgram } from './assembler.ts'
 export { MAX_NOTE, MAX_STEPS } from './steps.ts'
 export type { InputValue, Step } from './steps.ts'
 export {

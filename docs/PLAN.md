@@ -440,6 +440,29 @@ end-to-end tests, and `HANDOFF.md` notes it.
 
 Status: DD1 to DD10 done. The live simulation runs in a worker, with the page as a fallback, and long runs on a copy of a circuit go to a worker of their own.
 
+## Phase EE: programs, trits and speed
+
+The owner chose three ideas from a list of extensions, released together.
+
+- **EE1, a faster live worker.** The worker sends only the parts and nets
+  that changed since its last answer (`snapshotDelta`, `patchSnapshot`), and
+  at full speed asks itself for the next round as soon as the page has the
+  answer, so it never waits for a frame.
+- **EE2, an assembler.** A ROM or RAM keeps a program and the instruction
+  set that assembles it (`assembler.ts`, `AssemblerDialog.tsx`): labels,
+  comments, numbers in several bases, `.org` and `.word`, every mistake on
+  its line. The set is a table the user can change for a processor of
+  their own.
+- **EE3, processors with jumps.** The small processor gets LDI, JMP and JZ
+  (a decoder of the instruction, a zero flag read from the accumulator, a
+  counter that loads), and a ternary processor of the same design runs in
+  trits.
+- **EE4, a ternary track of challenges.** Six levels at radix 3, open from
+  the start: NOT from NAND, a value detector, MIN and MAX, a half adder, a
+  three-way selector and a counter modulo 3.
+
+Status: EE1 to EE4 done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

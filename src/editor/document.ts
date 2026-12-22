@@ -1,6 +1,8 @@
 import { builtinComponents, resolveParams } from '../core/index.ts'
 import { add, orientPoint, placeRect, rectContainsPoint, rectContainsRect, samePoint } from './geometry.ts'
 import type { Point, Rect, Rotation } from './geometry.ts'
+import { cleanProgram } from './assembler.ts'
+import type { MemoryProgram } from './assembler.ts'
 import { MACHINE_TYPE, cleanMachine, compileMachine, defaultMachine } from './machine.ts'
 import type { Machine } from './machine.ts'
 import type { RouteEnd } from './routing.ts'
@@ -59,6 +61,8 @@ export interface DocComponent {
   readonly size?: Point
   /** On a state machine, whose type is `MACHINE_TYPE`: the machine it runs. */
   readonly machine?: Machine
+  /** On a ROM or a RAM: the program its words were assembled from. */
+  readonly program?: MemoryProgram
 }
 
 /** The longest writing a text label can hold. */
@@ -532,6 +536,31 @@ export function setComponentMachine(doc: CircuitDoc, id: string, machine: Machin
   }
   const params = resolveParams(builtinComponents.get(MACHINE_TYPE), compileMachine(clean))
   return setComponentParams(withMachine, id, params)
+}
+
+/** The types whose words can be written as a program. */
+export function takesProgram(type: string): boolean {
+  return type === 'rom' || type === 'ram'
+}
+
+/**
+ * Gives a ROM or a RAM a program and the words assembled from it, as one
+ * edit. `words` holds the parameters `m0` and on.
+ */
+export function setComponentProgram(
+  doc: CircuitDoc,
+  id: string,
+  program: MemoryProgram,
+  words: Readonly<Record<string, number>>,
+): CircuitDoc {
+  const component = doc.components[id]
+  const clean = cleanProgram(program)
+  if (!component || !takesProgram(component.type) || !clean) return doc
+  const withProgram: CircuitDoc = {
+    ...doc,
+    components: { ...doc.components, [id]: { ...component, program: clean } },
+  }
+  return setComponentParams(withProgram, id, { ...component.params, ...words })
 }
 
 export function addJunction(doc: CircuitDoc, pos: Point): { doc: CircuitDoc; id: string } {

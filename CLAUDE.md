@@ -226,8 +226,11 @@ keeps text files LF in the repository.
   The page keeps the drawing and a `JournaledSimulator` of the same shape:
   every change made to it is written down (`SimOp`) and replayed on the
   worker's copy, so both hand out the same ids, and the worker answers each
-  round with a snapshot that the page restores (`LiveWorker` in
-  `hostLink.ts`). The page reads every value from its own simulator at once,
+  round with what changed since its last answer (`snapshotDelta` in
+  `core/simulator.ts`); the page patches a copy of the last snapshot with
+  every answer (`patchSnapshot`) and restores it (`LiveWorker` in
+  `hostLink.ts`). At full speed the page asks for the next round as soon as
+  an answer comes, so the worker never waits for a frame. The page reads every value from its own simulator at once,
   as before; a switch shows its new value before the worker answers, and a
   snapshot older than the last message is not restored. The record comes
   back as changes (`RecordOp`) for a copy on the page. With no worker (tests,
@@ -300,6 +303,17 @@ keeps text files LF in the repository.
   `clk` while `we` is on (unattached, off), starts from the same words and
   goes back to them on a restart; `memory` in its `ComponentDef` gives the
   inspector every word (`MemoryEditor.tsx`).
+- The assembler (`assembler.ts`, `AssemblerDialog.tsx`, opened from the
+  words of a ROM or RAM): the part keeps `program` (its text and an
+  `InstructionSet`; saved in both readers, `MAX_PROGRAM_LENGTH` and
+  `MAX_INSTRUCTIONS` alike), and its words are its parameters as always.
+  A word is the instruction's code in the high digits and the operand in the
+  low `operandDigits`, in the project's radix. `assemble` takes labels,
+  comments (`;`, `#`, `//`), numbers (decimal, `0x`, `0b`, `0t`, a quoted
+  character, a minus counting back from the top), `.org` and `.word`, and
+  names every mistake with its line; "Assemble into the memory" is one edit
+  (`setProgram`). `accumulatorSet` is the instruction set of the examples'
+  processors; the user can change the table.
 - A state machine (`components/machine.ts`, type `fsm`): on the rising
   edge of `clk` it follows the first rule of its state whose conditions the
   inputs meet, and `reset` at the top value takes it at once to state 0,
@@ -345,7 +359,10 @@ keeps text files LF in the repository.
   checks it, and `checkChallenge` counts gates through named circuits. What
   is solved, and in how many gates, is kept by the browser
   (`challengeProgress.ts`, `cedar-logic.challenges`), never in a project;
-  each level opens the next (`openLevels`).
+  each level opens the next in its track (`openLevels`, `nextLevel`). A
+  level has a `radix` (2 when left out), and each radix is a track whose
+  first level is open from the start; a level above radix 2 opens with
+  every gate on the palette (`sandbox`) and allows only its `parts`.
 - `truthTable.ts` gives the truth table of a part with no memory: a
   built-in part from its `evaluate`, a named circuit by running it once a
   row. At most `MAX_TRUTH_ROWS`; otherwise it gives a reason.
@@ -466,8 +483,12 @@ keeps text files LF in the repository.
 - Lessons (`LESSONS` in `examples.ts`) are small projects whose steps
   explain them; they are built when opened, so their notes are in the open
   language, and `openLesson` opens them with the steps panel at the first.
-  The examples end with a small processor (a counter, a ROM, an ALU and an
-  accumulator register) whose program a test runs.
+  The examples end with two processors of one design
+  (`accumulatorProcessor` in `examples.ts`), at radix 2 and at radix 3: a
+  program counter that loads on a jump, a ROM with its program, an ALU, an
+  accumulator, a decoder of the instruction and a zero flag read from the
+  accumulator. Their programs (LDI, JMP, JZ and the ALU's operations) are
+  assembled when the example is built, and a test runs each.
 - The meter board (`MeterBoard.tsx`) and the timing diagram's markers A and
   B live only for the session: the board in `session.ts` next to the
   watched wires, the markers in `TimingPanel`.
