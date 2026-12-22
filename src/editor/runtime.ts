@@ -14,6 +14,8 @@ export interface CanvasRuntime {
   size(): { width: number; height: number }
   /** The open circuit as an SVG picture, in the colors on screen. */
   svg(): string
+  /** Fits the view to the selection, or to the whole circuit when nothing is selected. */
+  zoomToSelection(): void
 }
 
 /** Set while a canvas is mounted. */
@@ -23,4 +25,8 @@ export const canvasRuntime: { current: CanvasRuntime | null } = { current: null 
 export const canvasHooks: {
   /** Opens the machine editor on a state machine part. */
   editMachine: ((part: string) => void) | null
-} = { editMachine: null }
+  /** Opens the menu of a part at a point of the window: a right-click or a long press on it. */
+  partMenu: ((part: string, clientX: number, clientY: number) => void) | null
+  /** Asks for a new name for a part: a double-click on it. */
+  renamePart: ((part: string) => void) | null
+} = { editMachine: null, partMenu: null, renamePart: null }

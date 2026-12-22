@@ -301,6 +301,21 @@ keeps text files LF in the repository.
 - `truthTable.ts` gives the truth table of a part with no memory: a
   built-in part from its `evaluate`, a named circuit by running it once a
   row. At most `MAX_TRUTH_ROWS`; otherwise it gives a reason.
+- A part can be flipped (`flip` on `DocComponent`, saved in both readers):
+  its symbol is mirrored left to right before it turns (`orientPoint`,
+  `placeRect` in `geometry.ts`), and `render.ts` draws it through
+  `ctx.scale(-1, 1)` while `drawText` keeps writing the right way round, so
+  `SvgContext` has `scale` and sweeps its arcs the other way in a mirror. F
+  flips (a switch the user gave F keeps it), Ctrl+D duplicates, `.` zooms
+  to the selection (`zoomToSelection` on `canvasRuntime`).
+- A right-click or a long press on a part that does nothing else there opens
+  its menu (`PartMenu.tsx`, through `canvasHooks.partMenu`); a double-click
+  on a part that is not worked by a click focuses its name in the inspector
+  (`canvasHooks.renamePart`, the field marked `data-name-field`).
+- A net can have a color of the user's own (`netColor.ts`): `color`, 1 to
+  `NET_COLORS`, on its wires like a bus format, carried by `marksOf` when a
+  wire is cut or joined. It is a soft band in a `--lamp-*` color under the
+  wires; the wire keeps the color of its value.
 - While parts are dragged, `guides.ts` finds where their box or pins line
   up with a part that stays put, and `render.ts` draws the guides.
 - With the pointer on a switch, a digit key (`digitKeys.ts`) puts it on

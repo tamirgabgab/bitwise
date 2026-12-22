@@ -57,7 +57,7 @@ export function componentBounds(doc: CircuitDoc, id: string): Rect | undefined {
   const component = doc.components[id]
   if (!component) return undefined
   const symbol = symbolOf(component)
-  return placeRect(symbol.bounds, component.pos, component.rotation)
+  return placeRect(symbol.bounds, component.pos, component.rotation, component.flip)
 }
 
 /** The smallest rectangle around everything drawn, or undefined if empty. */

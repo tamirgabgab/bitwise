@@ -5,6 +5,7 @@ import {
   NET_TYPE,
   TEXT_TYPE,
   frameContents,
+  marksOf,
   terminalEnd,
   terminalKey,
   withFrameContents,
@@ -217,10 +218,9 @@ function straighten(doc: CircuitDoc, keep: ReadonlySet<string>): CircuitDoc {
     const from = far(a)
     const to = far(b)
     if (terminalKey(from) === terminalKey(to)) continue
-    const format = a.format ?? b.format
     const rest = { ...wires }
     delete rest[b.id]
-    rest[a.id] = format ? { id: a.id, from, to, format } : { id: a.id, from, to }
+    rest[a.id] = { id: a.id, from, to, ...marksOf(a, b) }
     wires = rest
     delete junctions[id]
   }

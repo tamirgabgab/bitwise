@@ -69,6 +69,16 @@ export function closestOnPolyline(p: Point, points: readonly Point[]): Point {
   return best
 }
 
+/** The smallest rectangle around some points. */
+export function rectOfPoints(points: readonly Point[]): Rect {
+  return {
+    x0: Math.min(...points.map((p) => p.x)),
+    y0: Math.min(...points.map((p) => p.y)),
+    x1: Math.max(...points.map((p) => p.x)),
+    y1: Math.max(...points.map((p) => p.y)),
+  }
+}
+
 export function rectFromPoints(a: Point, b: Point): Rect {
   return {
     x0: Math.min(a.x, b.x),
@@ -89,8 +99,18 @@ export function rectContainsRect(outer: Rect, inner: Rect): boolean {
 }
 
 /** A rectangle given in a component's own coordinates, placed in the world. */
-export function placeRect(rect: Rect, pos: Point, rotation: Rotation): Rect {
-  const a = add(pos, rotatePoint({ x: rect.x0, y: rect.y0 }, rotation))
-  const b = add(pos, rotatePoint({ x: rect.x1, y: rect.y1 }, rotation))
+export function placeRect(rect: Rect, pos: Point, rotation: Rotation, flip = false): Rect {
+  const a = add(pos, rotatePoint(mirrorPoint({ x: rect.x0, y: rect.y0 }, flip), rotation))
+  const b = add(pos, rotatePoint(mirrorPoint({ x: rect.x1, y: rect.y1 }, flip), rotation))
   return rectFromPoints(a, b)
+}
+
+/** A point of a symbol seen in a mirror standing on its vertical axis, when `flip` is set. */
+export function mirrorPoint(p: Point, flip = false): Point {
+  return flip ? { x: 0 - p.x, y: p.y } : p
+}
+
+/** Where a point of a part's own symbol lands: mirrored if it is flipped, then turned. */
+export function orientPoint(p: Point, rotation: Rotation, flip = false): Point {
+  return rotatePoint(mirrorPoint(p, flip), rotation)
 }

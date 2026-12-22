@@ -1,5 +1,5 @@
 import { builtinComponents, resolveParams } from '../core/index.ts'
-import { add, placeRect, rectContainsPoint, rectContainsRect, rotatePoint, samePoint } from './geometry.ts'
+import { add, orientPoint, placeRect, rectContainsPoint, rectContainsRect, samePoint } from './geometry.ts'
 import type { Point, Rect, Rotation } from './geometry.ts'
 import { MACHINE_TYPE, cleanMachine, compileMachine, defaultMachine } from './machine.ts'
 import type { Machine } from './machine.ts'
@@ -36,6 +36,8 @@ export interface DocComponent {
   readonly delay: number
   readonly pos: Point
   readonly rotation: Rotation
+  /** Set on a part seen in a mirror: its symbol is turned over left to right before it is rotated. */
+  readonly flip?: boolean
   /**
    * A name the user gave the part. On a switch or an output it is also the
    * name of the pin when the circuit is used as a part of another one.
@@ -144,6 +146,18 @@ export interface DocWire {
   readonly to: Terminal
   /** How a bus on this wire is written, when not as its digits (`busFormat.ts`). */
   readonly format?: Exclude<BusFormat, 'digits'>
+  /** A color the user gave its net, 1 to `NET_COLORS` (`netColor.ts`). */
+  readonly color?: number
+}
+
+/** What a wire carries besides its ends, which a wire cut from it or joined to it keeps. */
+export type WireMarks = Pick<DocWire, 'format' | 'color'>
+
+/** The marks of some wires together: the first format and the first color among them. */
+export function marksOf(...wires: readonly (WireMarks | undefined)[]): WireMarks {
+  const format = wires.find((wire) => wire?.format)?.format
+  const color = wires.find((wire) => wire?.color)?.color
+  return { ...(format ? { format } : {}), ...(color ? { color } : {}) }
 }
 
 export interface CircuitDoc {
@@ -196,8 +210,8 @@ export function terminalEnd(doc: CircuitDoc, terminal: Terminal): RouteEnd | und
   )
   if (!pin) return undefined
   return {
-    pos: add(component.pos, rotatePoint(pin.pos, component.rotation)),
-    dir: rotatePoint(pin.dir, component.rotation),
+    pos: add(component.pos, orientPoint(pin.pos, component.rotation, component.flip)),
+    dir: orientPoint(pin.dir, component.rotation, component.flip),
   }
 }
 
@@ -370,7 +384,7 @@ export function resizeFrame(doc: CircuitDoc, id: string, size: Point): CircuitDo
 
 /** The box a part covers on the canvas, pins included. */
 function boxOf(component: DocComponent): Rect {
-  return placeRect(symbolOf(component).bounds, component.pos, component.rotation)
+  return placeRect(symbolOf(component).bounds, component.pos, component.rotation, component.flip)
 }
 
 /** The parts and junctions that lie wholly inside a frame, frames inside it too. */
@@ -532,10 +546,10 @@ function insertWire(
   doc: CircuitDoc,
   from: Terminal,
   to: Terminal,
-  format?: DocWire['format'],
+  marks?: WireMarks,
 ): { doc: CircuitDoc; id: string } {
   const id = `w${doc.nextId}`
-  const wire: DocWire = format ? { id, from, to, format } : { id, from, to }
+  const wire: DocWire = { id, from, to, ...marksOf(marks) }
   return {
     doc: { ...doc, wires: { ...doc.wires, [id]: wire }, nextId: doc.nextId + 1 },
     id,
@@ -551,7 +565,7 @@ export function addWire(
   doc: CircuitDoc,
   from: Terminal,
   to: Terminal,
-  format?: DocWire['format'],
+  marks?: WireMarks,
 ): { doc: CircuitDoc; id: string } | undefined {
   if (sameTerminal(from, to)) return undefined
   if (!terminalEnd(doc, from) || !terminalEnd(doc, to)) return undefined
@@ -562,7 +576,7 @@ export function addWire(
     const wireTo = terminalKey(wire.to)
     if ((wireFrom === a && wireTo === b) || (wireFrom === b && wireTo === a)) return undefined
   }
-  return insertWire(doc, from, to, format)
+  return insertWire(doc, from, to, marks)
 }
 
 /**
@@ -587,8 +601,8 @@ function splitWire(
   const wires = { ...added.doc.wires }
   delete wires[wireId]
   let next: CircuitDoc = { ...added.doc, wires }
-  next = insertWire(next, wire.from, terminal, wire.format).doc
-  const after = insertWire(next, terminal, wire.to, wire.format)
+  next = insertWire(next, wire.from, terminal, wire).doc
+  const after = insertWire(next, terminal, wire.to, wire)
   return { doc: after.doc, terminal, after: after.id }
 }
 
@@ -690,6 +704,19 @@ export function rotateComponents(doc: CircuitDoc, ids: Iterable<string>): Circui
   return components === doc.components ? doc : { ...doc, components }
 }
 
+/** Turns the listed parts over left to right, or back. Writing and frames stay as they are. */
+export function flipComponents(doc: CircuitDoc, ids: Iterable<string>): CircuitDoc {
+  let components = doc.components
+  for (const id of ids) {
+    const component = doc.components[id]
+    if (!component || isAnnotation(component.type)) continue
+    if (components === doc.components) components = { ...components }
+    const { flip, ...rest } = component
+    ;(components as Record<string, DocComponent>)[id] = flip ? rest : { ...rest, flip: true }
+  }
+  return components === doc.components ? doc : { ...doc, components }
+}
+
 /**
  * Deletes the listed parts, junctions and wires, plus every wire that would
  * be left with a missing end and every junction left with no wire at all.
@@ -777,7 +804,7 @@ export function pasteFragment(
     const to = rename(wire.to)
     if (!from || !to) continue
     const id = `w${nextId++}`
-    wires[id] = wire.format ? { id, from, to, format: wire.format } : { id, from, to }
+    wires[id] = { id, from, to, ...marksOf(wire) }
   }
   return { doc: { components, junctions, wires, nextId }, ids: [...renamed.values()] }
 }

@@ -11,6 +11,7 @@ import type { Digit, Signal } from '../core/index.ts'
 import { FRAME_TYPE, NET_TYPE, junctionDegrees, keyName, terminalKey } from './document.ts'
 import type { BusFormat, CircuitDoc, DocComponent, SubRef } from './document.ts'
 import { formatAt } from './busFormat.ts'
+import { wireColors } from './netColor.ts'
 import type { Point, Rect } from './geometry.ts'
 import type { LiveValues, WireValue } from './liveValues.ts'
 import { DEFAULT_FRAME, FRAME_SIZE, FRAME_TITLE, inStyle, leadEnd, symbolOf } from './symbols.ts'
@@ -447,7 +448,7 @@ interface PartLook {
 function drawPart(
   ctx: CanvasRenderingContext2D,
   symbol: ComponentSymbol,
-  placement: Pick<DocComponent, 'pos' | 'rotation'>,
+  placement: Pick<DocComponent, 'pos' | 'rotation' | 'flip'>,
   look: PartLook,
   theme: CanvasTheme,
   style: ValueStyle | null,
@@ -461,6 +462,8 @@ function drawPart(
   ctx.save()
   ctx.translate(placement.pos.x, placement.pos.y)
   ctx.rotate((placement.rotation * Math.PI) / 2)
+  // A flipped part is drawn in a mirror; `drawText` keeps its writing the right way round.
+  if (placement.flip) ctx.scale(-1, 1)
   // The leads go under the body, which covers where they end.
   for (const pin of symbol.pins) {
     const wire = wireOn?.(pin)
@@ -599,6 +602,7 @@ export function renderScene(
   }
 
   const wiredPins = new Set<string>()
+  const colors = wireColors(doc)
   // Where each bus gets its value written: beside its longest straight run.
   const busLabels = new Map<
     WireValue,
@@ -622,6 +626,19 @@ export function renderScene(
       ctx.strokeStyle = theme.accentSoft
       ctx.lineWidth = 0.8
       ctx.stroke()
+    }
+    const color = colors.get(wire.id)
+    if (color) {
+      // A color the user gave the net: a soft band under it, so the wire keeps the color of its value.
+      tracePath(ctx, path)
+      ctx.save()
+      ctx.globalAlpha *= 0.35
+      ctx.strokeStyle = theme.lamps[color - 1] ?? theme.accentSoft
+      ctx.lineWidth = 0.7
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.stroke()
+      ctx.restore()
     }
     const value = live.at(wire.from)
     const look = wireLook(style, value)
@@ -683,6 +700,7 @@ export function renderScene(
       ctx.save()
       ctx.translate(component.pos.x, component.pos.y)
       ctx.rotate((component.rotation * Math.PI) / 2)
+      if (component.flip) ctx.scale(-1, 1)
       ctx.beginPath()
       ctx.roundRect(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad, radius)
       paint()
@@ -749,6 +767,7 @@ export function renderScene(
     ctx.save()
     ctx.translate(component.pos.x, component.pos.y)
     ctx.rotate((component.rotation * Math.PI) / 2)
+    if (component.flip) ctx.scale(-1, 1)
     for (const pin of symbol.pins) {
       // A dot on every pin that has no wire yet, to show where one can start.
       const key = terminalKey({ kind: 'pin', component: component.id, port: pin.name })

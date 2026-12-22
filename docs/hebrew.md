@@ -142,7 +142,7 @@ only.
   `language`.
 - **parts:** parts and their properties: `src/ui/` `parts`, `Palette`,
   `paletteModel`, `PartPicker`, `Inspector`, `InspectorSheet`,
-  `TapConnectBar`, `GateTable`, `TableEditor`, `MemoryEditor`,
+  `TapConnectBar`, `PartMenu`, `GateTable`, `TableEditor`, `MemoryEditor`,
   `memoryWords`, `TruthTablePanel`, `tableAnswers`, `MachineSummary`,
   `wholeNumber`, `probeText`, `ProbeBubble`, `placing`, `swatch`,
   `ValueLegend`; and `src/core`.

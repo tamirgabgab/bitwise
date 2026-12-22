@@ -55,6 +55,8 @@ export interface FileComponent {
   readonly pos: FilePoint
   /** Quarter turns clockwise, 0 to 3. */
   readonly rotation: number
+  /** Set on a part seen in a mirror: turned over left to right before it is rotated. */
+  readonly flip?: boolean
   readonly label?: string
   /** The keyboard key that works a switch or a push button, as a key code. */
   readonly key?: string
@@ -104,7 +106,12 @@ export interface FileWire {
   readonly to: FileTerminal
   /** How a bus on the wire is written, when not as its digits. */
   readonly format?: 'decimal' | 'balanced' | 'hex'
+  /** A color the user gave the wire's net, 1 to `NET_COLORS`. */
+  readonly color?: number
 }
+
+/** How many colors a net can be given. The same as the editor's. */
+export const NET_COLORS = 5
 
 const WIRE_FORMATS: readonly string[] = ['decimal', 'balanced', 'hex']
 
@@ -423,12 +430,14 @@ function componentOf(value: unknown, where: string, circuitIds: ReadonlySet<stri
     }
   }
   const keyed = typeof key === 'string' ? { key } : {}
+  if (value.flip !== undefined && typeof value.flip !== 'boolean') fail(t('{what} has a flip that is not true or false.', { what }))
+  const flipped = value.flip === true ? { flip: true } : {}
 
   if (value.type === CIRCUIT_PART) {
     if (typeof value.circuit !== 'string' || !circuitIds.has(value.circuit)) {
       fail(t('{what} stands for a circuit that is not in the file.', { what }))
     }
-    return { id, type: CIRCUIT_PART, params: {}, delay: 1, pos, rotation, circuit: value.circuit }
+    return { id, type: CIRCUIT_PART, params: {}, delay: 1, pos, rotation, ...flipped, circuit: value.circuit }
   }
   if (value.type === TEXT_PART) {
     if (typeof value.text !== 'string' || value.text.trim() === '') {
@@ -438,7 +447,7 @@ function componentOf(value: unknown, where: string, circuitIds: ReadonlySet<stri
   }
   if (value.type === NET_PART) {
     if (label === undefined) fail(t('{what} is a net label with no name.', { what }))
-    return { id, type: NET_PART, params: {}, delay: 1, pos, rotation, label }
+    return { id, type: NET_PART, params: {}, delay: 1, pos, rotation, ...flipped, label }
   }
   if (value.type === FRAME_PART) {
     if (typeof value.text !== 'string' || value.text.trim() === '') fail(t('{what} is a frame with no title.', { what }))
@@ -460,7 +469,7 @@ function componentOf(value: unknown, where: string, circuitIds: ReadonlySet<stri
   } catch (error) {
     fail(t('{what}: {problem}.', { what, problem: error instanceof Error ? error.message : t('invalid parameters') }))
   }
-  return { id, type: value.type, params, delay, pos, rotation, ...named, ...keyed, ...machine }
+  return { id, type: value.type, params, delay, pos, rotation, ...flipped, ...named, ...keyed, ...machine }
 }
 
 function terminalOf(
@@ -533,11 +542,15 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
     if (item.format !== undefined && !WIRE_FORMATS.includes(item.format as string)) {
       fail(t('{what} is written in a way this app does not know.', { what }))
     }
+    if (item.color !== undefined && (!isWhole(item.color) || item.color < 1 || item.color > NET_COLORS)) {
+      fail(t('{what} has a color that is not from 1 to {most}.', { what, most: NET_COLORS }))
+    }
     return {
       id: wireId,
       from: terminalOf(item.from, what, parts, junctionIds),
       to: terminalOf(item.to, what, parts, junctionIds),
       ...(item.format === undefined ? {} : { format: item.format as FileWire['format'] }),
+      ...(item.color === undefined ? {} : { color: item.color as number }),
     }
   })
   for (const wire of wires) claim(wire.id)

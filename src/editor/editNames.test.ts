@@ -10,6 +10,7 @@ import {
   moveItems,
   resizeFrame,
   rotateComponents,
+  flipComponents,
   setComponentLabel,
   setComponentMachine,
   setComponentParams,
@@ -59,6 +60,7 @@ describe('describeEdit', () => {
     expect(name(doc, moveItems(doc, new Set(['c2']), 1, 0))).toBe('Move AND')
     expect(name(doc, moveItems(doc, new Set(['c2', 'c3']), 1, 0))).toBe('Move 2 items')
     expect(name(doc, rotateComponents(doc, ['c3']))).toBe('Rotate OUTPUT')
+    expect(name(doc, flipComponents(doc, ['c2']))).toBe('Flip AND')
   })
 
   it('names a dragged stretch of wire', () => {

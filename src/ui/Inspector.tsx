@@ -10,6 +10,7 @@ import {
   TEXT_TYPE,
   breakpointOn,
   busFormatName,
+  colorAt,
   busFormatsFor,
   describeNode,
   formatAt,
@@ -172,6 +173,9 @@ const CHOICES: readonly { param: string; label: string; options: readonly string
     options: [msg('The color of its value'), msg('Red'), msg('Green'), msg('Yellow'), msg('Blue'), msg('White')],
   },
 ]
+
+/** The colors a net can be given, by number: none, then the lamp colors. */
+const NET_COLOR_NAMES = [msg('None'), msg('Red'), msg('Green'), msg('Yellow'), msg('Blue'), msg('White')]
 
 /** A parameter that picks one of a few ways, by its number. */
 function ChoiceField(props: {
@@ -372,6 +376,7 @@ function NameField({ id, type, label, writing = false, caption }: NameFieldProps
       <label htmlFor={fieldId}>{caption ?? (writing ? t('Text') : t('Name'))}</label>
       <input
         id={fieldId}
+        data-name-field=""
         value={draft}
         maxLength={writing ? MAX_TEXT : MAX_LABEL}
         spellCheck={false}
@@ -682,6 +687,12 @@ function WirePanel({ terminal, wire }: { terminal: Terminal; wire?: string }) {
           </div>
         </>
       )}
+      <ChoiceField
+        label={t('Net color')}
+        options={NET_COLOR_NAMES.map((name) => t(name))}
+        value={colorAt(doc, terminal)}
+        onSet={(color) => useEditor.getState().setNetColor(terminal, color)}
+      />
       {info.mixed && (
         <p className="note">
           {t('Pins of different widths are wired together here.')}{' '}

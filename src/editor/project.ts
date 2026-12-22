@@ -42,6 +42,7 @@ import { DEFAULT_PALETTE } from './valueStyle.ts'
 import { MAX_ZOOM, MIN_ZOOM } from './view.ts'
 import type { View } from './view.ts'
 import { MAX_TESTS_LENGTH } from './testTable.ts'
+import { NET_COLORS } from './netColor.ts'
 
 /*
  * A whole project as plain data: what is written to a file and read back.
@@ -87,6 +88,8 @@ export interface ComponentData {
   readonly delay: number
   readonly pos: Point
   readonly rotation: number
+  /** Set on a part seen in a mirror. */
+  readonly flip?: boolean
   readonly label?: string
   /** The keyboard key that works a switch or a push button. */
   readonly key?: string
@@ -150,6 +153,7 @@ function docToData(doc: CircuitDoc): Pick<CircuitData, 'nextId' | 'components' |
       delay: component.delay,
       pos: component.pos,
       rotation: component.rotation,
+      ...(component.flip ? { flip: true } : {}),
       ...(component.label ? { label: component.label } : {}),
       ...(component.key ? { key: component.key } : {}),
       ...(component.sub ? { circuit: component.sub.circuit } : {}),
@@ -244,12 +248,13 @@ function componentOf(data: ComponentData): DocComponent | undefined {
   const label = typeof data.label === 'string' ? data.label.trim().slice(0, MAX_LABEL) : ''
   const named = label === '' ? {} : { label }
   const keyed = takesKey(data.type) && isSwitchKey(data.key) ? { key: data.key } : {}
+  const flipped = data.flip === true ? { flip: true } : {}
 
   if (data.type === SUB_TYPE) {
     if (!isSafeId(data.circuit)) return undefined
     // The name and the pins are filled in once every circuit is known.
     const sub = { circuit: data.circuit, name: '', inputs: [], outputs: [] }
-    return { id: data.id, type: SUB_TYPE, params: {}, delay: 1, pos, rotation, sub }
+    return { id: data.id, type: SUB_TYPE, params: {}, delay: 1, pos, rotation, ...flipped, sub }
   }
   if (data.type === TEXT_TYPE) {
     const text = cleanText(data.text)
@@ -259,7 +264,7 @@ function componentOf(data: ComponentData): DocComponent | undefined {
   if (data.type === NET_TYPE) {
     const name = cleanNetName(data.label)
     if (name === undefined) return undefined
-    return { id: data.id, type: NET_TYPE, params: {}, delay: 1, pos, rotation, label: name }
+    return { id: data.id, type: NET_TYPE, params: {}, delay: 1, pos, rotation, ...flipped, label: name }
   }
   if (data.type === FRAME_TYPE) {
     const text = cleanText(data.text) ?? DEFAULT_FRAME
@@ -270,12 +275,12 @@ function componentOf(data: ComponentData): DocComponent | undefined {
     // The parameters are always made again from the machine, so the two agree.
     const machine = cleanMachine(data.machine) ?? defaultMachine()
     const params = resolveParams(builtinComponents.get(MACHINE_TYPE), compileMachine(machine))
-    return { id: data.id, type: MACHINE_TYPE, params, delay, pos, rotation, ...named, machine }
+    return { id: data.id, type: MACHINE_TYPE, params, delay, pos, rotation, ...flipped, ...named, machine }
   }
   if (!builtinComponents.has(data.type)) return undefined
   try {
     const params = resolveParams(builtinComponents.get(data.type), data.params)
-    return { id: data.id, type: data.type, params, delay, pos, rotation, ...named, ...keyed }
+    return { id: data.id, type: data.type, params, delay, pos, rotation, ...flipped, ...named, ...keyed }
   } catch {
     return undefined
   }
@@ -323,7 +328,8 @@ function docFromData(data: CircuitData): CircuitDoc {
     const to = terminalOf(item.to)
     if (!from || !to || !claim(item.id)) continue
     const format = WIRE_FORMATS.find((name) => name === item.format)
-    wires[item.id] = format ? { id: item.id, from, to, format } : { id: item.id, from, to }
+    const color = typeof item.color === 'number' && Number.isInteger(item.color) && item.color >= 1 && item.color <= NET_COLORS ? item.color : 0
+    wires[item.id] = { id: item.id, from, to, ...(format ? { format } : {}), ...(color ? { color } : {}) }
   }
   const nextId =
     Number.isInteger(data.nextId) && data.nextId < MAX_ID_NUMBER

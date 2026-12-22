@@ -922,6 +922,11 @@ kbd {
   display: none;
 }
 
+/* The menu of a part opens where it was asked for, not under the bar. */
+.part-menu {
+  width: 240px;
+}
+
 /* ---- The test table of a circuit (TestsDialog.tsx) ---- */
 
 .tests {

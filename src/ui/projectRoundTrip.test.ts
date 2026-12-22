@@ -145,6 +145,33 @@ describe('a project through the file format', () => {
     expect(() => parseProject(text.replace('"hex"', '"octal"'))).toThrow(/written in a way/)
   })
 
+  it('reads a flipped part, a net color and a test table back, and refuses a color out of range', () => {
+    const data = EXAMPLES[0].build()
+    const [first, ...rest] = data.circuits
+    const [wire, ...others] = first.wires
+    const [part, ...parts] = first.components
+    const marked = {
+      ...data,
+      circuits: [
+        {
+          ...first,
+          components: [{ ...part, flip: true }, ...parts],
+          wires: [{ ...wire, color: 4 }, ...others],
+          tests: 'a | b\n0 | -\n',
+        },
+        ...rest,
+      ],
+    }
+    const text = serializeProject(marked)
+    expect(parseProject(text)).toEqual(marked)
+    const loaded = fromProjectData(parseProject(text))
+    expect(loaded.circuits[first.id].doc.components[part.id].flip).toBe(true)
+    expect(loaded.circuits[first.id].doc.wires[wire.id].color).toBe(4)
+    expect(loaded.circuits[first.id].tests).toBe('a | b\n0 | -\n')
+    expect(toProjectData(loaded)).toEqual(toProjectData(fromProjectData(marked)))
+    expect(() => parseProject(text.replace('"color":4', '"color":9'))).toThrow(/color/)
+  })
+
   it('gives a file without colors the colors a new project starts with', () => {
     const data = EXAMPLES[0].build()
     const text = serializeProject({ ...data, settings: { ...data.settings, palette: [] } })
@@ -163,6 +190,7 @@ describe('the limits of a file', () => {
     expect(io.MAX_PIN_NAME).toBe(editor.MAX_PIN_NAME)
     expect(io.MAX_STATE_NAME).toBe(editor.MAX_STATE_NAME)
     expect(io.MAX_TESTS_LENGTH).toBe(editor.MAX_TESTS_LENGTH)
+    expect(io.NET_COLORS).toBe(editor.NET_COLORS)
     expect(io.MACHINE_SPACE).toBe(editor.MACHINE_SPACE)
     for (const id of ['k1', 'c12', 'constructor', '__proto__', '1a', 'a'.repeat(33)]) {
       expect(io.isSafeId(id)).toBe(editor.isSafeId(id))

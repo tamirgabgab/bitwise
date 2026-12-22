@@ -178,7 +178,7 @@ export function setBusFormat(doc: CircuitDoc, terminal: Terminal, format: BusFor
     const now = wire.format ?? 'digits'
     if (now === format) continue
     wires ??= { ...doc.wires }
-    const plain: DocWire = { id: wire.id, from: wire.from, to: wire.to }
+    const plain: DocWire = { id: wire.id, from: wire.from, to: wire.to, ...(wire.color ? { color: wire.color } : {}) }
     wires[wire.id] = format === 'digits' ? plain : { ...plain, format }
   }
   return wires ? { ...doc, wires } : doc

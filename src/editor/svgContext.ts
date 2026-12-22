@@ -135,6 +135,17 @@ export class SvgContext {
     this.matrix = [a, b, c, d, a * x + c * y + e, b * x + d * y + f]
   }
 
+  scale(x: number, y: number): void {
+    const [a, b, c, d, e, f] = this.matrix
+    this.matrix = [a * x, b * x, c * y, d * y, e, f]
+  }
+
+  /** True while the drawing is seen in a mirror: arcs then sweep the other way. */
+  private get mirrored(): boolean {
+    const [a, b, c, d] = this.matrix
+    return a * d - b * c < 0
+  }
+
   rotate(angle: number): void {
     const [a, b, c, d, e, f] = this.matrix
     const cos = Math.cos(angle)
@@ -146,7 +157,8 @@ export class SvgContext {
     this.dash = [...dash]
   }
 
-  private get scale(): number {
+  /** How long one unit of the drawing is on the picture. */
+  private get unit(): number {
     return Math.hypot(this.matrix[0], this.matrix[1])
   }
 
@@ -238,10 +250,10 @@ export class SvgContext {
     let sweep = counter ? from - to : to - from
     const whole = sweep >= full - 1e-9
     if (!whole) sweep = ((sweep % full) + full) % full
-    const rx = num(radiusX * this.scale)
-    const ry = num(radiusY * this.scale)
+    const rx = num(radiusX * this.unit)
+    const ry = num(radiusY * this.unit)
     const tilt = num(((rotation + this.turn) * 180) / Math.PI)
-    const flag = counter ? 0 : 1
+    const flag = counter !== this.mirrored ? 0 : 1
     this.lineSpot(on(from))
     const piece = (angle: number, large: boolean): void => {
       const end = on(angle)
@@ -262,7 +274,7 @@ export class SvgContext {
     const corner = this.spot(x1, y1)
     const next = this.spot(x2, y2)
     const from = this.at ?? corner
-    const r = radius * this.scale
+    const r = radius * this.unit
     const ax = from.x - corner.x
     const ay = from.y - corner.y
     const bx = next.x - corner.x
@@ -309,7 +321,7 @@ export class SvgContext {
 
   stroke(): void {
     if (this.path.length === 0) return
-    const scale = this.scale
+    const scale = this.unit
     const dash =
       this.dash.length > 0
         ? ` stroke-dasharray="${this.dash.map((length) => num(length * scale)).join(' ')}"`
@@ -350,7 +362,7 @@ export class SvgContext {
 
   private text(text: string, x: number, y: number, paint: string): void {
     const at = this.spot(x, y)
-    const size = Number(/([\d.]+)px/.exec(this.font)?.[1] ?? 10) * this.scale
+    const size = Number(/([\d.]+)px/.exec(this.font)?.[1] ?? 10) * this.unit
     const weight = /^\s*(\d{3}|bold)\b/.exec(this.font)?.[1] ?? '400'
     const family = this.font.replace(/^.*?px\s*/, '')
     const anchor =
@@ -383,7 +395,7 @@ export class SvgContext {
       x,
       y,
       `fill="none" stroke="${escapeXml(this.strokeStyle)}" ` +
-        `stroke-width="${num(this.lineWidth * this.scale)}" stroke-linejoin="${this.lineJoin}"` +
+        `stroke-width="${num(this.lineWidth * this.unit)}" stroke-linejoin="${this.lineJoin}"` +
         this.opacity('stroke-opacity'),
     )
   }

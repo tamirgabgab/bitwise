@@ -127,7 +127,7 @@ function partCells(doc: CircuitDoc): Set<number> {
   const cells = new Set<number>()
   for (const component of Object.values(doc.components)) {
     if (isAnnotation(component.type)) continue
-    const box = placeRect(symbolOf(component).bounds, component.pos, component.rotation)
+    const box = placeRect(symbolOf(component).bounds, component.pos, component.rotation, component.flip)
     for (let x = Math.ceil(box.x0); x <= Math.floor(box.x1); x++) {
       for (let y = Math.ceil(box.y0); y <= Math.floor(box.y1); y++) cells.add(at(x, y))
     }

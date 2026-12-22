@@ -2,6 +2,14 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "parts". */
 export const parts: Dictionary = {
+  // The color of a net (src/ui/Inspector.tsx).
+  None: 'בלי',
+  'Net color': 'צבע הרשת',
+  // The menu of a part (src/ui/PartMenu.tsx).
+  Flip: 'היפוך',
+  Duplicate: 'שכפול',
+  'Zoom to it': 'התמקדות בו',
+  Part: 'רכיב',
   // The names of the parts (src/ui/parts.ts). Gate names stay in English.
   Buffer: 'חוצץ',
   Table: 'שער טבלה',

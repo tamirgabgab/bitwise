@@ -2,7 +2,7 @@ import { builtinComponents } from '../core/index.ts'
 import { terminalNets } from './connectivity.ts'
 import { addWire, moveItems, terminalEnd, terminalKey } from './document.ts'
 import type { CircuitDoc, DocComponent, DocWire, Terminal } from './document.ts'
-import { add, closestOnPolyline, distance, placeRect, rectContainsPoint, rotatePoint } from './geometry.ts'
+import { add, closestOnPolyline, distance, placeRect, orientPoint, rectContainsPoint } from './geometry.ts'
 import type { Point, Rect } from './geometry.ts'
 import { symbolOf } from './symbols.ts'
 import { wirePath } from './wireLayout.ts'
@@ -78,7 +78,7 @@ export function spliceTarget(base: CircuitDoc, part: DocComponent): Splice | und
   const own = (terminal: Terminal): boolean => terminal.kind === 'pin' && terminal.component === part.id
   if (Object.values(base.wires).some((wire) => own(wire.from) || own(wire.to))) return undefined
 
-  const box = placeRect(symbol.bounds, part.pos, part.rotation)
+  const box = placeRect(symbol.bounds, part.pos, part.rotation, part.flip)
   let best: { wire: DocWire; path: readonly Point[]; gap: number } | undefined
   for (const wire of Object.values(base.wires)) {
     const path = wirePath(base, wire)
@@ -105,7 +105,7 @@ export function spliceTarget(base: CircuitDoc, part: DocComponent): Splice | und
   let feed: 'from' | 'to'
   if (fromDriven !== toDriven) feed = fromDriven ? 'from' : 'to'
   else {
-    const at = add(part.pos, rotatePoint(input.pos, part.rotation))
+    const at = add(part.pos, orientPoint(input.pos, part.rotation, part.flip))
     const from = terminalEnd(base, wire.from)?.pos
     const to = terminalEnd(base, wire.to)?.pos
     feed = !from || !to || distance(from, at) <= distance(to, at) ? 'from' : 'to'
@@ -124,9 +124,9 @@ export function applySplice(doc: CircuitDoc, id: string, splice: Splice): Circui
   const wires = { ...doc.wires }
   delete wires[wire.id]
   const cut: CircuitDoc = { ...doc, wires }
-  const first = addWire(cut, feed, { kind: 'pin', component: id, port: splice.input }, wire.format)
+  const first = addWire(cut, feed, { kind: 'pin', component: id, port: splice.input }, wire)
   if (!first) return undefined
-  return addWire(first.doc, { kind: 'pin', component: id, port: splice.output }, rest, wire.format)?.doc
+  return addWire(first.doc, { kind: 'pin', component: id, port: splice.output }, rest, wire)?.doc
 }
 
 /**

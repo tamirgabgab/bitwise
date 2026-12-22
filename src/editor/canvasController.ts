@@ -9,9 +9,9 @@ import {
   withFrameContents,
 } from './document.ts'
 import type { CircuitDoc, DocComponent, WireEnd } from './document.ts'
-import { rectFromPoints, rotatePoint, snapPoint } from './geometry.ts'
+import { mirrorPoint, rectFromPoints, rectOfPoints, rotatePoint, snapPoint } from './geometry.ts'
 import type { Point, Rotation } from './geometry.ts'
-import { docBounds, frameHandleAt, hitTest, itemsInRect, terminalOfHit } from './hitTest.ts'
+import { componentBounds, docBounds, frameHandleAt, hitTest, itemsInRect, terminalOfHit } from './hitTest.ts'
 import type { Hit } from './hitTest.ts'
 import { isPokeable, readLiveValues } from './liveValues.ts'
 import type { LiveValues } from './liveValues.ts'
@@ -50,7 +50,7 @@ import { readCanvasTheme } from './theme.ts'
 import type { CanvasTheme } from './theme.ts'
 import { makeValueStyle } from './valueStyle.ts'
 import type { ValueStyle } from './valueStyle.ts'
-import { UNIT, keepInSight, pinchView, screenToWorld, wheelZoomFactor } from './view.ts'
+import { UNIT, fitView, keepInSight, pinchView, screenToWorld, wheelZoomFactor } from './view.ts'
 import { bendPoints, wirePath } from './wireLayout.ts'
 import { wireHandles } from './wireShape.ts'
 import { influenceCone } from './cone.ts'
@@ -287,6 +287,7 @@ export class CanvasController {
       gridCenter: () =>
         snapPoint(screenToWorld(useEditor.getState().view, this.width / 2, this.height / 2)),
       screenCenter: () => ({ x: this.width / 2, y: this.height / 2 }),
+      zoomToSelection: () => this.zoomToSelection(),
       size: () => ({ width: this.width, height: this.height }),
       svg: () => {
         // A picture is drawn in the plain look of the page, whatever look the
@@ -518,9 +519,9 @@ export class CanvasController {
     if (!component || !isPokeable(component.type)) return null
     const face = symbolOf(component).face
     if (!face) return null
-    const local = rotatePoint(
-      { x: world.x - component.pos.x, y: world.y - component.pos.y },
-      ((4 - component.rotation) % 4) as Rotation,
+    const local = mirrorPoint(
+      rotatePoint({ x: world.x - component.pos.x, y: world.y - component.pos.y }, ((4 - component.rotation) % 4) as Rotation),
+      component.flip,
     )
     const reach = face.reach + 0.08
     const inside =
@@ -557,6 +558,31 @@ export class CanvasController {
     if (hit.kind === 'pin') return terminalEnd(doc, hit.terminal)
     if (hit.kind === 'junction' || hit.kind === 'wire') return { pos: hit.pos }
     return undefined
+  }
+
+  /** Fits the view to what is selected, or to the whole circuit when nothing is. */
+  private zoomToSelection(): void {
+    const { doc, selection, setView, fitToScreen } = useEditor.getState()
+    const boxes = [...selection].flatMap((id) => {
+      if (doc.components[id]) return [componentBounds(doc, id)!]
+      const junction = doc.junctions[id]
+      if (junction) return [{ x0: junction.pos.x, y0: junction.pos.y, x1: junction.pos.x, y1: junction.pos.y }]
+      const wire = doc.wires[id]
+      const path = wire && wirePath(doc, wire)
+      return path ? [rectOfPoints(path)] : []
+    })
+    if (boxes.length === 0) {
+      fitToScreen(this.width, this.height)
+      return
+    }
+    const box = {
+      x0: Math.min(...boxes.map((each) => each.x0)),
+      y0: Math.min(...boxes.map((each) => each.y0)),
+      x1: Math.max(...boxes.map((each) => each.x1)),
+      y1: Math.max(...boxes.map((each) => each.y1)),
+    }
+    // Room around it, so one small part does not fill the screen.
+    setView(fitView({ x0: box.x0 - 3, y0: box.y0 - 3, x1: box.x1 + 3, y1: box.y1 + 3 }, this.width, this.height))
   }
 
   /** Sends a key to the one selected keyboard, if one is selected. True when it took the key. */
@@ -755,6 +781,11 @@ export class CanvasController {
     } else if (this.secondary(mode.hit, mode.world)) {
       // Lifting the finger is not a tap as well.
       this.mode = { kind: 'idle' }
+    } else if (mode.hit.kind === 'component') {
+      // A finger has no right button: resting on a part opens its menu.
+      const rect = this.canvas.getBoundingClientRect()
+      const at = [...this.touches.values()][0]
+      this.openPartMenu(mode.hit.id, rect.left + (at?.x ?? 0), rect.top + (at?.y ?? 0))
     } else return
     navigator.vibrate?.(10)
     this.requestDraw()
@@ -1105,7 +1136,20 @@ export class CanvasController {
       return
     }
     const world = this.toWorld(event)
-    if (this.secondary(hitTest(useEditor.getState().doc, world), world)) event.preventDefault()
+    const hit = hitTest(useEditor.getState().doc, world)
+    if (this.secondary(hit, world)) event.preventDefault()
+    else if (hit?.kind === 'component') {
+      event.preventDefault()
+      this.openPartMenu(hit.id, event.clientX, event.clientY)
+    }
+  }
+
+  /** Selects a part and opens its menu at a point of the window. */
+  private openPartMenu(id: string, clientX: number, clientY: number): void {
+    const state = useEditor.getState()
+    if (!state.selection.has(id)) state.setSelection([id])
+    this.mode = { kind: 'idle' }
+    canvasHooks.partMenu?.(id, clientX, clientY)
   }
 
   /**
@@ -1119,6 +1163,7 @@ export class CanvasController {
     const part = state.doc.components[hit.id]
     if (part?.sub) state.selectCircuit(part.sub.circuit)
     else if (part?.machine) canvasHooks.editMachine?.(part.id)
+    else if (part && !isPokeable(part.type)) canvasHooks.renamePart?.(part.id)
   }
 
   private readonly onPointerLeave = (): void => {
@@ -1187,6 +1232,7 @@ export class CanvasController {
         KeyV: () => state.paste(),
         KeyA: () => state.selectAll(),
         KeyG: () => void state.selectionToCircuit(),
+        KeyD: () => state.duplicateSelection(2, 2),
       }
       const action = actions[code]
       if (!action) return
@@ -1236,6 +1282,12 @@ export class CanvasController {
       state.deleteSelection()
     } else if (code === 'KeyR') {
       state.rotateSelection()
+    } else if (code === 'KeyF' && !event.altKey) {
+      // A switch the user gave F to keeps it; otherwise F flips the selection.
+      if (event.repeat || !pressKey(code, event.shiftKey)) state.flipSelection()
+      else event.preventDefault()
+    } else if (code === 'Period') {
+      this.zoomToSelection()
     } else if (isSwitchKey(code) && !event.altKey && !event.repeat) {
       // A key the user gave to a switch or a push button of this circuit.
       if (pressKey(code, event.shiftKey)) event.preventDefault()

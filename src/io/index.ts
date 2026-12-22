@@ -15,6 +15,7 @@ export {
   MAX_ITEMS,
   MAX_PIN_NAME,
   MAX_TESTS_LENGTH,
+  NET_COLORS,
   MAX_STATE_NAME,
   MACHINE_SPACE,
   ProjectFileError,

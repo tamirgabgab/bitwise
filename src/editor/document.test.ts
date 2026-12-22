@@ -27,6 +27,7 @@ import {
   moveItems,
   pasteFragment,
   rotateComponents,
+  flipComponents,
   setComponentLabel,
   setComponentParams,
   terminalEnd,
@@ -83,6 +84,17 @@ describe('terminalEnd', () => {
     expect(terminalEnd(doc, pin('c1', 'out'))).toEqual({ pos: { x: 13, y: 10 }, dir: { x: 1, y: 0 } })
     doc = rotateComponents(doc, ['c1'])
     expect(terminalEnd(doc, pin('c1', 'out'))).toEqual({ pos: { x: 10, y: 13 }, dir: { x: 0, y: 1 } })
+  })
+
+  it('mirrors a flipped part before it turns, and flips it back', () => {
+    const doc = addComponent(emptyDoc(), 'and', { x: 10, y: 10 }).doc
+    const flipped = flipComponents(doc, ['c1'])
+    expect(flipped.components.c1.flip).toBe(true)
+    expect(terminalEnd(flipped, pin('c1', 'out'))).toEqual({ pos: { x: 7, y: 10 }, dir: { x: -1, y: 0 } })
+    const turned = rotateComponents(flipped, ['c1'])
+    expect(terminalEnd(turned, pin('c1', 'out'))).toEqual({ pos: { x: 10, y: 7 }, dir: { x: 0, y: -1 } })
+    expect(flipComponents(flipped, ['c1'])).toEqual(doc)
+    expect(flipComponents(doc, ['nothing'])).toBe(doc)
   })
 
   it('is undefined for a part or port that does not exist', () => {

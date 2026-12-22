@@ -1,4 +1,4 @@
-import { addWire, terminalKey } from './document.ts'
+import { addWire, marksOf, terminalKey } from './document.ts'
 import type { CircuitDoc, DocJunction, DocWire, Terminal } from './document.ts'
 import type { Point } from './geometry.ts'
 
@@ -90,11 +90,10 @@ export function unbendWire(doc: CircuitDoc, wireId: string): { doc: CircuitDoc; 
   if (!chain || chain.junctions.length === 0) return undefined
   const [from, to] = chain.ends
   if (terminalKey(from) === terminalKey(to)) return undefined
-  const format = chain.wires.map((id) => doc.wires[id].format).find((each) => each !== undefined)
   const wires: Record<string, DocWire> = { ...doc.wires }
   for (const id of chain.wires) delete wires[id]
   const junctions: Record<string, DocJunction> = { ...doc.junctions }
   for (const id of chain.junctions) delete junctions[id]
-  const added = addWire({ ...doc, wires, junctions }, from, to, format)
+  const added = addWire({ ...doc, wires, junctions }, from, to, marksOf(...chain.wires.map((id) => doc.wires[id])))
   return added ? { doc: added.doc, wire: added.id } : undefined
 }

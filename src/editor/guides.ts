@@ -1,5 +1,5 @@
 import type { CircuitDoc } from './document.ts'
-import { add, rotatePoint } from './geometry.ts'
+import { add, orientPoint } from './geometry.ts'
 import type { Point, Rect } from './geometry.ts'
 import { componentBounds } from './hitTest.ts'
 import { symbolOf } from './symbols.ts'
@@ -44,7 +44,7 @@ function boxMarks(box: Rect, marks: Marks): void {
 
 function pinsOf(doc: CircuitDoc, id: string): Point[] {
   const part = doc.components[id]
-  return symbolOf(part).pins.map((pin) => add(part.pos, rotatePoint(pin.pos, part.rotation)))
+  return symbolOf(part).pins.map((pin) => add(part.pos, orientPoint(pin.pos, part.rotation, part.flip)))
 }
 
 function pinMarks(pins: readonly Point[], marks: Marks): void {

@@ -24,6 +24,7 @@ import {
   connectEnds,
   copyItems,
   deleteItems,
+  flipComponents,
   duplicateItems,
   frameAround,
   freeNetName,
@@ -41,6 +42,7 @@ import {
 } from './document.ts'
 import type { BusFormat, CircuitDoc, Fragment, Terminal, WireEnd } from './document.ts'
 import { setBusFormat } from './busFormat.ts'
+import { setNetColor } from './netColor.ts'
 import { autoLayout } from './layout.ts'
 import type { Machine } from './machine.ts'
 import { machineCircuit } from './machineCircuit.ts'
@@ -242,6 +244,8 @@ export interface EditorState {
    */
   selectionToCircuit(): string | null
   rotateSelection(): void
+  /** Turns the selected parts over left to right, or back. */
+  flipSelection(): void
   deleteSelection(): void
   /** Takes one wire away, whatever is selected. */
   disconnect(wireId: string): void
@@ -279,6 +283,8 @@ export interface EditorState {
   addBuiltCircuits(built: readonly Circuit[], open: string): { readonly problem: string } | undefined
   /** Writes the bus at `terminal` in `format`, on every wire of its net. */
   setBusFormat(terminal: Terminal, format: BusFormat): void
+  /** Gives the net at `terminal` a color of its own, 1 to `NET_COLORS`, or none with 0. */
+  setNetColor(terminal: Terminal, color: number): void
   /** Puts a frame around the selection and selects it. */
   frameSelection(): void
   /** Arranges the whole open circuit left to right by depth (`layout.ts`), as one edit. */
@@ -615,6 +621,11 @@ export const useEditor = create<EditorState>()((set, get) => {
       commit(rotateComponents(doc, selection))
     },
 
+    flipSelection() {
+      const { doc, selection } = get()
+      commit(flipComponents(doc, selection))
+    },
+
     deleteSelection() {
       const { doc, selection } = get()
       commit(deleteItems(doc, selection))
@@ -703,6 +714,10 @@ export const useEditor = create<EditorState>()((set, get) => {
       })
       get().selectCircuit(ids.includes(open) ? open : ids[ids.length - 1])
       return undefined
+    },
+
+    setNetColor(terminal, color) {
+      commit(setNetColor(get().doc, terminal, color))
     },
 
     setBusFormat(terminal, format) {

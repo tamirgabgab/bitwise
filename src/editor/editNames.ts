@@ -38,7 +38,7 @@ function parts(list: readonly DocComponent[], nameOf: PartNamer): string {
 }
 
 const samePlace = (a: DocComponent, b: DocComponent): boolean =>
-  a.pos.x === b.pos.x && a.pos.y === b.pos.y && a.rotation === b.rotation
+  a.pos.x === b.pos.x && a.pos.y === b.pos.y && a.rotation === b.rotation && !a.flip === !b.flip
 
 /** The name of the edit that turned `before` into `after`. */
 export function describeEdit(before: CircuitDoc, after: CircuitDoc, nameOf: PartNamer): string {
@@ -48,6 +48,7 @@ export function describeEdit(before: CircuitDoc, after: CircuitDoc, nameOf: Part
 
   const moved = components.changed.filter(({ before: a, after: b }) => !samePlace(a, b))
   const turned = moved.filter(({ before: a, after: b }) => a.rotation !== b.rotation)
+  const flipped = moved.filter(({ before: a, after: b }) => !a.flip !== !b.flip)
   const edited = components.changed.filter(({ before: a, after: b }) => samePlace(a, b))
   const movedJunctions = junctions.changed.length
 
@@ -98,6 +99,9 @@ export function describeEdit(before: CircuitDoc, after: CircuitDoc, nameOf: Part
     return t('Move wire')
   }
 
+  if (flipped.length > 0 && flipped.length === components.changed.length) {
+    return t('Flip {part}', { part: parts(flipped.map(({ after: part }) => part), nameOf) })
+  }
   if (turned.length > 0 && turned.length === components.changed.length) {
     return t('Rotate {part}', { part: parts(turned.map(({ after: part }) => part), nameOf) })
   }

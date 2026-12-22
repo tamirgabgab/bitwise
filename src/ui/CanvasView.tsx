@@ -9,6 +9,7 @@ import { LaserPointer } from './LaserPointer.tsx'
 import { problemName } from './parts.ts'
 import { ValueLegend } from './ValueLegend.tsx'
 import { TapConnectBar } from './TapConnectBar.tsx'
+import { PartMenu } from './PartMenu.tsx'
 
 export function CanvasView() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -36,6 +37,7 @@ export function CanvasView() {
         aria-description={description}
       />
       <TapConnectBar />
+      <PartMenu />
       {isEmpty && !isPlacing && (
         <div className="empty-hint">
           <h2 className="empty-title">{t('This circuit is empty')}</h2>
