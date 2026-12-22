@@ -378,3 +378,33 @@ function connectAll(
   }
   return next
 }
+
+describe('the parts of phase DD2 in Verilog', () => {
+  it('writes a tri-state buffer, a latch, a shift register and the displays', () => {
+    const { doc, place, connect } = gateBuilder(2)
+    const a = place('input', { label: 'a' })
+    const en = place('input', { label: 'en' })
+    const clk = place('clock', { label: 'clk' })
+    const buffer = place('tristate')
+    const latch = place('dlatch')
+    const shift = place('shiftreg', { params: { width: 4 } })
+    const segments = place('seg7', { label: 'seg' })
+    const digit = place('digit', { label: 'hex', params: { width: 4 } })
+    const lamp = place('output', { label: 'bus' })
+    connect(pin(a, 'out'), pin(buffer, 'in'))
+    connect(pin(en, 'out'), pin(buffer, 'en'))
+    connect(pin(buffer, 'out'), pin(lamp, 'in'))
+    connect(pin(a, 'out'), pin(latch, 'd'))
+    connect(pin(en, 'out'), pin(latch, 'en'))
+    connect(pin(latch, 'q'), pin(segments, 'a'))
+    connect(pin(a, 'out'), pin(shift, 'din'))
+    connect(pin(clk, 'out'), pin(shift, 'clk'))
+    connect(pin(shift, 'q'), pin(digit, 'in'))
+    const text = written('Parts', doc())
+    expect(text).toContain("? a : 1'bz;")
+    expect(text).toMatch(/always @\(\*\)\n\s+if \(en\) \w+ = a;/)
+    expect(text).toMatch(/<= \{\w+\[2:0\], a\};/)
+    expect(text).toContain('output [7:0] seg')
+    expect(text).toContain('output [3:0] hex')
+  })
+})

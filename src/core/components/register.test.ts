@@ -226,3 +226,43 @@ describe('counter', () => {
     expect(read('q')).toBe('01')
   })
 })
+
+describe('shift register', () => {
+  it('moves every digit up on each rising edge and takes Din at the bottom', () => {
+    const { drive, read, tick } = bench('shiftreg', 4)
+    expect(read('q')).toBe('0000')
+    drive('din', '1')
+    tick()
+    expect(read('q')).toBe('0001')
+    drive('din', '0')
+    tick()
+    expect(read('q')).toBe('0010')
+    drive('din', '1')
+    tick()
+    tick()
+    expect(read('q')).toBe('1011')
+    tick()
+    // The highest digit is pushed out.
+    expect(read('q')).toBe('0111')
+  })
+
+  it('holds while En is off and clears on Reset', () => {
+    const { drive, read, tick } = bench('shiftreg', 3)
+    drive('din', '1')
+    tick()
+    drive('en', '0')
+    tick()
+    expect(read('q')).toBe('001')
+    drive('reset', '1')
+    expect(read('q')).toBe('000')
+  })
+
+  it('shifts digits of radix 3', () => {
+    const { drive, read, tick } = bench('shiftreg', 2, 3)
+    drive('din', '2')
+    tick()
+    drive('din', '1')
+    tick()
+    expect(read('q')).toBe('21')
+  })
+})

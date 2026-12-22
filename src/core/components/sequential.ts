@@ -1,5 +1,5 @@
 import type { ComponentDef, PortSpec } from '../component.ts'
-import { X, mirrorDigit } from '../signal.ts'
+import { X, Z, mirrorDigit } from '../signal.ts'
 import type { Digit } from '../signal.ts'
 
 /*
@@ -222,3 +222,32 @@ export const jkFlipFlop = flipFlop(
       set && clear ? plus(q, 1, radix) : set ? radix - 1 : clear ? 0 : q,
     ) ?? X,
 )
+
+/**
+ * A D latch: while `en` is on (the top value) Q follows D, and while it is
+ * off Q keeps what it had. `en` left unattached counts as on. With `en`
+ * unknown Q shows only what both cases agree on, and keeps its value.
+ */
+export const dLatch: ComponentDef<Digit> = {
+  type: 'dlatch',
+  params: {},
+  ports() {
+    return [
+      { name: 'd', direction: 'in', width: 1 },
+      { name: 'en', direction: 'in', width: 1 },
+      ...Q_PORTS,
+    ]
+  },
+  initialState() {
+    return 0
+  },
+  stored: (q) => [q],
+  evaluate(inputs, _params, stored, { radix }) {
+    const en = inputs.en[0]
+    const open = en === Z ? true : strict(en, radix)
+    const d = inputs.d[0] < 0 || inputs.d[0] >= radix ? X : inputs.d[0]
+    if (open === true) return { outputs: qOutputs(d, radix), state: d === X ? stored : d }
+    if (open === false) return { outputs: qOutputs(stored, radix), state: stored }
+    return { outputs: qOutputs(d === stored ? stored : X, radix), state: stored }
+  },
+}

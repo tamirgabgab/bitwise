@@ -159,6 +159,12 @@ const SELECT_LABELS: Readonly<Record<string, string>> = {
 const CHOICES: readonly { param: string; label: string; options: readonly string[] }[] = [
   { param: 'left', label: msg('Direction'), options: [msg('Down (right)'), msg('Up (left)')] },
   { param: 'rotate', label: msg('Brings in'), options: [msg('Zeros'), msg('The digits pushed out')] },
+  { param: 'up', label: msg('Pulls to'), options: [msg('0 (down)'), msg('The top value (up)')] },
+  {
+    param: 'color',
+    label: msg('Light'),
+    options: [msg('The color of its value'), msg('Red'), msg('Green'), msg('Yellow'), msg('Blue'), msg('White')],
+  },
 ]
 
 /** A parameter that picks one of a few ways, by its number. */

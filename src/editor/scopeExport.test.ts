@@ -125,6 +125,7 @@ describe('the timing diagram as an SVG picture', () => {
       signalHigh: '#0a0',
       signalHiz: '#999',
       signalUnknown: '#c00',
+      lamps: ['#e00', '#0a0', '#ec0', '#36f', '#eee'],
     }
     const scene = sceneOf(
       2,

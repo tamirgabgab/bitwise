@@ -77,6 +77,16 @@ keeps text files LF in the repository.
   number naming one of `ALU_OPERATIONS`; AND, OR, XOR and NOT are the gates'
   meaning at radix n. The shifter's amount comes from a pin; its direction
   (`left`) and fill (`rotate`) are parameters, chosen in the inspector.
+- Driving a shared wire (`components/drive.ts`): a tri-state buffer passes
+  `in` while `en` is on and floats (Z) while it is off; a pull resistor sits
+  between a bus and its readers and turns Z into the top value (`up` 1) or
+  0. The engine is untouched: a pull is a part in the line, not a weak
+  driver. A D latch (`dlatch`) follows D while `en` is on; a shift register
+  (`shiftreg`) moves its digits up on the clock edge with `din` at digit 0.
+  A seven-segment display (`seg7`, pins `a` to `g` and `dp`) and a digit
+  display (`digit`, one bus, 0 to F) are sinks drawn by `drawSegments` in
+  `render.ts` through `readout.kind`; a lamp's `color` (1 to 5, the CSS
+  `--lamp-*` colors) lights it at the top value.
 - A net is one electrical node. Several outputs may drive it: Z drivers are
   ignored, and two different digits read as X and set the net's `conflict`
   flag.

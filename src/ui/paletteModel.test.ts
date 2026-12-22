@@ -101,7 +101,7 @@ describe('searchSections', () => {
 
   it('finds a whole section by its title', () => {
     const found = searchSections(sections, 'buses', 2)
-    expect(found.find((section) => section.id === 'buses')?.types).toEqual(['split', 'merge'])
+    expect(found.find((section) => section.id === 'buses')?.types).toEqual(['split', 'merge', 'tristate', 'pull'])
   })
 
   it('finds nothing for a word no part knows', () => {

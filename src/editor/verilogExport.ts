@@ -177,10 +177,11 @@ export function circuitVerilog(circuits: Circuits, top: string, radix: number): 
     const outputs: ModulePort[] = [
       ...pins.outputs.map((pin) => ({ name: names.take(pin.label, 'out'), width: widthOf(pin.port), part: pin.port })),
       ...inOrder(circuit.doc)
-        .filter((part) => part.type === 'display')
+        .filter((part) => part.type === 'display' || part.type === 'seg7' || part.type === 'digit')
         .map((part) => ({
-          name: names.take(part.label, 'display'),
-          width: part.params.digits,
+          name: names.take(part.label, part.type === 'display' ? 'display' : part.type),
+          // A seven-segment display is a port of eight bits, a to g and the point, a in bit 0.
+          width: part.type === 'display' ? part.params.digits : part.type === 'seg7' ? 8 : (part.params.width ?? 4),
           part: part.id,
           display: true as const,
         })),
@@ -419,6 +420,49 @@ function moduleText(title: string, doc: CircuitDoc, info: ModuleInfo, infoOf: (i
         const digits = Array.from({ length: p.digits }, (_, index) => input(`in${index}`, 1)).reverse()
         const port = info.outputs.find((item) => item.part === part.id)!.name
         say(`  assign ${port} = ${digits.length === 1 ? digits[0] : `{${digits.join(', ')}}`};`)
+        return
+      }
+      case 'seg7': {
+        const segments = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map((port) => input(port, 1)).reverse()
+        const port = info.outputs.find((item) => item.part === part.id)!.name
+        say(`  assign ${port} = {${segments.join(', ')}};`)
+        return
+      }
+      case 'digit': {
+        const port = info.outputs.find((item) => item.part === part.id)!.name
+        const value = input('in')
+        if (value !== port) say(`  assign ${port} = ${value};`)
+        return
+      }
+      case 'tristate': {
+        const en = attached(part, 'en') ? input('en', 1) : "1'b1"
+        say(`  assign ${out(part, 'out', w)} = ${en} ? ${input('in')} : ${w}'b${'z'.repeat(w)};`)
+        return
+      }
+      case 'pull':
+        // Verilog has no Z to fill in here: the part is a wire, and the pull is left to the tool.
+        say(`  assign ${out(part, 'out', w)} = ${input('in')};`)
+        return
+      case 'dlatch': {
+        const q = reg(part, 'q', 1)
+        const en = attached(part, 'en') ? input('en', 1) : "1'b1"
+        say(`  always @(*)`, `    if (${en}) ${q} = ${input('d', 1)};`)
+        if (wired(part, 'nq')) say(`  assign ${out(part, 'nq', 1)} = ~${q};`)
+        return
+      }
+      case 'shiftreg': {
+        const q = reg(part, 'q', w)
+        const ticking = attached(part, 'clk')
+        const edges = ticking ? [`posedge ${input('clk', 1)}`] : []
+        const steps: string[] = []
+        if (attached(part, 'reset')) {
+          edges.push(`posedge ${input('reset', 1)}`)
+          steps.push(`if (${input('reset', 1)}) ${q} <= ${zeros(w)};`)
+        }
+        const en = attached(part, 'en') ? `if (${input('en', 1)}) ` : ''
+        const shifted = w === 1 ? input('din', 1) : `{${q}[${w - 2}:0], ${input('din', 1)}}`
+        if (ticking) steps.push(`${en}${q} <= ${shifted};`)
+        clocked(edges, steps)
         return
       }
       case 'const':

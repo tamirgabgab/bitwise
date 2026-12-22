@@ -19,14 +19,16 @@ import {
 import { buttonSource, constSource, inputSource } from './input.ts'
 import { stateMachine } from './machine.ts'
 import { ram, rom } from './memory.ts'
-import { displaySink, outputSink } from './output.ts'
-import { counter, register } from './register.ts'
+import { digitDisplay, displaySink, outputSink, sevenSegment } from './output.ts'
+import { pullResistor, triStateBuffer } from './drive.ts'
+import { counter, register, shiftRegister } from './register.ts'
 import { decoder, demultiplexer, multiplexer } from './select.ts'
 import { tableGate } from './table.ts'
 import {
   clockSource,
   cycleSource,
   dFlipFlop,
+  dLatch,
   jkFlipFlop,
   srLatch,
   tFlipFlop,
@@ -53,8 +55,13 @@ export function createBuiltinRegistry(): ComponentRegistry {
     .register(constSource)
     .register(outputSink)
     .register(displaySink)
+    .register(sevenSegment)
+    .register(digitDisplay)
+    .register(triStateBuffer)
+    .register(pullResistor)
     .register(clockSource)
     .register(srLatch)
+    .register(dLatch)
     .register(dFlipFlop)
     .register(tFlipFlop)
     .register(jkFlipFlop)
@@ -74,6 +81,7 @@ export function createBuiltinRegistry(): ComponentRegistry {
     .register(comparator)
     .register(register)
     .register(counter)
+    .register(shiftRegister)
     .register(rom)
     .register(ram)
     .register(stateMachine)

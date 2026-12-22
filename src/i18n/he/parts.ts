@@ -359,6 +359,47 @@ export const parts: Dictionary = {
     'מסלול אוטומטי: הסרת הכיפופים שעשית, כדי שהחוט ימצא את הדרך בעצמו',
   Connect: 'חיבור',
   'Connect this part: then tap the part to connect it to': 'חיבור הרכיב הזה: אחר כך לוחצים על הרכיב שאליו הוא יתחבר',
+  // The parts of phase DD2 (src/ui/parts.ts, src/ui/Inspector.tsx).
+  'Pulls to': 'מושך אל',
+  '0 (down)': '0 (למטה)',
+  'The top value (up)': 'הערך העליון (למעלה)',
+  Light: 'אור',
+  'The color of its value': 'הצבע של הערך',
+  Red: 'אדום',
+  Green: 'ירוק',
+  Yellow: 'צהוב',
+  Blue: 'כחול',
+  White: 'לבן',
+  'D latch': 'נועל D',
+  'Tri-state buffer': 'חוצץ תלת-מצבי',
+  'Pull resistor': 'נגד משיכה',
+  'Seven-segment display': 'תצוגת 7 מקטעים',
+  'Digit display': 'תצוגת ספרה',
+  'Shift register': 'אוגר הזזה',
+  'Follows D while EN is 1, and keeps its value while EN is 0': 'עוקב אחרי D כש-EN הוא 1, ושומר את הערך כש-EN הוא 0',
+  'Follows D while EN is at the top value, and keeps its value otherwise':
+    'עוקב אחרי D כש-EN בערך העליון, ושומר את הערך בכל מצב אחר',
+  'Passes its input while EN is 1, and lets go of the wire (Z) while EN is 0':
+    'מעביר את הכניסה כש-EN הוא 1, ומשחרר את החוט (Z) כש-EN הוא 0',
+  'Passes its input while EN is at the top value, and lets go of the wire (Z) otherwise':
+    'מעביר את הכניסה כש-EN בערך העליון, ומשחרר את החוט (Z) בכל מצב אחר',
+  'Put between a bus and what reads it: where the bus floats it gives 1 (up) or 0 (down)':
+    'מוצב בין אפיק לבין מה שקורא אותו: איפה שהאפיק צף הוא נותן 1 (למעלה) או 0 (למטה)',
+  'Put between a bus and what reads it: where the bus floats it gives the top value (up) or 0 (down)':
+    'מוצב בין אפיק לבין מה שקורא אותו: איפה שהאפיק צף הוא נותן את הערך העליון (למעלה) או 0 (למטה)',
+  'Seven segments and a point, each lit while its input is 1': 'שבעה מקטעים ונקודה, כל אחד דולק כשהכניסה שלו 1',
+  'Seven segments and a point, each lit while its input is at the top value':
+    'שבעה מקטעים ונקודה, כל אחד דולק כשהכניסה שלו בערך העליון',
+  'Shows the number on its bus as one character, 0 to F': 'מציגה את המספר שעל האפיק כתו אחד, 0 עד F',
+  'Shows the number on its bus as one character, 0 to F, in base n': 'מציגה את המספר שעל האפיק כתו אחד, 0 עד F, בבסיס n',
+  'On each rising clock edge the digits move up one place and Din comes in at the bottom':
+    'בכל עלייה של השעון הספרות זזות מקום אחד למעלה, ו-Din נכנס בתחתית',
+  'latch gate transparent memory': 'נועל שער שקוף זיכרון',
+  'three state enable bus driver high impedance': 'תלת מצבי אפשור אפיק מנתק צף',
+  'pull up down resistor floating default': 'משיכה למעלה למטה נגד צף ברירת מחדל',
+  'seven segment led digit screen': 'שבעה מקטעים נורה ספרה מסך',
+  'hex digit seven segment screen': 'ספרה הקסדצימלית מקטעים מסך',
+  'shift serial parallel register': 'הזזה טורי מקבילי אוגר',
   // The head of the inspector's sheet on a phone (src/ui/InspectorSheet.tsx).
   'Show settings': 'הצגת ההגדרות',
   'Hide settings': 'הסתרת ההגדרות',

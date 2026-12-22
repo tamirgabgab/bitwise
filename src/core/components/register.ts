@@ -147,3 +147,40 @@ export const counter: ComponentDef<RegisterState> = {
     return { outputs: { q, co: [co] }, state: next }
   },
 }
+
+/**
+ * A shift register: on each rising edge of `clk`, while `en` is on, every
+ * digit moves one place up and `din` comes in at the lowest, digit 0; the
+ * highest is pushed out. `q` shows them all, so it turns digits that come
+ * one after another into a bus. `en` unattached counts as on, `reset` as
+ * off.
+ */
+export const shiftRegister: ComponentDef<RegisterState> = {
+  type: 'shiftreg',
+  params: { width: widthParam },
+  ports({ width }) {
+    return [
+      { name: 'din', direction: 'in', width: 1 },
+      { name: 'clk', direction: 'in', width: 1 },
+      { name: 'en', direction: 'in', width: 1 },
+      { name: 'reset', direction: 'in', width: 1 },
+      { name: 'q', direction: 'out', width },
+    ]
+  },
+  initialState({ width }) {
+    return { q: filled(width, 0), clock: 'unknown' }
+  },
+  stored: (state) => state.q,
+  evaluate(inputs, _params, state, { radix }) {
+    const clock = clockLevel(inputs.clk[0], radix)
+    const edge = state.clock === 'low' && clock === 'high'
+    const enabled = flag(inputs.en[0], radix, true)
+    const shifted = [...taken(inputs.din, radix), ...state.q.slice(0, -1)]
+    const unsure = edge && enabled === undefined
+    const kept = edge && enabled === true ? shifted : state.q
+    const reset = flag(inputs.reset[0], radix, false)
+    const { shown, state: next } = afterReset(kept, reset, clock)
+    const q = unsure && reset !== true ? either(shown, shifted) : shown
+    return { outputs: { q }, state: next }
+  },
+}

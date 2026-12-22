@@ -120,6 +120,13 @@ function iecBox(
 const IEC_TEXT = { and: '&', or: '≥1', xor: '=1' } as const
 
 export interface SymbolReadout {
+  /**
+   * How the digits are shown: as a number with its decimal value (the
+   * default), as seven segments lit by their pins (`segments`, the pins in
+   * the order a to g and the point), or as one character in seven segments
+   * (`character`, the value of a bus).
+   */
+  readonly kind?: 'number' | 'segments' | 'character'
   /** The pins that carry the digits, least significant first. */
   readonly pins: readonly string[]
   /** The middle of the digits, written in the circuit's radix. */
@@ -881,6 +888,17 @@ function largeSymbol(type: string, params: Readonly<Record<string, number>>): Co
         [{ name: 'q', text: 'Q', bus }],
         [{ name: 'reset', text: 'R' }],
       )
+    case 'shiftreg':
+      return blockSymbol(
+        'Shift',
+        [
+          { name: 'din', text: 'Din' },
+          { name: 'clk', text: '', clock: true },
+          { name: 'en', text: 'En' },
+        ],
+        [{ name: 'q', text: 'Q', bus }],
+        [{ name: 'reset', text: 'R' }],
+      )
     case 'counter':
       return blockSymbol(
         'Counter',
@@ -979,6 +997,110 @@ function displaySymbol(digits: number): ComponentSymbol {
   }
 }
 
+/**
+ * A seven-segment display: its eight inputs, a to g and the point, down the
+ * left side, and the segments on the face.
+ */
+function segmentsSymbol(): ComponentSymbol {
+  const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp']
+  const pins: PinGeometry[] = names.map((name, index) => ({
+    name,
+    direction: 'in',
+    pos: { x: -3, y: index - 4 },
+    dir: LEFT,
+  }))
+  return {
+    pins,
+    bounds: { x0: -3, y0: -5, x1: 3, y1: 4 },
+    notes: names.map((name, index): SymbolLabel => ({
+      text: name === 'dp' ? '.' : name,
+      pos: { x: -1.55, y: index - 4 },
+      size: 0.5,
+    })),
+    readout: { kind: 'segments', pins: names, digits: { x: 0.4, y: -0.5 }, decimal: { x: 0, y: 0 }, size: 5 },
+    draw(ctx) {
+      ctx.beginPath()
+      ctx.roundRect(-2, -5, 5, 9, 0.3)
+      ctx.fill()
+      ctx.stroke()
+    },
+  }
+}
+
+/** A digit display: one bus in, its value as a character in seven segments. */
+function characterSymbol(width: number): ComponentSymbol {
+  return {
+    pins: [{ name: 'in', direction: 'in', pos: { x: -3, y: 0 }, dir: LEFT, weight: width > 1 ? 2 : 1 }],
+    bounds: { x0: -3, y0: -3, x1: 2, y1: 3 },
+    readout: { kind: 'character', pins: ['in'], digits: { x: 0, y: 0 }, decimal: { x: 0, y: 0 }, size: 4.6 },
+    draw(ctx) {
+      ctx.beginPath()
+      ctx.roundRect(-2, -3, 4, 6, 0.3)
+      ctx.fill()
+      ctx.stroke()
+    },
+  }
+}
+
+/** A tri-state buffer: a buffer with its enable coming in from below. */
+function triStateSymbol(width: number): ComponentSymbol {
+  const weight = width > 1 ? 2 : 1
+  return {
+    pins: [
+      { name: 'in', direction: 'in', pos: { x: -2, y: 0 }, dir: LEFT, weight },
+      { name: 'out', direction: 'out', pos: { x: 2, y: 0 }, dir: RIGHT, weight },
+      { name: 'en', direction: 'in', pos: { x: 0, y: 2 }, dir: DOWN, lead: 1.5 },
+    ],
+    bounds: { x0: -2, y0: -1, x1: 2, y1: 2 },
+    draw(ctx) {
+      ctx.beginPath()
+      ctx.moveTo(-1, -1)
+      ctx.lineTo(1, 0)
+      ctx.lineTo(-1, 1)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+    },
+  }
+}
+
+/** A pull resistor: a resistor in the line, and a stub to the top rail or to ground. */
+function pullSymbol(width: number, up: boolean): ComponentSymbol {
+  const weight = width > 1 ? 2 : 1
+  return {
+    pins: [
+      { name: 'in', direction: 'in', pos: { x: -2, y: 0 }, dir: LEFT, weight },
+      { name: 'out', direction: 'out', pos: { x: 2, y: 0 }, dir: RIGHT, weight },
+    ],
+    bounds: { x0: -2, y0: -1.5, x1: 2, y1: 1.5 },
+    draw(ctx) {
+      ctx.beginPath()
+      ctx.moveTo(-1, 0)
+      ctx.lineTo(1, 0)
+      ctx.stroke()
+      // The resistor, on the stub that runs to the rail.
+      const toward = up ? -1 : 1
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, 0.25 * toward)
+      for (let i = 0; i < 4; i++) ctx.lineTo(i % 2 === 0 ? 0.3 : -0.3, (0.35 + 0.17 * i) * toward)
+      ctx.lineTo(0, 1.05 * toward)
+      ctx.stroke()
+      ctx.beginPath()
+      if (up) {
+        ctx.moveTo(-0.45, -1.1)
+        ctx.lineTo(0.45, -1.1)
+      } else {
+        ctx.moveTo(-0.45, 1.1)
+        ctx.lineTo(0.45, 1.1)
+        ctx.moveTo(-0.25, 1.3)
+        ctx.lineTo(0.25, 1.3)
+      }
+      ctx.stroke()
+    },
+  }
+}
+
 function buildSymbol(type: string, params: Readonly<Record<string, number>>): ComponentSymbol {
   switch (type) {
     case 'clock':
@@ -1014,6 +1136,23 @@ function buildSymbol(type: string, params: Readonly<Record<string, number>>): Co
       )
     case 'display':
       return displaySymbol(params.digits)
+    case 'seg7':
+      return segmentsSymbol()
+    case 'digit':
+      return characterSymbol(params.width ?? 4)
+    case 'tristate':
+      return triStateSymbol(params.width ?? 1)
+    case 'pull':
+      return pullSymbol(params.width ?? 1, (params.up ?? 1) === 1)
+    case 'dlatch':
+      return memorySymbol(
+        [
+          { name: 'd', text: 'D', y: -1 },
+          { name: 'en', text: 'EN', y: 1 },
+        ],
+        2,
+        false,
+      )
     case 'and':
       return gateSymbol('and', params.inputs, false)
     case 'nand':

@@ -421,3 +421,42 @@ describe('the value a part keeps', () => {
     expect(sim.getStored(sim.addComponent('and'))).toBeUndefined()
   })
 })
+
+describe('D latch', () => {
+  function latch(radix = 2) {
+    const sim = new Simulator(undefined, radix)
+    const part = sim.addComponent('dlatch')
+    const d = sim.addComponent('input')
+    const en = sim.addComponent('input')
+    sim.connect({ component: d, port: 'out' }, { component: part, port: 'd' })
+    sim.connect({ component: en, port: 'out' }, { component: part, port: 'en' })
+    const set = (input: typeof d, value: number) => {
+      sim.setState(input, [value])
+      sim.settle()
+    }
+    const q = () => sim.readPin({ component: part, port: 'q' })[0]
+    return { sim, part, d, en, set, q }
+  }
+
+  it('follows D while En is on and keeps it while En is off', () => {
+    const { d, en, set, q } = latch()
+    set(en, 1)
+    set(d, 1)
+    expect(q()).toBe(1)
+    set(en, 0)
+    set(d, 0)
+    expect(q()).toBe(1)
+    set(en, 1)
+    expect(q()).toBe(0)
+  })
+
+  it('is open at the top value of radix 3 only', () => {
+    const { d, en, set, q } = latch(3)
+    set(en, 2)
+    set(d, 2)
+    expect(q()).toBe(2)
+    set(en, 1)
+    set(d, 0)
+    expect(q()).toBe(2)
+  })
+})

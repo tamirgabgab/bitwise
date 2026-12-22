@@ -14,6 +14,8 @@ export interface CanvasTheme {
   readonly signalHigh: string
   readonly signalHiz: string
   readonly signalUnknown: string
+  /** The colors a lamp can be given, beside the color of its value (`color` 1 to 5). */
+  readonly lamps: readonly string[]
 }
 
 /** Reads the theme in effect for an element. Call again when it changes. */
@@ -32,5 +34,6 @@ export function readCanvasTheme(element: Element): CanvasTheme {
     signalHigh: read('--signal-high'),
     signalHiz: read('--signal-hiz'),
     signalUnknown: read('--signal-unknown'),
+    lamps: [1, 2, 3, 4, 5].map((index) => read(`--lamp-${index}`)),
   }
 }

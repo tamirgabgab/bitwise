@@ -269,6 +269,7 @@ function drawFace(
   style: ValueStyle | null,
   theme: CanvasTheme,
   outline: string,
+  tint?: { readonly color: string; readonly top: number },
 ): void {
   const { pos, reach } = face
   const wide = face.wide ?? reach
@@ -280,7 +281,8 @@ function drawFace(
   }
   // Only a single digit has a color of its own; a bus is written out.
   const digit = signal?.length === 1 ? signal[0] : undefined
-  const fill = digit === undefined ? null : (style?.fill(digit) ?? null)
+  const fill =
+    digit === undefined ? null : tint && digit === tint.top ? tint.color : (style?.fill(digit) ?? null)
   ctx.fillStyle = fill ?? theme.partFill
   ctx.fill()
   ctx.strokeStyle = outline
@@ -298,6 +300,74 @@ function drawFace(
   drawValue(ctx, text, pos, size, fill ? inkOn(fill) : theme.ink)
 }
 
+/** Which of the segments a to g each character lights, 0 to F, then the dash. */
+const CHARACTER_SEGMENTS = [
+  'abcdef',
+  'bc',
+  'abdeg',
+  'abcdg',
+  'bcfg',
+  'acdfg',
+  'acdefg',
+  'abc',
+  'abcdefg',
+  'abcdfg',
+  'abcefg',
+  'cdefg',
+  'adef',
+  'bcdeg',
+  'adefg',
+  'aefg',
+  'g',
+]
+
+/**
+ * Seven segments and a point, `height` tall around `center`: the lit ones
+ * in the color of the top value, the others faint.
+ */
+function drawSegments(
+  ctx: CanvasRenderingContext2D,
+  lit: ReadonlySet<string>,
+  center: Point,
+  height: number,
+  theme: CanvasTheme,
+  dim: boolean,
+  point = true,
+): void {
+  const h = height / 2
+  const w = height * 0.28
+  const t = height * 0.11
+  const { x, y } = center
+  const bars: Record<string, readonly [number, number, number, number]> = {
+    a: [x - w, y - h, 2 * w, t],
+    g: [x - w, y - t / 2, 2 * w, t],
+    d: [x - w, y + h - t, 2 * w, t],
+    f: [x - w - t / 2, y - h + t / 2, t, h - t / 2],
+    b: [x + w - t / 2, y - h + t / 2, t, h - t / 2],
+    e: [x - w - t / 2, y, t, h - t / 2],
+    c: [x + w - t / 2, y, t, h - t / 2],
+  }
+  const alpha = ctx.globalAlpha
+  for (const [name, [left, top, width, tall]] of Object.entries(bars)) {
+    const on = lit.has(name)
+    ctx.globalAlpha = alpha * (on ? (dim ? 0.5 : 1) : 0.12)
+    ctx.beginPath()
+    ctx.roundRect(left, top, width, tall, t / 2)
+    ctx.fillStyle = on ? theme.signalHigh : theme.ink
+    ctx.fill()
+  }
+  if (!point) {
+    ctx.globalAlpha = alpha
+    return
+  }
+  ctx.globalAlpha = alpha * (lit.has('dp') ? 1 : 0.12)
+  ctx.beginPath()
+  ctx.arc(x + w + t * 1.6, y + h - t / 2, t * 0.65, 0, Math.PI * 2)
+  ctx.fillStyle = lit.has('dp') ? theme.signalHigh : theme.ink
+  ctx.fill()
+  ctx.globalAlpha = alpha
+}
+
 /** Writes the number a display shows: its digits, and under them the decimal value. */
 function drawReadout(
   ctx: CanvasRenderingContext2D,
@@ -306,6 +376,17 @@ function drawReadout(
   radix: number,
   theme: CanvasTheme,
 ): void {
+  if (readout.kind === 'segments') {
+    const lit = new Set(readout.pins.filter((_pin, index) => digits?.[index] === radix - 1))
+    drawSegments(ctx, lit, readout.digits, readout.size, theme, false)
+    return
+  }
+  if (readout.kind === 'character') {
+    const value = digits ? numberValue(digits, radix) : 0
+    const index = value === undefined || value > 15 ? 16 : value
+    drawSegments(ctx, new Set(CHARACTER_SEGMENTS[index]), readout.digits, readout.size, theme, !digits, false)
+    return
+  }
   const shown = digits ?? readout.pins.map(() => 0)
   const text = [...shown].reverse().map(digitChar).join('')
   const size = readout.size * Math.min(1, 5.2 / text.length)
@@ -342,6 +423,7 @@ function drawPart(
   number?: { readonly digits: readonly Digit[]; readonly radix: number },
   keyCap?: string,
   wireOn?: (pin: PinGeometry) => WireLook | undefined,
+  tint?: { readonly color: string; readonly top: number },
 ): void {
   ctx.save()
   ctx.translate(placement.pos.x, placement.pos.y)
@@ -364,7 +446,7 @@ function drawPart(
   ctx.fillStyle = look.fill
   ctx.lineWidth = look.lineWidth
   symbol.draw(ctx)
-  if (symbol.face) drawFace(ctx, symbol.face, faceSignal, style, theme, look.stroke)
+  if (symbol.face) drawFace(ctx, symbol.face, faceSignal, style, theme, look.stroke, tint)
   if (symbol.label) {
     const { label } = symbol
     let text = label.text
@@ -609,9 +691,10 @@ export function renderScene(
       // A net label carries its name inside.
       component.type === NET_TYPE ? undefined : component.label,
       symbol.readout && {
-        digits: symbol.readout.pins.map(
-          (port) => live.at({ kind: 'pin', component: component.id, port }).digit,
-        ),
+        digits:
+          symbol.readout.kind === 'character'
+            ? live.at({ kind: 'pin', component: component.id, port: symbol.readout.pins[0] }).signal
+            : symbol.readout.pins.map((port) => live.at({ kind: 'pin', component: component.id, port }).digit),
         radix: live.radix,
       },
       component.key === undefined ? undefined : keyName(component.key),
@@ -619,6 +702,10 @@ export function renderScene(
         const terminal = { kind: 'pin', component: component.id, port: pin.name } as const
         return wiredPins.has(terminalKey(terminal)) ? wireLook(style, live.at(terminal)) : undefined
       },
+      // A lamp given a color of its own lights in it at the top value.
+      component.type === 'output' && (component.params.color ?? 0) > 0
+        ? { color: theme.lamps[component.params.color - 1] ?? theme.signalHigh, top: live.radix - 1 }
+        : undefined,
     )
 
     ctx.save()

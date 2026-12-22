@@ -4,6 +4,12 @@
 }
 
 :root {
+  /* The colors a lamp can be given: red, green, yellow, blue, white. */
+  --lamp-1: #e5484d;
+  --lamp-2: #30a46c;
+  --lamp-3: #f5c400;
+  --lamp-4: #3e7bfa;
+  --lamp-5: #f2f4f3;
   color-scheme: light;
 
   /* App chrome */

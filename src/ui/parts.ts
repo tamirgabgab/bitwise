@@ -35,6 +35,12 @@ const NAMES: Readonly<Record<string, string>> = {
   clock: msg('Clock'),
   sr: msg('SR latch'),
   dff: msg('D flip-flop'),
+  dlatch: msg('D latch'),
+  tristate: msg('Tri-state buffer'),
+  pull: msg('Pull resistor'),
+  seg7: msg('Seven-segment display'),
+  digit: msg('Digit display'),
+  shiftreg: msg('Shift register'),
   tff: msg('T flip-flop'),
   jkff: msg('JK flip-flop'),
   cycle: msg('Cycle'),
@@ -100,6 +106,30 @@ const HINTS: Readonly<Record<string, readonly [binary: string, general: string]>
   sr: [
     msg('Remembers one bit: S sets it to 1, R clears it to 0'),
     msg('Remembers a value: S at the top value sets it to the top value, R at the top value clears it to 0'),
+  ],
+  dlatch: [
+    msg('Follows D while EN is 1, and keeps its value while EN is 0'),
+    msg('Follows D while EN is at the top value, and keeps its value otherwise'),
+  ],
+  tristate: [
+    msg('Passes its input while EN is 1, and lets go of the wire (Z) while EN is 0'),
+    msg('Passes its input while EN is at the top value, and lets go of the wire (Z) otherwise'),
+  ],
+  pull: [
+    msg('Put between a bus and what reads it: where the bus floats it gives 1 (up) or 0 (down)'),
+    msg('Put between a bus and what reads it: where the bus floats it gives the top value (up) or 0 (down)'),
+  ],
+  seg7: [
+    msg('Seven segments and a point, each lit while its input is 1'),
+    msg('Seven segments and a point, each lit while its input is at the top value'),
+  ],
+  digit: [
+    msg('Shows the number on its bus as one character, 0 to F'),
+    msg('Shows the number on its bus as one character, 0 to F, in base n'),
+  ],
+  shiftreg: [
+    msg('On each rising clock edge the digits move up one place and Din comes in at the bottom'),
+    msg('On each rising clock edge the digits move up one place and Din comes in at the bottom'),
   ],
   dff: [
     msg('Takes the value of D each time the clock rises, and keeps it until the next'),
@@ -253,6 +283,12 @@ const KEYWORDS: Readonly<Record<string, string>> = {
   clock: msg('tick pulse oscillator timer'),
   sr: msg('latch set reset memory'),
   dff: msg('flip-flop memory register'),
+  dlatch: msg('latch gate transparent memory'),
+  tristate: msg('three state enable bus driver high impedance'),
+  pull: msg('pull up down resistor floating default'),
+  seg7: msg('seven segment led digit screen'),
+  digit: msg('hex digit seven segment screen'),
+  shiftreg: msg('shift serial parallel register'),
   tff: msg('flip-flop toggle memory'),
   jkff: msg('flip-flop memory'),
   cycle: msg('sequence steps'),
