@@ -162,6 +162,7 @@ describe('the limits of a file', () => {
     expect(io.MAX_FILE_DELAY).toBe(editor.MAX_DELAY)
     expect(io.MAX_PIN_NAME).toBe(editor.MAX_PIN_NAME)
     expect(io.MAX_STATE_NAME).toBe(editor.MAX_STATE_NAME)
+    expect(io.MAX_TESTS_LENGTH).toBe(editor.MAX_TESTS_LENGTH)
     expect(io.MACHINE_SPACE).toBe(editor.MACHINE_SPACE)
     for (const id of ['k1', 'c12', 'constructor', '__proto__', '1a', 'a'.repeat(33)]) {
       expect(io.isSafeId(id)).toBe(editor.isSafeId(id))

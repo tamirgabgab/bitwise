@@ -28,6 +28,7 @@ const WINDOWS: readonly (readonly [Overlay, LazyExoticComponent<ComponentType>])
   ['expression', deferred(() => import('./ExpressionDialog.tsx'), 'ExpressionDialog')],
   ['verilog', deferred(() => import('./VerilogDialog.tsx'), 'VerilogDialog')],
   ['parts', deferred(() => import('./PartPicker.tsx'), 'PartPicker')],
+  ['tests', deferred(() => import('./TestsDialog.tsx'), 'TestsDialog')],
 ]
 
 export function LazyOverlays() {

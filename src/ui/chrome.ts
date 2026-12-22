@@ -23,6 +23,7 @@ export type Overlay =
   | 'expression'
   | 'verilog'
   | 'parts'
+  | 'tests'
 
 interface ChromeState {
   readonly overlay: Overlay | null
@@ -67,6 +68,8 @@ interface ChromeState {
   openVerilog(): void
   /** The window with every part, to search and add one. */
   openParts(): void
+  /** The test table of the open circuit. */
+  openTests(): void
   /** Opens the machine editor on a state machine part of the open circuit. */
   openMachine(part: string): void
   startTour(): void
@@ -160,6 +163,9 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   openParts() {
     set({ overlay: 'parts' })
+  },
+  openTests() {
+    set({ overlay: 'tests' })
   },
   openMachine(part) {
     set({ overlay: 'machine', machinePart: part })

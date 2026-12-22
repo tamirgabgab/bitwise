@@ -2,6 +2,17 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "editor". */
 export const editor: Dictionary = {
+  // Test tables (src/editor/testTable.ts, src/io/projectFile.ts).
+  'The circuit does not settle here: some of its wires keep changing. A running clock never settles; give the clock a switch instead, or use C.':
+    'המעגל לא מתייצב כאן: חלק מהחוטים ממשיכים להשתנות. שעון שרץ לעולם לא מתייצב; כדאי לשים מתג במקום השעון, או להשתמש ב-C.',
+  'No switch or output is called “{name}”.': 'אין מתג או יציאה בשם “{name}”.',
+  '“{name}” is named twice.': '“{name}” מופיע פעמיים.',
+  'Name at least one output to check.': 'צריך לציין לפחות יציאה אחת לבדיקה.',
+  'This row has {got} values, and the table has {count} columns.': 'בשורה הזו יש {got} ערכים, ובטבלה יש {count} עמודות.',
+  '“{value}” is no value for {name}: it takes {width} digits of radix {radix}.':
+    '“{value}” אינו ערך של {name}: הוא מקבל {width} ספרות בבסיס {radix}.',
+  '{where}: the test table is not text.': '{where}: טבלת הבדיקה אינה טקסט.',
+  '{where}: the test table is longer than {max} characters.': '{where}: טבלת הבדיקה ארוכה מ-{max} תווים.',
   // busFormat.ts: a value typed for a bus.
   'Use the digits 0 to {top}.': 'משתמשים בספרות 0 עד {top}.',
   'Write a hexadecimal number, such as 0x1F.': 'כותבים מספר הקסדצימלי, למשל 0x1F.',

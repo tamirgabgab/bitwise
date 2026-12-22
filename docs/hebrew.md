@@ -149,9 +149,9 @@ only.
 - **panels:** panels and windows in `src/ui`: `SettingsPanel`,
   `TimingPanel`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
   `HomeScreen`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,
-  `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `BaseCalculator`,
-  `calculator`, `MachineEditor`, `persistence`, `projectList`,
-  `LazyOverlays`, `useResolvedTheme`.
+  `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`,
+  `BaseCalculator`, `calculator`, `MachineEditor`, `persistence`,
+  `projectList`, `LazyOverlays`, `useResolvedTheme`.
 - **editor:** `src/editor` without the Verilog files, and `src/io`.
 - **hdl:** `src/editor/verilogParse.ts`, `verilogImport.ts` and
   `verilogExport.ts` (only what the user reads, never the code written out).

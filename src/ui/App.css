@@ -922,6 +922,90 @@ kbd {
   display: none;
 }
 
+/* ---- The test table of a circuit (TestsDialog.tsx) ---- */
+
+.tests {
+  width: min(640px, calc(100vw - 16px));
+}
+
+.tests-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(78vh, 720px);
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+}
+
+.tests-note {
+  color: var(--text-muted);
+}
+
+.tests-text {
+  width: 100%;
+  min-height: 160px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--canvas-bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  resize: vertical;
+  /* Columns of values read left to right in either language. */
+  direction: ltr;
+  text-align: left;
+}
+
+.tests-text:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tests-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tests-summary {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* A failure is ink with the thick dashed underline of a conflict, never a signal color. */
+.tests-error {
+  text-decoration: underline dashed;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.tests-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.tests-rows li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tests-pass {
+  color: var(--text-muted);
+}
+
+.tests-fail .tests-mark {
+  font-weight: 600;
+}
+
 /* ---- Every part in one window (PartPicker.tsx) ---- */
 
 .part-picker {

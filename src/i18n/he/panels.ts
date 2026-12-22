@@ -2,6 +2,21 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  // The test table window (src/ui/TestsDialog.tsx).
+  'Test table: {name}': 'טבלת בדיקה: {name}',
+  'Close the test table': 'סגירת טבלת הבדיקה',
+  'Name the switches and outputs on the first line, then one row of values per line. C pulses a clock, - takes any value.':
+    'בשורה הראשונה שמות המתגים והיציאות, ואחריה שורת ערכים בכל שורה. C נותן פעימת שעון, ו- מקבל כל ערך.',
+  'Run the tests': 'הרצת הבדיקות',
+  'Replace the table with the circuit as it is?': 'להחליף את הטבלה במעגל כמו שהוא?',
+  'Fill from the circuit': 'מילוי מהמעגל',
+  'There is nothing to run yet: write the names and a row.': 'עוד אין מה להריץ: כתבו את השמות ושורה אחת.',
+  'Line {line}: {message}': 'שורה {line}: {message}',
+  'All {count} rows passed.': 'כל {count} השורות עברו.',
+  '{passed} passed, {failed} failed.': '{passed} עברו, {failed} נכשלו.',
+  'Line {line} passed': 'שורה {line} עברה',
+  'Line {line}: {misses}': 'שורה {line}: {misses}',
+  '{name} should be {expected}, shows {got}': '{name} צריך להיות {expected}, ומראה {got}',
   // SettingsPanel
   'Radix 2 only': 'רק בבסיס 2',
   'Prime radix only': 'רק בבסיס ראשוני',

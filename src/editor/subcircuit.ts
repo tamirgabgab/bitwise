@@ -16,6 +16,8 @@ export interface Circuit {
   readonly doc: CircuitDoc
   /** The presentation steps of the circuit, if it has any. */
   readonly steps?: readonly Step[]
+  /** The test table of the circuit, as its text (`testTable.ts`), if it has one. */
+  readonly tests?: string
 }
 
 export type Circuits = Readonly<Record<string, Circuit>>

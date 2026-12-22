@@ -14,6 +14,7 @@ export {
   MAX_ID_NUMBER,
   MAX_ITEMS,
   MAX_PIN_NAME,
+  MAX_TESTS_LENGTH,
   MAX_STATE_NAME,
   MACHINE_SPACE,
   ProjectFileError,

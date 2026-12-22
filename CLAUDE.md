@@ -291,6 +291,13 @@ keeps text files LF in the repository.
   truth table back as an expression, and lays out a Karnaugh map (Gray
   order, 2 to 4 inputs, at most `MAX_MAP_SIDE` a side). Both show under the
   truth table in the inspector.
+- A test table (`testTable.ts`, `TestsDialog.tsx`) is text kept on a
+  circuit (`tests`, saved with the project, not part of undo, at most
+  `MAX_TESTS_LENGTH` in both readers): a line naming switches and outputs,
+  then rows of values; `C` pulses a switch, `-` takes any output value. The
+  rows run in order on a fresh `SimBridge`, so memory carries over, and each
+  row passes or names what it got. "Fill from the circuit" writes the table
+  of the circuit as it behaves now, up to `MAX_FILLED_ROWS`.
 - `truthTable.ts` gives the truth table of a part with no memory: a
   built-in part from its `evaluate`, a named circuit by running it once a
   row. At most `MAX_TRUTH_ROWS`; otherwise it gives a reason.

@@ -69,6 +69,7 @@ import { DEFAULT_PALETTE } from './valueStyle.ts'
 import { DEFAULT_VIEW, fitView, zoomAt } from './view.ts'
 import type { View } from './view.ts'
 import { unbendWire } from './wireShape.ts'
+import { MAX_TESTS_LENGTH } from './testTable.ts'
 
 export { DEFAULT_SETTINGS }
 export type { ProjectSettings }
@@ -244,6 +245,8 @@ export interface EditorState {
   deleteSelection(): void
   /** Takes one wire away, whatever is selected. */
   disconnect(wireId: string): void
+  /** Puts a new test table on the open circuit. Not a step of undo, like the presentation steps. */
+  setTests(text: string): void
   /** Takes the bends out of a wire, so it is routed again by itself; selects it. */
   unbendWire(wireId: string): void
   /** Changes parameters of one part, such as its number of inputs. */
@@ -620,6 +623,15 @@ export const useEditor = create<EditorState>()((set, get) => {
     disconnect(wireId) {
       const { doc } = get()
       if (doc.wires[wireId]) commit(deleteItems(doc, [wireId]))
+    },
+
+    setTests(text) {
+      const state = get()
+      const circuit = state.circuits[state.active]
+      const tests = text.slice(0, MAX_TESTS_LENGTH)
+      if ((circuit.tests ?? '') === tests) return
+      const { tests: _old, ...rest } = circuit
+      set({ circuits: { ...state.circuits, [state.active]: tests === '' ? rest : { ...rest, tests } } })
     },
 
     unbendWire(wireId) {

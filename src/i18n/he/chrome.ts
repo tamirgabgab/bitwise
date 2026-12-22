@@ -2,6 +2,10 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "chrome". */
 export const chrome: Dictionary = {
+  // The test table in the File menu and the command search.
+  'Test table': 'טבלת בדיקה',
+  'Rows of inputs and the outputs they should give, run against the circuit': 'שורות של כניסות והיציאות שהן צריכות לתת, שרצות על המעגל',
+  'Open the test table of this circuit': 'פתיחת טבלת הבדיקה של המעגל',
   // The menu of what the bar hides on a narrow screen (src/ui/Toolbar.tsx).
   'More tools': 'כלים נוספים',
   // language.ts and commands.ts: the language of the interface.

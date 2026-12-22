@@ -478,6 +478,13 @@ export function listCommands(): Command[] {
     }
   }
   commands.push({
+    id: 'circuit.tests',
+    group: t('Circuits'),
+    ...titled(msg('Open the test table of this circuit')),
+    keywords: 'test bench vectors check verify expected',
+    run: () => chrome.openTests(),
+  })
+  commands.push({
     id: 'circuit.new',
     group: t('Circuits'),
     ...titled(msg('Add an empty circuit')),

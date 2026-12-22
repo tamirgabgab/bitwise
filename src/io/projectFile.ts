@@ -133,6 +133,8 @@ export const MAX_ID_NUMBER = 1_000_000_000
 export const MAX_STATE_NAME = 12
 /** The longest name of an input or output of a state machine. */
 export const MAX_PIN_NAME = 6
+/** The longest a circuit's test table may be, in characters. */
+export const MAX_TESTS_LENGTH = 8000
 /** How far a state may sit in the machine editor, both ways, in pixels. */
 export const MACHINE_SPACE = 2000
 
@@ -169,6 +171,8 @@ export interface FileCircuit {
   readonly inputs?: Readonly<Record<string, FileInput>>
   /** The presentation steps: a note and the switch values to show with it. */
   readonly steps?: readonly FileStep[]
+  /** The test table, as its text. */
+  readonly tests?: string
 }
 
 /**
@@ -574,6 +578,13 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
       steps.push({ note: item.note ?? '', inputs: shown })
     }
   }
+  if (value.tests !== undefined && typeof value.tests !== 'string') {
+    fail(t('{where}: the test table is not text.', { where }))
+  }
+  if (typeof value.tests === 'string' && value.tests.length > MAX_TESTS_LENGTH) {
+    fail(t('{where}: the test table is longer than {max} characters.', { where, max: MAX_TESTS_LENGTH }))
+  }
+  const tests = typeof value.tests === 'string' && value.tests !== '' ? value.tests : undefined
   const view = viewOf(value.view)
   return {
     id,
@@ -585,6 +596,7 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
     ...(view ? { view } : {}),
     ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
     ...(steps.length > 0 ? { steps } : {}),
+    ...(tests ? { tests } : {}),
   }
 }
 

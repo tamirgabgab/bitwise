@@ -7,6 +7,8 @@
 export { CanvasController } from './canvasController.ts'
 export { attached, useTapConnect, wireBetween } from './tapConnect.ts'
 export { freeSpot } from './freeSpot.ts'
+export { MAX_TESTS_LENGTH, fillTests, parseTests, runTests } from './testTable.ts'
+export type { ParsedTests, RowResult, TestRun } from './testTable.ts'
 export { bendChain } from './wireShape.ts'
 export { placementParams } from './placement.ts'
 export type { Armed, Link } from './tapConnect.ts'

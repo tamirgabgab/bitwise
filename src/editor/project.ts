@@ -41,6 +41,7 @@ import type { InputValue, Step } from './steps.ts'
 import { DEFAULT_PALETTE } from './valueStyle.ts'
 import { MAX_ZOOM, MIN_ZOOM } from './view.ts'
 import type { View } from './view.ts'
+import { MAX_TESTS_LENGTH } from './testTable.ts'
 
 /*
  * A whole project as plain data: what is written to a file and read back.
@@ -112,6 +113,8 @@ export interface CircuitData {
   readonly inputs?: Readonly<Record<string, InputValue>>
   /** The presentation steps of the circuit. */
   readonly steps?: readonly Step[]
+  /** The test table of the circuit, as text. */
+  readonly tests?: string
 }
 
 export interface ProjectData {
@@ -181,6 +184,7 @@ export function toProjectData(
         ...(view ? { view } : {}),
         ...(inputs && Object.keys(inputs).length > 0 ? { inputs } : {}),
         ...(circuit.steps && circuit.steps.length > 0 ? { steps: circuit.steps } : {}),
+        ...(circuit.tests ? { tests: circuit.tests } : {}),
       }
     }),
   }
@@ -412,6 +416,7 @@ export function isBlankProject(project: Project): boolean {
     Object.keys(junctions).length === 0 &&
     Object.keys(wires).length === 0 &&
     (circuit.steps ?? []).length === 0 &&
+    !circuit.tests &&
     JSON.stringify(project.settings) === JSON.stringify(blank.settings)
   )
 }
@@ -494,8 +499,10 @@ export function fromProjectData(data: ProjectData): LoadedProject {
       (part) => doc.components[part]?.type === 'input',
       settings.radix,
     )
-    if (doc !== circuit.doc || steps.length > 0) {
-      circuits[id] = { ...circuit, doc, ...(steps.length > 0 ? { steps } : {}) }
+    const givenTests = given.get(id)?.tests
+    const tests = typeof givenTests === 'string' ? givenTests.slice(0, MAX_TESTS_LENGTH) : ''
+    if (doc !== circuit.doc || steps.length > 0 || tests !== '') {
+      circuits[id] = { ...circuit, doc, ...(steps.length > 0 ? { steps } : {}), ...(tests !== '' ? { tests } : {}) }
     }
   }
 
