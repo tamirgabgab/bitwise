@@ -25,6 +25,7 @@ export type Overlay =
   | 'parts'
   | 'tests'
   | 'challenges'
+  | 'inside'
 
 interface ChromeState {
   readonly overlay: Overlay | null
@@ -54,6 +55,8 @@ interface ChromeState {
   readonly presenting: boolean
   /** The state machine part the machine editor works on. */
   readonly machinePart: string | null
+  /** The use of a named circuit being looked into: part ids from the open circuit inwards. */
+  readonly insidePath: readonly string[]
 
   openCommands(query?: string): void
   openQuickAdd(at: Point | null): void
@@ -75,6 +78,7 @@ interface ChromeState {
   openChallenges(): void
   /** Opens the machine editor on a state machine part of the open circuit. */
   openMachine(part: string): void
+  openInside(path: readonly string[]): void
   startTour(): void
   endTour(): void
   closeOverlay(): void
@@ -132,6 +136,7 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   problemsOpen: false,
   presenting: false,
   machinePart: null,
+  insidePath: [],
   ...load(),
 
   openCommands(query = '') {
@@ -175,6 +180,9 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   openMachine(part) {
     set({ overlay: 'machine', machinePart: part })
+  },
+  openInside(path) {
+    set({ overlay: 'inside', insidePath: path })
   },
   startTour() {
     // Seen once is enough: it does not come back by itself after this.

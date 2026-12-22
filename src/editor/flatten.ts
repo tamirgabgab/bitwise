@@ -32,6 +32,8 @@ export interface Netlist {
   /**
    * For a terminal of the drawing on screen, by `terminalKey`: a pin that
    * sits on the same node, so reading it tells what the terminal carries.
+   * A terminal inside a named circuit is listed under its path, such as
+   * `c7/` before its key, so one use of the circuit can be looked into.
    * A terminal with no real pin anywhere on its node is not listed.
    */
   readonly probes: ReadonlyMap<string, FlatPin>
@@ -88,7 +90,10 @@ export function flatten(root: CircuitDoc, library: Library = {}): Netlist {
         continue
       }
       // The boundary of a named circuit: a node, not a part.
-      if (inside && (component.type === 'input' || component.type === 'output')) continue
+      if (inside && (component.type === 'input' || component.type === 'output')) {
+        rootKeys.push(pinNode(prefix, component.id, component.type === 'input' ? 'out' : 'in'))
+        continue
+      }
       if (!builtinComponents.has(component.type)) continue
       const key = prefix + component.id
       parts.set(key, {
@@ -101,16 +106,12 @@ export function flatten(root: CircuitDoc, library: Library = {}): Netlist {
         const node = pinNode(prefix, component.id, port.name)
         const pin: FlatPin = { part: key, port: port.name }
         pins.push({ node, pin })
-        if (!inside) {
-          rootKeys.push(node)
-          own.set(node, pin)
-        }
+        rootKeys.push(node)
+        own.set(node, pin)
       }
     }
-    if (!inside) {
-      for (const junction of Object.values(doc.junctions)) {
-        rootKeys.push(terminalKey({ kind: 'junction', junction: junction.id }))
-      }
+    for (const junction of Object.values(doc.junctions)) {
+      rootKeys.push(prefix + terminalKey({ kind: 'junction', junction: junction.id }))
     }
   }
 
@@ -126,7 +127,7 @@ export function flatten(root: CircuitDoc, library: Library = {}): Netlist {
       if (port === undefined) continue
       const outside = pinNode(prefix, component.id, part.id)
       union(outside, pinNode(innerPrefix, part.id, port))
-      if (prefix === '') rootKeys.push(outside)
+      rootKeys.push(outside)
     }
   }
 

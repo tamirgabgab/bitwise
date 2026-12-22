@@ -1058,6 +1058,51 @@ kbd {
   width: min(640px, calc(100vw - 16px));
 }
 
+/* The inside of one use of a named circuit (`InsideDialog.tsx`). */
+.inside {
+  width: min(960px, calc(100vw - 32px));
+}
+
+.inside-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(80vh, 780px);
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+}
+
+.inside-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.inside-path > * + *::before {
+  content: '›';
+  margin-inline-end: 6px;
+  color: var(--text-faint);
+}
+
+.inside-picture {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--canvas-bg);
+  object-fit: contain;
+}
+
+.inside-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .tests-body {
   display: flex;
   flex-direction: column;

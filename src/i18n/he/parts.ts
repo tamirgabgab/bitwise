@@ -2,6 +2,9 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "parts". */
 export const parts: Dictionary = {
+  'See the inside of this use of the circuit with the values it carries now':
+    'הצגת הפנים של השימוש הזה במעגל עם הערכים שהוא נושא עכשיו',
+  'Look inside': 'הצצה פנימה',
   // What the wire carried lately (src/ui/ProbeBubble.tsx).
   Lately: 'לאחרונה',
   'From tick {tick}': 'מטיק {tick}',

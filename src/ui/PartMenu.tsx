@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { canvasHooks, canvasRuntime, useEditor, useTapConnect } from '../editor/index.ts'
+import { SUB_TYPE, canvasHooks, canvasRuntime, useEditor, useTapConnect } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
+import { useChrome } from './chrome.ts'
 import { Keys } from './Keys.tsx'
 import { useSheet } from './sheet.ts'
 
@@ -71,6 +72,9 @@ export function PartMenu() {
     { name: t('Duplicate'), keys: 'Ctrl+D', run: () => editor.duplicateSelection(2, 2) },
     { name: t('Rename'), run: () => renamePart(place.id) },
     { name: t('Connect'), run: () => useTapConnect.getState().arm({ kind: 'part', id: place.id }) },
+    ...(editor.doc.components[place.id]?.type === SUB_TYPE
+      ? [{ name: t('Look inside'), run: () => useChrome.getState().openInside([place.id]) }]
+      : []),
     { name: t('Zoom to it'), keys: '.', run: () => canvasRuntime.current?.zoomToSelection() },
     { name: t('Delete'), keys: 'Delete', run: editor.deleteSelection },
   ]

@@ -2,6 +2,15 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  // Looking inside one use of a named circuit (InsideDialog.tsx).
+  'Inside {name}': 'בתוך {name}',
+  'Close the view inside': 'סגירת התצוגה מבפנים',
+  Path: 'מסלול',
+  'The values of this use of the circuit as it runs. Its own tab shows the circuit alone.':
+    'הערכים של השימוש הזה במעגל בזמן הריצה. הלשונית של המעגל מציגה אותו לבדו.',
+  'The inside of {name}': 'הפנים של {name}',
+  'This use of the circuit is gone.': 'השימוש הזה במעגל כבר לא קיים.',
+  'Look inside {name}': 'הצצה לתוך {name}',
   // Opening a Logisim file (persistence.ts).
   'The Logisim file could not be opened': 'לא ניתן היה לפתוח את קובץ ה-Logisim',
   'Logisim project': 'פרויקט Logisim',

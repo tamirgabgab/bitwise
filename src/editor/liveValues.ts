@@ -42,8 +42,11 @@ export interface LiveValues {
 
 const FLOATING: WireValue = { digit: Z, signal: [Z], conflict: false, mixed: false }
 
+/** What reading values needs of a bridge: `SimBridge` itself, or a view into one use of a named circuit. */
+export type ValueSource = Pick<SimBridge, 'sim' | 'probeTerminal' | 'mixedAt' | 'simComponent' | 'screenOf'>
+
 /** Reads the simulator behind `bridge` for everything `doc` draws. */
-export function readLiveValues(doc: CircuitDoc, bridge: SimBridge): LiveValues {
+export function readLiveValues(doc: CircuitDoc, bridge: ValueSource): LiveValues {
   const sim = bridge.sim
   const netOf = terminalNets(doc)
   const nets = new Map<string, WireValue>()
@@ -73,6 +76,11 @@ export function readLiveValues(doc: CircuitDoc, bridge: SimBridge): LiveValues {
   const faceSignal = (componentId: string): Signal | undefined => {
     const component = doc.components[componentId]
     const simId = bridge.simComponent(componentId)
+    // Inside a named circuit a switch or an output is no part, only its node.
+    if ((component?.type === 'input' || component?.type === 'output') && simId === undefined) {
+      const port = component.type === 'input' ? 'out' : 'in'
+      return probe(terminalKey({ kind: 'pin', component: componentId, port }))?.signal
+    }
     if (!component || simId === undefined) return undefined
     switch (component.type) {
       case 'input':

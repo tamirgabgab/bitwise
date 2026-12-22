@@ -49,6 +49,7 @@ import {
   ZoomOutIcon,
 } from './icons.tsx'
 import { msg, t } from '../i18n/index.ts'
+import { useChrome } from './chrome.ts'
 import { inputCount, outputCount, partHint, partName } from './parts.ts'
 import { readWholeNumber } from './wholeNumber.ts'
 import { pinName, portLabel } from './probeText.ts'
@@ -1022,6 +1023,14 @@ export function Inspector() {
           onClick={() => useEditor.getState().selectCircuit(sub.circuit)}
         >
           {t('Open circuit')}
+        </button>
+        <button
+          type="button"
+          className="button"
+          title={t('See the inside of this use of the circuit with the values it carries now')}
+          onClick={() => useChrome.getState().openInside([component.id])}
+        >
+          {t('Look inside')}
         </button>
         <TruthTablePanel part={component} />
         <ConeCheck />

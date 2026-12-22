@@ -168,6 +168,11 @@ keeps text files LF in the repository.
 - A project holds several circuits (`circuits`, `order`, `active`). The open
   one's drawing is `doc`, and `circuits[active].doc` is always the same
   object. Each circuit has its own undo history and view.
+- Looking inside one use of a named circuit (`inside.ts`, `InsideDialog.tsx`,
+  from the inspector or the part menu): `flatten` lists the terminals inside
+  a named circuit under their path (`c7/` before the key), and
+  `valuesInside(path)` in `session.ts` reads them as a `ValueSource`, so
+  `readLiveValues` draws that use's values on the circuit's own drawing.
 - A part of type `SUB_TYPE` stands for another circuit of the project. It
   caches that circuit's name and pins as a `SubRef`; `reconcileAll`
   (`subcircuit.ts`) brings every drawing up to date after each edit. Its

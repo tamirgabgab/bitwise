@@ -84,6 +84,7 @@ export {
   isWatched,
   toggleWatch,
   toggleBusDigits,
+  valuesInside,
   isBusOpened,
   wireTrail,
   heatOfParts,
@@ -151,3 +152,5 @@ export { MAX_ZOOM, MIN_ZOOM, centerOn } from './view.ts'
 export { drawingProblems } from './problems.ts'
 export { describeCircuit } from './describe.ts'
 export type { Problem, ProblemKind } from './problems.ts'
+export { lookInside } from './inside.ts'
+export type { InnerUse, InsideLook } from './inside.ts'

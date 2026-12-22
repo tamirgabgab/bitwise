@@ -11,6 +11,7 @@ import type { ProjectData } from './project.ts'
 import { Recorder, digitKey, digitOf, digitRows, scopeSignals } from './scope.ts'
 import type { PartNamer } from './editNames.ts'
 import { readLiveValues } from './liveValues.ts'
+import type { ValueSource } from './liveValues.ts'
 import { circuitProblems } from './problems.ts'
 import type { Problem } from './problems.ts'
 import type { ScopeSignal, ScopeValue } from './scope.ts'
@@ -246,6 +247,23 @@ export function wireTrail(terminal: Terminal): readonly TrailStep[] {
   const { bridge, trail } = current()
   const net = bridge.netAt(terminalKey(terminal))
   return net === undefined ? [] : trail.recent(net)
+}
+
+/**
+ * The values inside one use of a named circuit in the open circuit, as the
+ * running circuit has them: `path` names the part that stands for it, and
+ * the parts inside that for deeper uses (`['c7', 'c3']`).
+ */
+export function valuesInside(path: readonly string[]): ValueSource {
+  const bridge = current().bridge
+  const prefix = path.map((id) => `${id}/`).join('')
+  return {
+    sim: bridge.sim,
+    probeTerminal: (key) => bridge.probeTerminal(prefix + key),
+    mixedAt: (key) => bridge.mixedAt(prefix + key),
+    simComponent: (key) => bridge.simComponent(prefix + key),
+    screenOf: (key) => bridge.screenOf(prefix + key),
+  }
 }
 
 /** Whether the bus row `key` of the timing diagram is opened to its digits. */
