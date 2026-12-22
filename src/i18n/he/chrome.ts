@@ -2,6 +2,12 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "chrome". */
 export const chrome: Dictionary = {
+  // Opening a Logisim file (Toolbar.tsx, commands.ts, desktop.ts).
+  'Open a Logisim file': 'פתיחת קובץ Logisim',
+  'A .circ file, as a new project': 'קובץ ‎.circ, כפרויקט חדש',
+  'A .circ file: its gates, pins, clocks, constants, tunnels, LEDs and buttons, as a new project':
+    'קובץ ‎.circ: השערים, הפינים, השעונים, הקבועים, המנהרות, הנורות והכפתורים שלו, כפרויקט חדש',
+  'Logisim circuit': 'מעגל Logisim',
   'Copy code to embed this project in a web page': 'העתקת קוד להטמעת הפרויקט בדף אינטרנט',
   'A frame that shows the circuit, runs it and works its switches, and edits nothing':
     'מסגרת שמציגה את המעגל, מריצה אותו ומפעילה את המתגים שלו, ולא עורכת דבר',

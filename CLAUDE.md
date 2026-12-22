@@ -394,6 +394,17 @@ keeps text files LF in the repository.
   `embed=1` (`copyEmbedCode` writes the frame) opens in `main.tsx` without
   the project list or persistence, on a canvas with `canvasMode.readOnly`:
   it moves, zooms and works switches and buttons, and edits nothing.
+- `logisimImport.ts` (`logisimCircuits`) reads a Logisim file (.circ, 2.7
+  or Evolution, told apart by `source`) through `xml.ts`, a small bounded
+  XML reader, into a new project at radix 2 (`openLogisimFile`, loaded on
+  first use, so do not export it from `editor/index.ts`). Each circuit
+  keeps its parts where they stood (10 px to a grid unit); pins are joined
+  where Logisim's pins and wire ends touch, gate inputs placed as Logisim
+  places them (`gateInputOffset`), and a gate keeps only the inputs that
+  are reached. It reads gates, NOT, buffer, pins, probes, clocks, one-bit
+  constants, tunnels (as net labels), LEDs, buttons and texts; anything
+  else, a circuit used inside another among them, is refused with its
+  circuit and place.
 - `scopeExport.ts` takes the timing diagram out: `scopeSvg` draws what is
   on screen through `renderScope` into `SvgContext` (so a new canvas call
   there needs its counterpart, `measureText` included), and `scopeVcd`

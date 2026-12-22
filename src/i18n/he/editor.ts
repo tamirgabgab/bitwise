@@ -2,6 +2,25 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "editor". */
 export const editor: Dictionary = {
+  // Reading Logisim files (src/editor/logisimImport.ts).
+  '{where} is {width} bits wide; at most {max} are read.': '{where} ברוחב {width} ביטים; נקראים לכל היותר {max}.',
+  '{where} has {count} inputs, more than are read.': 'ל-{where} יש {count} כניסות, יותר ממה שנקרא.',
+  '{where} turns an input over; inputs turned over are not read.': '{where} הופך כניסה; כניסות הפוכות לא נקראות.',
+  '{where} is a constant of more than one bit; only one bit is read.':
+    '{where} הוא קבוע של יותר מביט אחד; נקרא רק ביט אחד.',
+  '{where} is a tunnel with no name.': '{where} הוא מנהרה בלי שם.',
+  'A wire of “{circuit}” has ends that cannot be read.': 'לחוט ב-“{circuit}” יש קצוות שאי אפשר לקרוא.',
+  '“{part}” at {place} in “{circuit}”': '“{part}” במקום {place} ב-“{circuit}”',
+  '{where} has a place that cannot be read.': 'ל-{where} יש מקום שאי אפשר לקרוא.',
+  '{where} uses one circuit inside another; that is not read yet. Build it again with a named circuit.':
+    '{where} משתמש במעגל בתוך מעגל אחר; זה עדיין לא נקרא. בנו אותו מחדש עם מעגל בעל שם.',
+  '{where} is a part this app does not read from Logisim.': '{where} הוא רכיב שהאפליקציה לא קוראת מ-Logisim.',
+  '“{circuit}” has more parts than a drawing can hold.': 'ב-“{circuit}” יש יותר רכיבים ממה ששרטוט יכול להכיל.',
+  '“{circuit}” reaches further than a drawing can.': '“{circuit}” משתרע רחוק יותר ממה ששרטוט יכול.',
+  'This is not a Logisim file: its XML breaks at line {line}.': 'זה לא קובץ Logisim: ה-XML שלו נשבר בשורה {line}.',
+  'This is not a Logisim file: it holds no Logisim project.': 'זה לא קובץ Logisim: אין בו פרויקט Logisim.',
+  'This Logisim file holds no circuit.': 'בקובץ ה-Logisim הזה אין מעגל.',
+  'A project holds at most {max} circuits, and this file has more.': 'פרויקט מכיל לכל היותר {max} מעגלים, ובקובץ הזה יש יותר.',
   // Lessons and the small processor (src/editor/examples.ts).
   'Both switches are off. AND gives 1 only when both inputs are 1, OR when either is, XOR when they differ.':
     'שני המתגים כבויים. AND נותן 1 רק כששתי הכניסות 1, ‏OR כשאחת מהן 1, ו-XOR כשהן שונות.',

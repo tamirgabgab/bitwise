@@ -274,6 +274,39 @@ export async function exportCircuitVerilog(): Promise<void> {
   toast(t('Exported the circuit as {name}', { name }))
 }
 
+/**
+ * Lets the user pick a Logisim file (.circ) and opens its circuits as a new
+ * project. What cannot be read is named, and nothing changes.
+ */
+export async function openLogisimFile(): Promise<void> {
+  const file = await pickTextFile('.circ', MAX_FILE_LENGTH)
+  if (!file) return
+  const { logisimCircuits } = await import('../editor/logisimImport.ts')
+  const result =
+    file.text === undefined
+      ? { problem: t('The file is larger than {size} MB, more than a project can be.', { size: MAX_FILE_LENGTH / 1_000_000 }) }
+      : logisimCircuits(file.text)
+  if ('problem' in result) {
+    await ask({
+      title: t('The Logisim file could not be opened'),
+      body: t('{reason}\nYour project is unchanged.', { reason: result.problem }),
+      confirm: t('Close'),
+    })
+    return
+  }
+  const circuits = Object.fromEntries(result.circuits.map((circuit) => [circuit.id, circuit]))
+  const data = toProjectData({
+    circuits,
+    order: result.circuits.map((circuit) => circuit.id),
+    active: result.top,
+    settings: DEFAULT_SETTINGS,
+  })
+  const name = file.name.replace(/\.circ$/i, '') || t('Logisim project')
+  if (await openAsNew(name, t('The Logisim file “{name}”', { name }), () => useEditor.getState().loadProject(data))) {
+    toast(t('Opened “{name}” from Logisim', { name }))
+  }
+}
+
 /** Saves a picture of the open circuit, as it looks now, as an SVG file. */
 export function exportCircuitSvg(): void {
   const svg = canvasRuntime.current?.svg()

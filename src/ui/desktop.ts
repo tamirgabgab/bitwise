@@ -38,6 +38,7 @@ function kindOf(extension: string): string {
   if (extension === PROJECT || extension === 'json') return t('Bitwise project')
   if (extension === 'svg') return t('SVG picture')
   if (extension === 'png') return t('PNG picture')
+  if (extension === 'circ') return t('Logisim circuit')
   if (extension === 'v') return t('Verilog')
   if (extension === 'vcd') return t('VCD waves')
   return t('File')

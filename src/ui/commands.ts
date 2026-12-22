@@ -25,6 +25,7 @@ import {
   copyShareLink,
   exportCircuitSvg,
   exportCircuitPng,
+  openLogisimFile,
   copyEmbedCode,
   printCircuit,
   exportCircuitVerilog,
@@ -175,6 +176,14 @@ export function listCommands(): Command[] {
       keywords: 'image download',
       disabled: !hasParts,
       run: exportCircuitSvg,
+    },
+    {
+      id: 'file.logisim',
+      group: t('File'),
+      ...titled(msg('Open a Logisim file')),
+      detail: t('A .circ file: its gates, pins, clocks, constants, tunnels, LEDs and buttons, as a new project'),
+      keywords: 'import circ evolution',
+      run: () => void openLogisimFile(),
     },
     {
       id: 'file.embed',

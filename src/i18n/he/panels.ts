@@ -2,6 +2,11 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  // Opening a Logisim file (persistence.ts).
+  'The Logisim file could not be opened': 'לא ניתן היה לפתוח את קובץ ה-Logisim',
+  'Logisim project': 'פרויקט Logisim',
+  'The Logisim file “{name}”': 'קובץ ה-Logisim “{name}”',
+  'Opened “{name}” from Logisim': '“{name}” נפתח מ-Logisim',
   // The embedded page (EmbedView.tsx, embed.ts, persistence.ts).
   'Open in Bitwise': 'פתיחה ב-Bitwise',
   'The link carries no project.': 'בקישור אין פרויקט.',

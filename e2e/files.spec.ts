@@ -70,3 +70,26 @@ test('the code to embed shows the circuit in a page that runs it and edits nothi
   // The address keeps the project, so a reload shows it again.
   expect(new URL(other.url()).hash).toContain('embed=1')
 })
+
+test('a Logisim file opens as a project of its own', async ({ page }) => {
+  await newProject(page)
+  const circ = `<?xml version="1.0" encoding="UTF-8"?>
+<project source="3.8.0" version="1.0">
+  <lib desc="#Wiring" name="0"/>
+  <lib desc="#Gates" name="1"/>
+  <main name="inverter"/>
+  <circuit name="inverter">
+    <wire from="(100,100)" to="(170,100)"/>
+    <wire from="(200,100)" to="(240,100)"/>
+    <comp lib="0" loc="(100,100)" name="Pin"><a name="label" val="A"/></comp>
+    <comp lib="1" loc="(200,100)" name="NOT Gate"/>
+    <comp lib="0" loc="(240,100)" name="Pin"><a name="facing" val="west"/><a name="output" val="true"/><a name="label" val="Y"/></comp>
+  </circuit>
+</project>
+`
+  const choosing = page.waitForEvent('filechooser')
+  await menu(page, 'Open a Logisim file')
+  await (await choosing).setFiles({ name: 'inverter.circ', mimeType: 'application/xml', buffer: Buffer.from(circ) })
+  await expect.poll(async () => (await parts(page)).map((part) => part.type).sort()).toEqual(['input', 'not', 'output'])
+  await expect(page.locator('.tabs').getByText('inverter', { exact: true })).toBeVisible()
+})

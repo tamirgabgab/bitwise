@@ -47,6 +47,7 @@ import {
   copyShareLink,
   exportCircuitSvg,
   exportCircuitPng,
+  openLogisimFile,
   copyEmbedCode,
   printCircuit,
   exportCircuitVerilog,
@@ -307,6 +308,7 @@ function FileMenu() {
             shortcut="Ctrl+O"
             onPick={pick(() => void openProjectFile())}
           />
+          <MenuRow name={t('Open a Logisim file')} summary={t('A .circ file, as a new project')} onPick={pick(() => void openLogisimFile())} />
           <MenuRow name={t('Save the project as a file')} shortcut="Ctrl+S" onPick={pick(saveProjectFile)} />
           <MenuRow name={t('Copy a link to this project')} onPick={pick(() => void copyShareLink())} />
           <MenuRow name={t('Copy code to embed this project in a web page')} onPick={pick(() => void copyEmbedCode())} />
