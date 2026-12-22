@@ -174,6 +174,24 @@ describe('a project through the file format', () => {
     expect(() => parseProject(text.replace('"color":4', '"color":9'))).toThrow(/color/)
   })
 
+  it('reads the look of a named circuit back, and refuses one this app could not give', () => {
+    const data = EXAMPLES[0].build()
+    const [first, ...rest] = data.circuits
+    const port = first.components.find((part) => part.type === 'input')!.id
+    const look = { shape: 'notch' as const, color: 2, width: 12, sides: { [port]: 'top' as const } }
+    const marked = { ...data, circuits: [{ ...first, look }, ...rest] }
+    const text = serializeProject(marked)
+    expect(parseProject(text)).toEqual(marked)
+    const loaded = fromProjectData(parseProject(text))
+    expect(loaded.circuits[first.id].look).toEqual(look)
+    expect(toProjectData(loaded)).toEqual(toProjectData(fromProjectData(marked)))
+    expect(() => parseProject(text.replace('"width":12', '"width":13'))).toThrow(/look of the circuit/)
+    expect(() => parseProject(text.replace('"top"', '"middle"'))).toThrow(/look of the circuit/)
+    // The lenient reader drops what it cannot use.
+    const odd = fromProjectData({ ...marked, circuits: [{ ...first, look: { shape: 'star', width: 13 } as never }, ...rest] })
+    expect(odd.circuits[first.id].look).toEqual({ width: 14 })
+  })
+
   it('gives a file without colors the colors a new project starts with', () => {
     const data = EXAMPLES[0].build()
     const text = serializeProject({ ...data, settings: { ...data.settings, palette: [] } })

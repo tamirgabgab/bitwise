@@ -1,5 +1,7 @@
 import { SUB_TYPE, deleteItems, terminalEnd } from './document.ts'
 import type { CircuitDoc, DocComponent, SubPin, SubRef, Terminal } from './document.ts'
+import { cleanChipLook, sameChipLook } from './chipLook.ts'
+import type { ChipLook } from './chipLook.ts'
 import type { Step } from './steps.ts'
 
 /*
@@ -20,6 +22,8 @@ export interface Circuit {
   readonly tests?: string
   /** The id of the challenge level the circuit was started for (`challenges.ts`), if any. */
   readonly challenge?: string
+  /** How the circuit is drawn where it is used, if not the plain box (`chipLook.ts`). */
+  readonly look?: ChipLook
 }
 
 export type Circuits = Readonly<Record<string, Circuit>>
@@ -76,7 +80,8 @@ const refOf = new WeakMap<Circuit, SubRef>()
 export function subRefOf(circuit: Circuit): SubRef {
   let ref = refOf.get(circuit)
   if (!ref) {
-    ref = { circuit: circuit.id, name: circuit.name, ...interfaceOf(circuit.doc) }
+    const look = cleanChipLook(circuit.look)
+    ref = { circuit: circuit.id, name: circuit.name, ...interfaceOf(circuit.doc), ...(look ? { look } : {}) }
     refOf.set(circuit, ref)
   }
   return ref
@@ -92,7 +97,8 @@ function sameRef(a: SubRef, b: SubRef): boolean {
     (a.circuit === b.circuit &&
       a.name === b.name &&
       samePins(a.inputs, b.inputs) &&
-      samePins(a.outputs, b.outputs))
+      samePins(a.outputs, b.outputs) &&
+      sameChipLook(a.look, b.look))
   )
 }
 

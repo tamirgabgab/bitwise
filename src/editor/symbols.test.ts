@@ -297,3 +297,37 @@ describe('leads', () => {
     expect(leadEnd(out).x).toBeCloseTo(2.6)
   })
 })
+
+describe('the look of a named circuit', () => {
+  const ref = {
+    circuit: 'k2',
+    name: 'Half adder',
+    inputs: [{ port: 'c1', label: 'A' }, { port: 'c2', label: 'B' }],
+    outputs: [{ port: 'c5', label: 'S' }, { port: 'c6', label: 'C' }],
+  }
+  const chipOf = (look: SubRef['look']) => symbolOf({ type: SUB_TYPE, params: {}, sub: { ...ref, look } })
+  const pinOf = (look: SubRef['look'], port: string) => chipOf(look).pins.find((pin) => pin.name === port)!
+
+  it('puts a pin on the side it is given, on the grid and pointing out', () => {
+    const look = { sides: { c2: 'top', c5: 'bottom', c6: 'left' } } as const
+    expect(pinOf(look, 'c2').dir).toEqual({ x: 0, y: -1 })
+    expect(pinOf(look, 'c5').dir).toEqual({ x: 0, y: 1 })
+    expect(pinOf(look, 'c6').dir).toEqual({ x: -1, y: 0 })
+    for (const pin of chipOf(look).pins) {
+      expect(Number.isInteger(pin.pos.x) && Number.isInteger(pin.pos.y)).toBe(true)
+    }
+    const { bounds } = chipOf(look)
+    expect(pinOf(look, 'c2').pos.y).toBe(bounds.y0)
+    expect(pinOf(look, 'c5').pos.y).toBe(bounds.y1)
+    // Nothing is left on the right, so the box ends at its body there.
+    expect(bounds.x1).toBe(4)
+  })
+
+  it('grows wider when asked, and to fit the pins along its top', () => {
+    expect(pinOf({ width: 12 }, 'c5').pos.x).toBe(7)
+    const crowded = { width: 4, sides: { c1: 'top', c2: 'top', c5: 'top', c6: 'top' } } as const
+    const xs = chipOf(crowded).pins.map((pin) => pin.pos.x)
+    expect(new Set(xs).size).toBe(4)
+    expect(chipOf(crowded).bounds.x1 - chipOf(crowded).bounds.x0).toBeGreaterThanOrEqual(8)
+  })
+})

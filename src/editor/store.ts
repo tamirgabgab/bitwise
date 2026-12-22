@@ -1,3 +1,5 @@
+import { cleanChipLook, sameChipLook } from './chipLook.ts'
+import type { ChipLook } from './chipLook.ts'
 import { create } from 'zustand'
 import {
   MAX_RADIX,
@@ -349,6 +351,11 @@ export interface EditorState {
   selectCircuit(id: string): void
   /** Renames a circuit. A blank name is ignored. */
   renameCircuit(id: string, name: string): void
+  /**
+   * Gives a circuit a look where it is used (`chipLook.ts`); every use of it
+   * changes. Like its name, it is not part of undo.
+   */
+  setChipLook(id: string, look: ChipLook | undefined): void
   /**
    * Deletes a circuit, and with it every part that stands for it in the
    * other circuits. The last circuit of a project cannot be deleted.
@@ -951,6 +958,17 @@ export const useEditor = create<EditorState>()((set, get) => {
       const chosen = cleanCircuitName(name)
       if (!circuit || chosen === undefined || chosen === circuit.name) return
       const circuits = reconcileAll({ ...state.circuits, [id]: { ...circuit, name: chosen } })
+      set({ circuits, doc: circuits[state.active].doc })
+    },
+
+    setChipLook(id, look) {
+      const state = get()
+      if (!Object.hasOwn(state.circuits, id)) return
+      const circuit = state.circuits[id]
+      const clean = cleanChipLook(look)
+      if (sameChipLook(circuit.look, clean)) return
+      const { look: _old, ...rest } = circuit
+      const circuits = reconcileAll({ ...state.circuits, [id]: clean ? { ...rest, look: clean } : rest })
       set({ circuits, doc: circuits[state.active].doc })
     },
 

@@ -2,6 +2,19 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "parts". */
 export const parts: Dictionary = {
+  // The symbol of a named circuit (Inspector.tsx).
+  Box: 'מלבן',
+  'Round corners': 'פינות מעוגלות',
+  'Chip with a notch': 'שבב עם חריץ',
+  Left: 'שמאל',
+  Right: 'ימין',
+  Top: 'למעלה',
+  Bottom: 'למטה',
+  Symbol: 'סמל',
+  'Every use of {name} changes with it.': 'כל שימוש ב-{name} משתנה יחד איתו.',
+  Outline: 'מתאר',
+  'Band color': 'צבע הפס',
+  Width: 'רוחב',
   'See the inside of this use of the circuit with the values it carries now':
     'הצגת הפנים של השימוש הזה במעגל עם הערכים שהוא נושא עכשיו',
   'Look inside': 'הצצה פנימה',

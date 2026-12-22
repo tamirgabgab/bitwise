@@ -1,5 +1,7 @@
 import { branchWidths, builtinComponents, resolveParams } from '../core/index.ts'
 import type { PortDirection } from '../core/index.ts'
+import { DEFAULT_CHIP_WIDTH, chipWidth } from './chipLook.ts'
+import type { ChipLook, PinSide } from './chipLook.ts'
 import type { Point, Rect } from './geometry.ts'
 import type { Machine } from './machine.ts'
 
@@ -38,9 +40,9 @@ export interface ComponentSymbol {
   /**
    * Draws the symbol at the origin, without the leads of its pins. The
    * caller draws those first, then sets the stroke style, fill style and
-   * line width.
+   * line width. `lamps`, when given, are the colors a body may be tinted with.
    */
-  draw(ctx: CanvasRenderingContext2D): void
+  draw(ctx: CanvasRenderingContext2D, lamps?: readonly string[]): void
   /** Writing on the body. The renderer keeps it upright when the part turns. */
   readonly label?: SymbolLabel
   /** A patch that shows a live value: the face of a switch, a lamp. */
@@ -193,6 +195,8 @@ export interface SubRef {
   readonly name: string
   readonly inputs: readonly SubPin[]
   readonly outputs: readonly SubPin[]
+  /** How the circuit asked to be drawn, if it did (`chipLook.ts`). */
+  readonly look?: ChipLook
 }
 
 export interface SymbolLabel {
@@ -1325,56 +1329,115 @@ function clip(text: string, max: number): string {
 }
 
 /**
- * A named circuit used as a part: a box with the circuit's name on top, its
- * inputs down the left side and its outputs down the right.
+ * A named circuit used as a part: a box with the circuit's name in a band
+ * on top, by default its inputs down the left side and its outputs down the
+ * right. Its look (`chipLook.ts`) can move pins to any side, widen the box,
+ * round or notch it and tint the band.
  */
 function chipSymbol(sub: SubRef): ComponentSymbol {
-  const inRows = inputRows(Math.max(sub.inputs.length, 1))
-  const outRows = inputRows(Math.max(sub.outputs.length, 1))
-  const half = Math.max(1, inRows[inRows.length - 1], outRows[outRows.length - 1]) + 0.5
-  // The name gets a strip of its own above the pin rows.
-  const top = 0 - half - 1.5
-
-  const pins: PinGeometry[] = [
-    ...sub.inputs.map((pin, index): PinGeometry => ({
-      name: pin.port,
-      direction: 'in',
-      pos: { x: -5, y: inRows[index] },
-      dir: LEFT,
-    })),
-    ...sub.outputs.map((pin, index): PinGeometry => ({
-      name: pin.port,
-      direction: 'out',
-      pos: { x: 5, y: outRows[index] },
-      dir: RIGHT,
-    })),
+  const look = sub.look ?? {}
+  const sideOf = (pin: SubPin, out: boolean): PinSide => look.sides?.[pin.port] ?? (out ? 'right' : 'left')
+  const all = [
+    ...sub.inputs.map((pin) => ({ pin, out: false })),
+    ...sub.outputs.map((pin) => ({ pin, out: true })),
   ]
-  const notes: SymbolLabel[] = [
-    { text: clip(sub.name, 14), pos: { x: 0, y: top + 0.8 }, size: 0.78 },
-    ...sub.inputs.map((pin, index): SymbolLabel => ({
-      text: clip(pin.label, 5),
-      pos: { x: -2.9, y: inRows[index] },
-      size: 0.6,
-    })),
-    ...sub.outputs.map((pin, index): SymbolLabel => ({
-      text: clip(pin.label, 5),
-      pos: { x: 2.9, y: outRows[index] },
-      size: 0.6,
-    })),
-  ]
+  const on = (side: PinSide) => all.filter(({ pin, out }) => sideOf(pin, out) === side)
+  const left = on('left')
+  const right = on('right')
+  const above = on('top')
+  const below = on('bottom')
 
+  const leftRows = inputRows(Math.max(left.length, 1))
+  const rightRows = inputRows(Math.max(right.length, 1))
+  const half = Math.max(1, leftRows[leftRows.length - 1], rightRows[rightRows.length - 1]) + 0.5
+  // Pins above and below stand two units apart, so their names fit.
+  const across = Math.max(above.length, below.length)
+  const width = Math.max(chipWidth(look.width ?? DEFAULT_CHIP_WIDTH), 2 * across)
+  const side = width / 2
+  // The name gets a band of its own above the pin rows, and a row of pins
+  // on top a little more room under it.
+  const band = 1.5
+  const top = 0 - half - band - (above.length > 0 ? 1 : 0)
+  const bottom = below.length > 0 ? half + 0.5 + 1 : half
+  const columns = (count: number): number[] => Array.from({ length: count }, (_, i) => 2 * i - (count - 1))
+
+  const pins: PinGeometry[] = []
+  const notes: SymbolLabel[] = [{ text: clip(sub.name, Math.max(6, Math.floor(width * 1.75))), pos: { x: 0, y: top + 0.8 }, size: 0.78 }]
+  const nameMax = Math.max(3, Math.floor(width * 0.65))
+  const add = (list: typeof all, at: (index: number) => Point, dir: Point, note: (index: number) => Point, max: number): void => {
+    list.forEach(({ pin, out }, index) => {
+      pins.push({ name: pin.port, direction: out ? 'out' : 'in', pos: at(index), dir })
+      notes.push({ text: clip(pin.label, max), pos: note(index), size: 0.6 })
+    })
+  }
+  add(left, (i) => ({ x: -side - 1, y: leftRows[i] }), LEFT, (i) => ({ x: -side + 1.1, y: leftRows[i] }), nameMax)
+  add(right, (i) => ({ x: side + 1, y: rightRows[i] }), RIGHT, (i) => ({ x: side - 1.1, y: rightRows[i] }), nameMax)
+  const topColumns = columns(above.length)
+  add(above, (i) => ({ x: topColumns[i], y: top - 1 }), UP, (i) => ({ x: topColumns[i], y: top + band + 0.55 }), 3)
+  const bottomColumns = columns(below.length)
+  add(below, (i) => ({ x: bottomColumns[i], y: bottom + 1 }), DOWN, (i) => ({ x: bottomColumns[i], y: bottom - 0.55 }), 3)
+
+  const notch = Math.min(0.7, side / 3)
+  // A pin in the middle of the top edge leaves no room for the notch.
+  const notched = look.shape === 'notch' && above.length % 2 === 0
+  const corner = look.shape === 'notch' ? 0 : look.shape === 'round' ? Math.min(1.2, side / 2) : 0.3
+  // The top edge, from the left side at `y` round to the right side at `y`.
+  const topEdge = (ctx: CanvasRenderingContext2D, y: number): void => {
+    ctx.moveTo(-side, y)
+    if (corner > 0) ctx.arc(-side + corner, top + corner, corner, Math.PI, 1.5 * Math.PI)
+    else ctx.lineTo(-side, top)
+    if (notched) {
+      // A chip in its package: a half-round notch on top.
+      ctx.lineTo(-notch, top)
+      ctx.arc(0, top, notch, Math.PI, 0, true)
+    }
+    if (corner > 0) {
+      ctx.lineTo(side - corner, top)
+      ctx.arc(side - corner, top + corner, corner, 1.5 * Math.PI, 2 * Math.PI)
+    } else ctx.lineTo(side, top)
+    ctx.lineTo(side, y)
+  }
+  const outline = (ctx: CanvasRenderingContext2D): void => {
+    ctx.beginPath()
+    topEdge(ctx, bottom - corner)
+    if (corner > 0) {
+      ctx.arc(side - corner, bottom - corner, corner, 0, 0.5 * Math.PI)
+      ctx.lineTo(-side + corner, bottom)
+      ctx.arc(-side + corner, bottom - corner, corner, 0.5 * Math.PI, Math.PI)
+    } else {
+      ctx.lineTo(side, bottom)
+      ctx.lineTo(-side, bottom)
+    }
+    ctx.closePath()
+  }
   return {
     pins,
     notes,
-    bounds: { x0: -5, y0: top, x1: 5, y1: half },
-    draw(ctx) {
-      ctx.beginPath()
-      ctx.roundRect(-4, top, 8, half - top, 0.3)
+    bounds: {
+      x0: left.length > 0 ? -side - 1 : -side,
+      y0: above.length > 0 ? top - 1 : top,
+      x1: right.length > 0 ? side + 1 : side,
+      y1: below.length > 0 ? bottom + 1 : bottom,
+    },
+    draw(ctx, lamps) {
+      outline(ctx)
       ctx.fill()
+      const tint = look.color === undefined ? undefined : lamps?.[look.color - 1]
+      if (tint) {
+        ctx.save()
+        ctx.beginPath()
+        topEdge(ctx, top + band)
+        ctx.closePath()
+        ctx.globalAlpha = 0.3
+        ctx.fillStyle = tint
+        ctx.fill()
+        ctx.restore()
+      }
+      outline(ctx)
       ctx.stroke()
       ctx.beginPath()
-      ctx.moveTo(-4, top + 1.5)
-      ctx.lineTo(4, top + 1.5)
+      ctx.moveTo(-side, top + band)
+      ctx.lineTo(side, top + band)
       ctx.stroke()
     },
   }

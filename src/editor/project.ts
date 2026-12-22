@@ -44,6 +44,8 @@ import type { View } from './view.ts'
 import { MAX_TESTS_LENGTH } from './testTable.ts'
 import { NET_COLORS } from './netColor.ts'
 import { challengeById } from './challenges.ts'
+import { cleanChipLook } from './chipLook.ts'
+import type { ChipLook } from './chipLook.ts'
 
 /*
  * A whole project as plain data: what is written to a file and read back.
@@ -121,6 +123,8 @@ export interface CircuitData {
   readonly tests?: string
   /** The challenge level the circuit was started for. */
   readonly challenge?: string
+  /** How the circuit is drawn where it is used (`chipLook.ts`). */
+  readonly look?: ChipLook
 }
 
 export interface ProjectData {
@@ -193,6 +197,7 @@ export function toProjectData(
         ...(circuit.steps && circuit.steps.length > 0 ? { steps: circuit.steps } : {}),
         ...(circuit.tests ? { tests: circuit.tests } : {}),
         ...(circuit.challenge ? { challenge: circuit.challenge } : {}),
+        ...(circuit.look ? { look: circuit.look } : {}),
       }
     }),
   }
@@ -477,10 +482,12 @@ export function fromProjectData(data: ProjectData): LoadedProject {
     if (order.length === MAX_CIRCUITS) break
     if (!isObject(item) || !isSafeId(item.id) || Object.hasOwn(circuits, item.id)) continue
     const name = cleanCircuitName(typeof item.name === 'string' ? item.name : '')
+    const look = cleanChipLook(item.look)
     circuits[item.id] = {
       id: item.id,
       name: name ?? `Circuit ${order.length + 1}`,
       doc: docFromData(item as unknown as CircuitData),
+      ...(look ? { look } : {}),
     }
     order.push(item.id)
     given.set(item.id, item as unknown as CircuitData)

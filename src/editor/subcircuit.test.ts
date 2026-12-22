@@ -181,6 +181,16 @@ describe('reconcileAll', () => {
     expect(next.k2).toBe(renamed)
     expect(next.k3).toBe(other)
   })
+
+  it('gives every use the look its circuit has', () => {
+    const inner: Circuit = { id: 'k2', name: 'Inverter', doc: inverter() }
+    const main: Circuit = { id: 'k1', name: 'Main', doc: using(inner) }
+    const look = { shape: 'round', color: 3, sides: { c1: 'top' } } as const
+    const next = reconcileAll(project(main, { ...inner, look }))
+    expect(next.k1.doc.components.c1.sub?.look).toEqual(look)
+    expect(reconcileAll(next)).toBe(next)
+    expect(reconcileAll(project(next.k1, inner)).k1.doc.components.c1.sub?.look).toBeUndefined()
+  })
 })
 
 describe('repairDoc', () => {

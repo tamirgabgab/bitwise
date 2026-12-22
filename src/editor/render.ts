@@ -486,7 +486,7 @@ function drawPart(
   ctx.strokeStyle = look.stroke
   ctx.fillStyle = look.fill
   ctx.lineWidth = look.lineWidth
-  symbol.draw(ctx)
+  symbol.draw(ctx, theme.lamps)
   if (symbol.face) drawFace(ctx, symbol.face, faceSignal, style, theme, look.stroke, tint)
   if (symbol.label) {
     const { label } = symbol

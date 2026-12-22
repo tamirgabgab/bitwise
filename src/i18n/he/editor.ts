@@ -2,6 +2,8 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "editor". */
 export const editor: Dictionary = {
+  '{where}: the look of the circuit is not one this app could give it.':
+    '{where}: המראה של המעגל אינו מראה שהאפליקציה הזו יכולה לתת לו.',
   // Reading Logisim files (src/editor/logisimImport.ts).
   '{where} is {width} bits wide; at most {max} are read.': '{where} ברוחב {width} ביטים; נקראים לכל היותר {max}.',
   '{where} has {count} inputs, more than are read.': 'ל-{where} יש {count} כניסות, יותר ממה שנקרא.',

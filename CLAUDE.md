@@ -173,6 +173,11 @@ keeps text files LF in the repository.
   a named circuit under their path (`c7/` before the key), and
   `valuesInside(path)` in `session.ts` reads them as a `ValueSource`, so
   `readLiveValues` draws that use's values on the circuit's own drawing.
+- A named circuit can have a symbol of its own (`chipLook.ts`, `look` on the
+  `Circuit`, saved in both readers, not part of undo): an outline (box,
+  round, notch), a color for its name band, an even width, and a side for
+  each pin. It rides on every `SubRef`, so `reconcileAll` redraws every use;
+  `chipSymbol` keeps every pin on the grid. The inspector edits it.
 - A part of type `SUB_TYPE` stands for another circuit of the project. It
   caches that circuit's name and pins as a `SubRef`; `reconcileAll`
   (`subcircuit.ts`) brings every drawing up to date after each edit. Its

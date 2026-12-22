@@ -182,7 +182,25 @@ export interface FileCircuit {
   readonly tests?: string
   /** The id of the challenge level the circuit was started for. */
   readonly challenge?: string
+  /** How the circuit is drawn where it is used, if not the plain box. */
+  readonly look?: FileChipLook
 }
+
+/**
+ * How a named circuit is drawn where it is used: its outline, the color of
+ * its name band (1 to `NET_COLORS`), the width of its body (an even number,
+ * `MIN_CHIP_WIDTH` to `MAX_CHIP_WIDTH`) and the side of each pin, by port.
+ */
+export interface FileChipLook {
+  readonly shape?: 'box' | 'round' | 'notch'
+  readonly color?: number
+  readonly width?: number
+  readonly sides?: Readonly<Record<string, 'left' | 'right' | 'top' | 'bottom'>>
+}
+
+/** The narrowest and widest the body of a named circuit can be. The same as the editor's. */
+export const MIN_CHIP_WIDTH = 4
+export const MAX_CHIP_WIDTH = 24
 
 /**
  * What a switch is on: a digit, or for a switch on a bus its digits as
@@ -604,6 +622,7 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
     fail(t('{where}: the challenge is not a name this app could give one.', { where }))
   }
   const challenge = typeof value.challenge === 'string' ? value.challenge : undefined
+  const look = value.look === undefined ? undefined : chipLookOf(value.look, where)
   const view = viewOf(value.view)
   return {
     id,
@@ -617,6 +636,39 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
     ...(steps.length > 0 ? { steps } : {}),
     ...(tests ? { tests } : {}),
     ...(challenge ? { challenge } : {}),
+    ...(look ? { look } : {}),
+  }
+}
+
+/** The look of a named circuit, refused when anything in it is not one this app could give. */
+function chipLookOf(value: unknown, where: string): FileChipLook {
+  const bad = (): never => fail(t('{where}: the look of the circuit is not one this app could give it.', { where }))
+  if (!isObject(value)) bad()
+  const given = value as Json
+  const shape = given.shape
+  if (shape !== undefined && shape !== 'box' && shape !== 'round' && shape !== 'notch') bad()
+  const color = given.color
+  if (color !== undefined && !(Number.isInteger(color) && (color as number) >= 1 && (color as number) <= NET_COLORS)) bad()
+  const width = given.width
+  if (
+    width !== undefined &&
+    !(Number.isInteger(width) && (width as number) % 2 === 0 && (width as number) >= MIN_CHIP_WIDTH && (width as number) <= MAX_CHIP_WIDTH)
+  ) {
+    bad()
+  }
+  const sides: Record<string, 'left' | 'right' | 'top' | 'bottom'> = {}
+  if (given.sides !== undefined) {
+    if (!isObject(given.sides) || Object.keys(given.sides).length > 512) bad()
+    for (const [port, side] of Object.entries(given.sides as Json)) {
+      if (!isSafeId(port) || (side !== 'left' && side !== 'right' && side !== 'top' && side !== 'bottom')) bad()
+      sides[port] = side as 'left' | 'right' | 'top' | 'bottom'
+    }
+  }
+  return {
+    ...(shape !== undefined ? { shape: shape as FileChipLook['shape'] } : {}),
+    ...(color !== undefined ? { color: color as number } : {}),
+    ...(width !== undefined ? { width: width as number } : {}),
+    ...(Object.keys(sides).length > 0 ? { sides } : {}),
   }
 }
 
