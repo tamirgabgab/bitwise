@@ -21,7 +21,7 @@ import { defaultParamsOf, renderScene } from './render.ts'
 import type { Scene } from './render.ts'
 import { routeWire } from './routing.ts'
 import type { RouteEnd } from './routing.ts'
-import { canvasHooks, canvasRuntime } from './runtime.ts'
+import { canvasHooks, canvasMode, canvasRuntime } from './runtime.ts'
 import {
   breakpointMarks,
   criticalMarks,
@@ -45,10 +45,11 @@ import { useSim } from './simStore.ts'
 import { useEditor } from './store.ts'
 import type { EditorState, Placing, ProjectSettings } from './store.ts'
 import { subRefOf } from './subcircuit.ts'
-import { circuitSvg } from './svgExport.ts'
+import { circuitPng, circuitSvg } from './svgExport.ts'
 import { FRAME_SIZE, symbolOf } from './symbols.ts'
 import { readCanvasTheme } from './theme.ts'
 import type { CanvasTheme } from './theme.ts'
+import type { GateStyle } from './symbols.ts'
 import { makeValueStyle } from './valueStyle.ts'
 import type { ValueStyle } from './valueStyle.ts'
 import { UNIT, fitView, keepInSight, pinchView, screenToWorld, wheelZoomFactor } from './view.ts'
@@ -291,19 +292,8 @@ export class CanvasController {
       screenCenter: () => ({ x: this.width / 2, y: this.height / 2 }),
       zoomToSelection: () => this.zoomToSelection(),
       size: () => ({ width: this.width, height: this.height }),
-      svg: () => {
-        // A picture is drawn in the plain look of the page, whatever look the
-        // canvas has: a blueprint or a scope screen is for working, not for print.
-        const state = useEditor.getState()
-        const theme = readCanvasTheme(document.documentElement)
-        return circuitSvg(
-          state.doc,
-          theme,
-          makeValueStyle(state.settings, theme),
-          readLiveValues(state.doc, currentBridge()),
-          state.gateStyle,
-        )
-      },
+      svg: () => this.picture(circuitSvg),
+      png: () => this.picture(circuitPng),
     }
     this.cleanups.push(() => {
       canvasRuntime.current = null
@@ -433,6 +423,25 @@ export class CanvasController {
       this.cone = { doc, selection, marks: influenceCone(doc, selection) }
     }
     return this.cone.marks
+  }
+
+  /**
+   * A picture of the open circuit. It is drawn in the plain look of the
+   * page, whatever look the canvas has: a blueprint or a scope screen is
+   * for working, not for print.
+   */
+  private picture<T>(
+    draw: (doc: CircuitDoc, theme: CanvasTheme, style: ValueStyle, live: LiveValues, gates: GateStyle) => T,
+  ): T {
+    const state = useEditor.getState()
+    const theme = readCanvasTheme(document.documentElement)
+    return draw(
+      state.doc,
+      theme,
+      makeValueStyle(state.settings, theme),
+      readLiveValues(state.doc, currentBridge()),
+      state.gateStyle,
+    )
   }
 
   /**
@@ -828,6 +837,21 @@ export class CanvasController {
     const world = this.toWorld(event)
     const touch = event.pointerType === 'touch'
 
+    if (canvasMode.readOnly) {
+      // Only switches and buttons answer; anywhere else the press moves the view.
+      const poked = this.pokeTarget(state.doc, hitTest(state.doc, world, touch ? this.fingerSlack() : 0), world)
+      if (poked !== null && state.doc.components[poked].type === 'button') {
+        holdButton(poked, true)
+        this.mode = { kind: 'hold', id: poked }
+      } else if (poked !== null) {
+        pokeInput(poked, event.shiftKey ? -1 : 1)
+      } else {
+        this.mode = { kind: 'pan', lastX: event.clientX, lastY: event.clientY }
+      }
+      this.setCursor()
+      return
+    }
+
     if (this.connectByTap(state.doc, world, touch)) return
 
     const resized = frameHandleAt(state.doc, state.selection, world)
@@ -1134,7 +1158,7 @@ export class CanvasController {
   /** A right-click on a switch steps it backwards instead of opening a menu. */
   private readonly onContextMenu = (event: MouseEvent): void => {
     // Some browsers ask for a menu when a finger rests. The long press has that in hand.
-    if (this.touches.size > 0) {
+    if (this.touches.size > 0 || canvasMode.readOnly) {
       event.preventDefault()
       return
     }
@@ -1160,6 +1184,7 @@ export class CanvasController {
    * state machine it opens the machine editor.
    */
   private readonly onDoubleClick = (event: MouseEvent): void => {
+    if (canvasMode.readOnly) return
     const state = useEditor.getState()
     const hit = hitTest(state.doc, this.toWorld(event))
     if (hit?.kind !== 'component') return
@@ -1197,7 +1222,7 @@ export class CanvasController {
   // ---- Keyboard ----
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (isTypingTarget(event.target)) return
+    if (isTypingTarget(event.target) || canvasMode.readOnly) return
     const tap = useTapConnect.getState()
     if (event.code === 'Escape' && (tap.armed || tap.choices)) {
       tap.cancel()

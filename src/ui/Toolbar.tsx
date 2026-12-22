@@ -46,6 +46,9 @@ import { Keys } from './Keys.tsx'
 import {
   copyShareLink,
   exportCircuitSvg,
+  exportCircuitPng,
+  copyEmbedCode,
+  printCircuit,
   exportCircuitVerilog,
   openExample,
   openProjectFile,
@@ -306,7 +309,10 @@ function FileMenu() {
           />
           <MenuRow name={t('Save the project as a file')} shortcut="Ctrl+S" onPick={pick(saveProjectFile)} />
           <MenuRow name={t('Copy a link to this project')} onPick={pick(() => void copyShareLink())} />
+          <MenuRow name={t('Copy code to embed this project in a web page')} onPick={pick(() => void copyEmbedCode())} />
           <MenuRow name={t('Export this circuit as an SVG picture')} onPick={pick(exportCircuitSvg)} />
+          <MenuRow name={t('Export this circuit as a PNG picture')} onPick={pick(() => void exportCircuitPng())} />
+          <MenuRow name={t('Print this circuit')} shortcut="Ctrl+P" onPick={pick(printCircuit)} />
           <MenuRow
             name={t('Export this circuit as Verilog')}
             summary={t('A .v file, at radix 2')}

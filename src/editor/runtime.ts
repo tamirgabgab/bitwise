@@ -14,9 +14,17 @@ export interface CanvasRuntime {
   size(): { width: number; height: number }
   /** The open circuit as an SVG picture, in the colors on screen. */
   svg(): string
+  /** The same picture as a PNG file, or null when the browser cannot make one. */
+  png(): Promise<Blob | null>
   /** Fits the view to the selection, or to the whole circuit when nothing is selected. */
   zoomToSelection(): void
 }
+
+/**
+ * How the canvas may be used. A read-only canvas, as on the embedded page,
+ * moves and zooms its view and works switches and buttons, and edits nothing.
+ */
+export const canvasMode: { readOnly: boolean } = { readOnly: false }
 
 /** Set while a canvas is mounted. */
 export const canvasRuntime: { current: CanvasRuntime | null } = { current: null }

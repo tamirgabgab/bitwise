@@ -19,6 +19,7 @@ import {
   chooseLocal,
   createLocal,
   deleteLocal,
+  downloadBlob,
   downloadText,
   duplicateLocal,
   freshName,
@@ -157,6 +158,10 @@ export function startPersistence(): void {
     } else if (event.code === 'KeyO') {
       event.preventDefault()
       void openProjectFile()
+    } else if (event.code === 'KeyP') {
+      // The page with its chrome is no use on paper: print the circuit alone.
+      event.preventDefault()
+      printCircuit()
     }
   })
 }
@@ -279,6 +284,50 @@ export function exportCircuitSvg(): void {
   toast(t('Exported the circuit as {name}', { name }))
 }
 
+/** Saves a picture of the open circuit, as it looks now, as a PNG file. */
+export async function exportCircuitPng(): Promise<void> {
+  const png = await canvasRuntime.current?.png()
+  if (!png) {
+    if (canvasRuntime.current) toast(t('This browser could not draw the picture. Try the SVG picture instead.'))
+    return
+  }
+  const { circuits, active } = useEditor.getState()
+  const name = `${safeFileName(circuits[active].name, 'circuit')}.png`
+  downloadBlob(name, png)
+  toast(t('Exported the circuit as {name}', { name }))
+}
+
+/**
+ * Prints the open circuit: a picture of it alone on the page, the chrome
+ * left out (`.print-sheet` in `App.css`).
+ */
+export function printCircuit(): void {
+  const svg = canvasRuntime.current?.svg()
+  if (svg === undefined) return
+  const { circuits, active } = useEditor.getState()
+  const sheet = document.createElement('figure')
+  sheet.className = 'print-sheet'
+  const picture = document.createElement('img')
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
+  picture.src = url
+  picture.alt = circuits[active].name
+  const caption = document.createElement('figcaption')
+  caption.textContent = circuits[active].name
+  sheet.append(caption, picture)
+  document.body.append(sheet)
+  document.body.classList.add('printing')
+  const done = (): void => {
+    window.removeEventListener('afterprint', done)
+    document.body.classList.remove('printing')
+    sheet.remove()
+    URL.revokeObjectURL(url)
+  }
+  window.addEventListener('afterprint', done)
+  // The picture must be drawn before the page is laid out for print.
+  picture.addEventListener('load', () => window.print(), { once: true })
+  picture.addEventListener('error', done, { once: true })
+}
+
 /** Lets the user pick a project file and opens it as a new project. */
 export async function openProjectFile(): Promise<void> {
   const file = await pickTextFile('.json,.bitwise,application/json', MAX_FILE_LENGTH)
@@ -335,6 +384,31 @@ export async function copyShareLink(): Promise<void> {
         })
       : t('Copied a link to “{name}”.', { name }),
   )
+}
+
+/** Text that is safe inside a double-quoted HTML attribute. */
+function attribute(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/**
+ * Copies the code that embeds the project in a web page: a frame showing
+ * the read-only page of a share link (`embed.ts`).
+ */
+export async function copyEmbedCode(): Promise<void> {
+  const name = openName()
+  const fragment = await shareFragment(projectText(), name, true)
+  const src = `${location.origin}${location.pathname}#${fragment}`
+  const code =
+    `<iframe src="${attribute(src)}" title="${attribute(name)}" ` +
+    `width="800" height="500" style="border: 0" loading="lazy"></iframe>`
+  try {
+    await navigator.clipboard.writeText(code)
+  } catch {
+    toast(t('The browser did not let the app copy the code.'))
+    return
+  }
+  toast(t('Copied the code to embed “{name}”. Paste it into a web page.', { name }))
 }
 
 /** Takes the project out of the address, so a reload does not open it again. */

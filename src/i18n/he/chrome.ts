@@ -2,6 +2,13 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "chrome". */
 export const chrome: Dictionary = {
+  'Copy code to embed this project in a web page': 'העתקת קוד להטמעת הפרויקט בדף אינטרנט',
+  'A frame that shows the circuit, runs it and works its switches, and edits nothing':
+    'מסגרת שמציגה את המעגל, מריצה אותו ומפעילה את המתגים שלו, ולא עורכת דבר',
+  // A PNG picture and printing (Toolbar.tsx, commands.ts, desktop.ts).
+  'Export this circuit as a PNG picture': 'ייצוא המעגל כתמונת PNG',
+  'Print this circuit': 'הדפסת המעגל',
+  'PNG picture': 'תמונת PNG',
   // The heat map (src/ui/StatusBar.tsx, commands.ts).
   'Stop tinting the parts by how busy they are': 'הפסקת הצביעה של הרכיבים לפי כמה הם עסוקים',
   'Tint each part by how often it changed since now: the busiest the deepest':

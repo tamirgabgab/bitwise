@@ -14,6 +14,8 @@ import { preferredLanguage, speak } from './ui/language.ts'
 import { startOffline } from './ui/offline.ts'
 import { openLinkInAddress, startPersistence } from './ui/persistence.ts'
 import { Root } from './ui/Root.tsx'
+import { EmbedView } from './ui/EmbedView.tsx'
+import { isEmbedAddress, startEmbed } from './ui/embed.ts'
 
 // The canvases draw values in Plex Mono but cannot ask for a face themselves;
 // they redraw when it arrives.
@@ -31,6 +33,17 @@ if (import.meta.env.MODE === 'e2e') void import('./ui/e2eHook.ts').then((hook) =
 void speak(preferredLanguage())
   .catch(() => undefined)
   .then(() => {
+    // A page embedded in another site shows the project of its link alone,
+    // and keeps nothing in this browser's list.
+    if (isEmbedAddress(location.hash)) {
+      void startEmbed()
+      createRoot(document.getElementById('root')!).render(
+        <StrictMode>
+          <EmbedView />
+        </StrictMode>,
+      )
+      return
+    }
     // The project from the last visit is in place before anything is drawn.
     startPersistence()
     // A share link opens as a new project, now and whenever one is pasted into the address.

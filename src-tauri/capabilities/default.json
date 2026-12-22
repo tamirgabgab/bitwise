@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "What the window may do: pick a file to open or save, and read or write the file picked.",
+  "description": "What the window may do: pick a file to open or save, and read or write the file picked, text or a picture.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -8,6 +8,7 @@
     "dialog:allow-save",
     "fs:allow-read-text-file",
     "fs:allow-stat",
-    "fs:allow-write-text-file"
+    "fs:allow-write-text-file",
+    "fs:allow-write-file"
   ]
 }

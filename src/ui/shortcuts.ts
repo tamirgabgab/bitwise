@@ -20,6 +20,7 @@ export const SHORTCUTS: readonly ShortcutGroup[] = [
       { keys: ['Ctrl+K'], does: msg('Search actions, parts, circuits and examples') },
       { keys: ['Ctrl+O'], does: msg('Open a project file') },
       { keys: ['Ctrl+S'], does: msg('Save the project as a file') },
+      { keys: ['Ctrl+P'], does: msg('Print this circuit') },
       { keys: ['?'], does: msg('Show this list') },
     ],
   },

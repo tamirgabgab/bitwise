@@ -5,6 +5,7 @@ import type { LiveValues } from './liveValues.ts'
 import type { Project } from './project.ts'
 import { SimBridge } from './simBridge.ts'
 import { renderScene } from './render.ts'
+import type { Scene } from './render.ts'
 import { SvgContext } from './svgContext.ts'
 import type { GateStyle } from './symbols.ts'
 import type { CanvasTheme } from './theme.ts'
@@ -18,17 +19,19 @@ const MARGIN = 2
 /** Pixels per grid unit at the picture's natural size. */
 const SCALE = UNIT * 1.5
 
-/**
- * A drawing as an SVG picture: the whole circuit with the values it carries
- * now, on a plain background and without anything that belongs to editing.
- */
-export function circuitSvg(
+interface Picture {
+  readonly width: number
+  readonly height: number
+  readonly scene: Scene
+}
+
+/** The size of a picture of a drawing, and the scene that draws it. */
+function pictureOf(
   doc: CircuitDoc,
-  theme: CanvasTheme,
   style: ValueStyle,
   live: LiveValues,
   gates?: GateStyle,
-): string {
+): Picture {
   let { x0, y0, x1, y1 } = docBounds(doc) ?? { x0: 0, y0: 0, x1: 0, y1: 0 }
   // A wire can run outside the box of the parts it joins.
   for (const wire of Object.values(doc.wires)) {
@@ -44,29 +47,69 @@ export function circuitSvg(
   y0 -= MARGIN
   x1 += MARGIN
   y1 += MARGIN
-  const width = Math.ceil((x1 - x0) * SCALE)
-  const height = Math.ceil((y1 - y0) * SCALE)
+  return {
+    width: Math.ceil((x1 - x0) * SCALE),
+    height: Math.ceil((y1 - y0) * SCALE),
+    scene: {
+      doc,
+      selection: new Set(),
+      view: { panX: -x0 * SCALE, panY: -y0 * SCALE, zoom: SCALE / UNIT },
+      highlight: null,
+      wirePreview: null,
+      marquee: null,
+      ghost: null,
+      live,
+      style,
+      active: new Set(),
+      marks: [],
+      paper: true,
+      gates,
+    },
+  }
+}
 
+/**
+ * A drawing as an SVG picture: the whole circuit with the values it carries
+ * now, on a plain background and without anything that belongs to editing.
+ */
+export function circuitSvg(
+  doc: CircuitDoc,
+  theme: CanvasTheme,
+  style: ValueStyle,
+  live: LiveValues,
+  gates?: GateStyle,
+): string {
+  const { width, height, scene } = pictureOf(doc, style, live, gates)
   const ctx = new SvgContext()
-  renderScene(ctx as unknown as CanvasRenderingContext2D, width, height, 1, theme, {
-    doc,
-    selection: new Set(),
-    view: { panX: -x0 * SCALE, panY: -y0 * SCALE, zoom: SCALE / UNIT },
-    highlight: null,
-    wirePreview: null,
-    marquee: null,
-    ghost: null,
-    live,
-    style,
-    active: new Set(),
-    marks: [],
-    paper: true,
-    gates,
-  })
+  renderScene(ctx as unknown as CanvasRenderingContext2D, width, height, 1, theme, scene)
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
     `viewBox="0 0 ${width} ${height}">\n${ctx.body}\n</svg>\n`
   )
+}
+
+/** How many pixels a PNG picture has for each pixel of the SVG one. */
+export const PNG_SCALE = 2
+
+/**
+ * The same picture as `circuitSvg`, drawn on a canvas and handed back as a
+ * PNG file, `PNG_SCALE` times as sharp. Null when the browser cannot make one.
+ */
+export function circuitPng(
+  doc: CircuitDoc,
+  theme: CanvasTheme,
+  style: ValueStyle,
+  live: LiveValues,
+  gates?: GateStyle,
+): Promise<Blob | null> {
+  const { width, height, scene } = pictureOf(doc, style, live, gates)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, width * PNG_SCALE)
+  canvas.height = Math.max(1, height * PNG_SCALE)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return Promise.resolve(null)
+  renderScene(ctx, width, height, PNG_SCALE, theme, scene)
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }
 
 /** How long a picture of a project lets its circuit settle, in ticks. */

@@ -18,8 +18,10 @@ export function safeFileName(name: string, fallback: string): string {
  */
 export const fileHooks: {
   save: ((fileName: string, text: string, type: string) => void) | null
+  /** Saves a file that is not text, such as a picture. */
+  saveBytes: ((fileName: string, bytes: Blob) => void) | null
   pick: ((accept: string, maxBytes: number) => Promise<PickedFile | null>) | null
-} = { save: null, pick: null }
+} = { save: null, saveBytes: null, pick: null }
 
 /** Hands `text` to the browser as a file download. */
 export function downloadText(fileName: string, text: string, type = 'application/json'): void {
@@ -35,6 +37,22 @@ export function downloadText(fileName: string, text: string, type = 'application
   link.click()
   link.remove()
   // The download has started by the next task; the address is not needed after.
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+/** Hands a file that is not text, such as a picture, to the browser as a download. */
+export function downloadBlob(fileName: string, blob: Blob): void {
+  if (fileHooks.saveBytes) {
+    fileHooks.saveBytes(fileName, blob)
+    return
+  }
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.append(link)
+  link.click()
+  link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 

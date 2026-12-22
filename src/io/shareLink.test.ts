@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_FILE_LENGTH, ProjectFileError } from './projectFile.ts'
-import { MAX_LINK_LENGTH, readShareFragment, shareFragment, unpackShared } from './shareLink.ts'
+import { MAX_LINK_LENGTH, readShareFragment, shareFragment, unpackShared, withoutEmbed } from './shareLink.ts'
 
 async function pack(bytes: Uint8Array): Promise<string> {
   const stream = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new CompressionStream('deflate-raw'))
@@ -18,6 +18,15 @@ describe('share links', () => {
     const shared = readShareFragment(`#${fragment}`)
     expect(shared?.name).toBe('My adder')
     expect(await unpackShared(shared!.data)).toBe(text)
+  })
+
+  it('can ask for the page to embed, and the link to the whole app drops that', async () => {
+    const plain = readShareFragment(`#${await shareFragment('{}', 'x')}`)
+    expect(plain?.embed).toBe(false)
+    const fragment = await shareFragment('{}', 'x', true)
+    expect(readShareFragment(fragment)?.embed).toBe(true)
+    const whole = withoutEmbed(`#${fragment}`)
+    expect(readShareFragment(whole)).toMatchObject({ name: 'x', embed: false })
   })
 
   it('is not a share link without the data', () => {

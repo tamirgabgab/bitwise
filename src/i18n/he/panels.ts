@@ -2,6 +2,14 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  // The embedded page (EmbedView.tsx, embed.ts, persistence.ts).
+  'Open in Bitwise': 'פתיחה ב-Bitwise',
+  'The link carries no project.': 'בקישור אין פרויקט.',
+  'The browser did not let the app copy the code.': 'הדפדפן לא איפשר לאפליקציה להעתיק את הקוד.',
+  'Copied the code to embed “{name}”. Paste it into a web page.':
+    'הקוד להטמעת “{name}” הועתק. הדביקו אותו בדף אינטרנט.',
+  'This browser could not draw the picture. Try the SVG picture instead.':
+    'הדפדפן הזה לא הצליח לצייר את התמונה. אפשר לנסות את תמונת ה-SVG במקום.',
   // The list view and buses opened to their digits (TimingList.tsx, TimingPanel.tsx).
   'Nothing has changed yet.': 'עדיין שום דבר לא השתנה.',
   Tick: 'טיק',

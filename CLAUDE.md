@@ -385,6 +385,15 @@ keeps text files LF in the repository.
   text in the browser (`cedar-logic.verilog`), not in the project, and
   adds the circuits through `addBuiltCircuits`; the builder is loaded with
   the window, so do not export it from `editor/index.ts`.
+- A picture of the open circuit: `circuitSvg` and `circuitPng`
+  (`svgExport.ts`, one scene from `pictureOf`; the PNG is drawn on a real
+  canvas at `PNG_SCALE`), saved through `downloadBlob` (`fileHooks.saveBytes`
+  in the desktop app). Ctrl+P prints the circuit alone (`printCircuit`, a
+  `.print-sheet` picture; the chrome is hidden for print).
+- The page to embed (`embed.ts`, `EmbedView.tsx`): a share link with
+  `embed=1` (`copyEmbedCode` writes the frame) opens in `main.tsx` without
+  the project list or persistence, on a canvas with `canvasMode.readOnly`:
+  it moves, zooms and works switches and buttons, and edits nothing.
 - `scopeExport.ts` takes the timing diagram out: `scopeSvg` draws what is
   on screen through `renderScope` into `SvgContext` (so a new canvas call
   there needs its counterpart, `measureText` included), and `scopeVcd`

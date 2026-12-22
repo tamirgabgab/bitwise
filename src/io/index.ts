@@ -33,8 +33,8 @@ export type {
   FileWire,
   ProjectFile,
 } from './projectFile.ts'
-export { downloadText, fileHooks, pickTextFile, safeFileName } from './files.ts'
-export { LONG_LINK, readShareFragment, shareFragment, unpackShared } from './shareLink.ts'
+export { downloadBlob, downloadText, fileHooks, pickTextFile, safeFileName } from './files.ts'
+export { LONG_LINK, readShareFragment, shareFragment, unpackShared, withoutEmbed } from './shareLink.ts'
 export type { SharedProject } from './shareLink.ts'
 export type { PickedFile } from './files.ts'
 export {

@@ -17,6 +17,8 @@ import { MAX_FILE_LENGTH, ProjectFileError } from './projectFile.ts'
 const DATA_KEY = 'p'
 /** The key of the project's name in the fragment. */
 const NAME_KEY = 'n'
+/** The key that asks for the read-only page to embed in another site. */
+const EMBED_KEY = 'embed'
 /** The longest name a link gives its project; the list cuts names there too. */
 const MAX_LINK_NAME = 60
 /** The longest fragment read: base64 of the most a project can be, uncompressed. */
@@ -31,6 +33,8 @@ export const LONG_LINK = 8000
 export interface SharedProject {
   readonly name: string
   readonly data: string
+  /** Whether the link asks for the read-only page to embed. */
+  readonly embed: boolean
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -81,13 +85,21 @@ async function readAll(stream: ReadableStream<Uint8Array>, limit: number): Promi
   return all
 }
 
+/** The same fragment without the key that asks for the embedded page: the link to the whole app. */
+export function withoutEmbed(fragment: string): string {
+  const params = new URLSearchParams(fragment.startsWith('#') ? fragment.slice(1) : fragment)
+  params.delete(EMBED_KEY)
+  return params.toString()
+}
+
 /** The fragment, without its #, of a link that carries `text` under `name`. */
-export async function shareFragment(text: string, name: string): Promise<string> {
+export async function shareFragment(text: string, name: string, embed = false): Promise<string> {
   const packed = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))
   const data = toBase64Url(await readAll(packed, Number.POSITIVE_INFINITY))
   const params = new URLSearchParams()
   params.set(NAME_KEY, name.slice(0, MAX_LINK_NAME))
   params.set(DATA_KEY, data)
+  if (embed) params.set(EMBED_KEY, '1')
   return params.toString()
 }
 
@@ -101,7 +113,7 @@ export function readShareFragment(fragment: string): SharedProject | null {
   const data = params.get(DATA_KEY)
   if (data === null) return null
   const name = (params.get(NAME_KEY) ?? '').replace(/\p{Cc}/gu, '').trim().slice(0, MAX_LINK_NAME)
-  return { name, data }
+  return { name, data, embed: params.get(EMBED_KEY) === '1' }
 }
 
 /** The text of the project file a link's data packs. Throws a `ProjectFileError` when it cannot. */

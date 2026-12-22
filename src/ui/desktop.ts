@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { open, save } from '@tauri-apps/plugin-dialog'
-import { readTextFile, stat, writeTextFile } from '@tauri-apps/plugin-fs'
+import { readTextFile, stat, writeFile, writeTextFile } from '@tauri-apps/plugin-fs'
 import { t } from '../i18n/index.ts'
 import { fileHooks } from '../io/index.ts'
 import type { PickedFile } from '../io/index.ts'
@@ -37,6 +37,7 @@ function extensionsOf(accept: string): string[] {
 function kindOf(extension: string): string {
   if (extension === PROJECT || extension === 'json') return t('Bitwise project')
   if (extension === 'svg') return t('SVG picture')
+  if (extension === 'png') return t('PNG picture')
   if (extension === 'v') return t('Verilog')
   if (extension === 'vcd') return t('VCD waves')
   return t('File')
@@ -44,14 +45,24 @@ function kindOf(extension: string): string {
 
 const baseName = (path: string): string => path.split(/[\\/]/).pop() ?? path
 
-async function saveFile(fileName: string, text: string): Promise<void> {
+/** Asks where to save a file of this name; null when the user cancels. */
+async function savePath(fileName: string): Promise<string | null> {
   const name = desktopName(fileName)
   const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : ''
-  const path = await save({
+  return save({
     defaultPath: name,
     filters: extension === '' ? [] : [{ name: kindOf(extension), extensions: [extension] }],
   })
+}
+
+async function saveFile(fileName: string, text: string): Promise<void> {
+  const path = await savePath(fileName)
   if (path) await writeTextFile(path, text)
+}
+
+async function saveBytes(fileName: string, bytes: Blob): Promise<void> {
+  const path = await savePath(fileName)
+  if (path) await writeFile(path, new Uint8Array(await bytes.arrayBuffer()))
 }
 
 async function pickFile(accept: string, maxBytes: number): Promise<PickedFile | null> {
@@ -79,6 +90,7 @@ function openHanded(file: PickedFile): void {
 
 export function startDesktop(): void {
   fileHooks.save = (fileName, text) => void saveFile(fileName, text)
+  fileHooks.saveBytes = (fileName, bytes) => void saveBytes(fileName, bytes)
   fileHooks.pick = pickFile
   // macOS hands over a file the app is asked to open while it runs.
   void listen<PickedFile>('open-file', (event) => openHanded(event.payload))
