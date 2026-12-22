@@ -1,5 +1,5 @@
-import { Z, formatSignal } from '../core/index.ts'
-import type { CircuitCost, Digit, Probe, Signal } from '../core/index.ts'
+import { Simulator, Z, formatSignal } from '../core/index.ts'
+import type { CircuitCost, Digit, Signal } from '../core/index.ts'
 import { t } from '../i18n/index.ts'
 import { formatAt } from './busFormat.ts'
 import { terminalNets } from './connectivity.ts'
@@ -8,24 +8,28 @@ import type { BusFormat, CircuitDoc, Terminal } from './document.ts'
 import type { Point } from './geometry.ts'
 import { toProjectData } from './project.ts'
 import type { ProjectData } from './project.ts'
-import { Recorder, digitKey, digitOf, digitRows, scopeSignals } from './scope.ts'
+import { digitKey, digitRows, scopeSignals } from './scope.ts'
+import type { Recorder } from './scope.ts'
+import { LiveWorker, localLink } from './hostLink.ts'
+import type { HostLink, WorkerPort } from './hostLink.ts'
+import { JournaledSimulator } from './journaledSim.ts'
+import { SimHost } from './simHost.ts'
+import type { HostBreak, HostReport, HostRow } from './simHost.ts'
 import type { PartNamer } from './editNames.ts'
 import { readLiveValues } from './liveValues.ts'
 import type { ValueSource } from './liveValues.ts'
 import { circuitProblems } from './problems.ts'
 import type { Problem } from './problems.ts'
-import type { ScopeSignal, ScopeValue } from './scope.ts'
+import type { ScopeSignal } from './scope.ts'
 import { SimBridge } from './simBridge.ts'
 import type { NodePin, PartReading } from './simBridge.ts'
-import { SimRunner } from './simRunner.ts'
 import { useSim } from './simStore.ts'
-import type { BreakHit, BreakWhen } from './simStore.ts'
+import type { BreakWhen } from './simStore.ts'
 import type { InputValue } from './steps.ts'
 import { useEditor } from './store.ts'
 import { WireTrail } from './trail.ts'
 import type { TrailStep } from './trail.ts'
 import { pinWidth } from './widths.ts'
-import type { ComponentId } from '../core/index.ts'
 import type { EditorState } from './store.ts'
 import type { View } from './view.ts'
 
@@ -36,29 +40,11 @@ import type { View } from './view.ts'
  * circuit exists in the engine at all times, as it does in CedarLogic.
  */
 
-/** A wire the run stops at. */
+/** A wire the run stops at. What it carried last is the host's to keep. */
 interface Breakpoint {
   /** A terminal on the wire. It says which wire is meant after any edit. */
   readonly terminal: Terminal
   readonly when: BreakWhen
-  /** What the wire carried at the previous tick. */
-  last?: WireReading
-}
-
-interface WireReading {
-  /** The lowest digit: all of a plain wire. */
-  readonly digit: Digit
-  readonly conflict: boolean
-  /** Every digit, so a change anywhere on a bus is noticed. */
-  readonly text: string
-}
-
-function wireReading(probe: Probe | undefined): WireReading {
-  return {
-    digit: probe ? probe.value[0] : Z,
-    conflict: probe?.conflict ?? false,
-    text: probe ? formatSignal(probe.value) : 'Z',
-  }
 }
 
 /** A wire the user added to the timing diagram. */
@@ -69,9 +55,11 @@ interface Watch {
 
 interface Engine {
   readonly bridge: SimBridge
-  readonly runner: SimRunner
-  /** What the timing diagram of this circuit has seen so far. */
-  readonly recorder: Recorder
+  /**
+   * What runs the circuit and keeps the record of its timing diagram: on
+   * the page, or in the worker of the live simulation.
+   */
+  host: HostLink
   /** The breakpoints of this circuit, by `terminalKey`. */
   readonly breaks: Map<string, Breakpoint>
   /** The wires that have a row of their own in the timing diagram, by `terminalKey`. */
@@ -87,8 +75,6 @@ interface Engine {
   readonly opened: Set<string>
   /** The last values of every net, for the probe. */
   readonly trail: WireTrail
-  /** How often each simulator part was evaluated since the heat map was turned on. */
-  readonly heat: Map<ComponentId, number>
 }
 
 /** What the canvas marks of the longest path: parts and wires, by id. */
@@ -128,51 +114,42 @@ function watchesChanged(engine: Engine): void {
   engine.rows = undefined
 }
 
-/**
- * Looks at every breakpoint after a tick. Returns the first one whose wire
- * just did what it waits for. Exported for the tests.
- */
-export function checkBreaks(engine: Pick<Engine, 'bridge' | 'breaks'>): BreakHit | null {
-  let hit: BreakHit | null = null
-  for (const [key, point] of engine.breaks) {
-    const now = wireReading(engine.bridge.probeTerminal(key))
-    const before = point.last
-    point.last = now
-    if (!before || hit) continue
-    const { when } = point
-    const fired =
-      when === 'change'
-        ? before.text !== now.text || before.conflict !== now.conflict
-        : when === 'conflict'
-          ? now.conflict && !before.conflict
-          : typeof when === 'number'
-            ? now.digit === when && before.digit !== when
-            : now.text === when.bus && before.text !== when.bus
-    if (fired) {
-      const value = typeof when === 'object' ? when.shown : now.text.length > 1 ? now.text : undefined
-      hit = { key, digit: now.digit, conflict: now.conflict, value }
-    }
-  }
-  return hit
+/** The rows of the timing diagram as the host records them: by simulator pin. */
+function hostRows(engine: Engine, doc: CircuitDoc): HostRow[] {
+  const { bridge } = engine
+  return scopeRows(engine, doc).map((row) => ({
+    key: row.key,
+    pin: bridge.pinAt(terminalKey(row.pin)) ?? null,
+    ...(row.digit === undefined ? {} : { digit: row.digit }),
+  }))
 }
 
-/** Notes what every row of the timing diagram carries at this moment. */
-function record(engine: Engine, doc: CircuitDoc | undefined): void {
-  if (!doc) return
-  const { bridge, recorder } = engine
-  const values = new Map<string, ScopeValue>()
-  for (const signal of scopeRows(engine, doc)) {
-    const probe = bridge.probeTerminal(terminalKey(signal.pin))
-    if (!probe) continue
-    // A bus goes into the record as its digits written out, and a row for
-    // one of its digits as that digit.
-    if (signal.digit !== undefined) values.set(signal.key, probe.value[signal.digit] ?? Z)
-    else values.set(signal.key, probe.value.length > 1 ? formatSignal(probe.value) : probe.value[0])
-  }
-  recorder.sample(bridge.sim.time, values)
+/** The breakpoints as the host checks them: by simulator pin. */
+function hostBreaks(engine: Engine): HostBreak[] {
+  return [...engine.breaks].map(([key, point]) => ({
+    key,
+    pin: engine.bridge.pinAt(key) ?? null,
+    when: point.when,
+  }))
+}
+
+/**
+ * Tells the host which rows to record and which breakpoints to check. The
+ * simulator pins behind them change with an edit, so this follows each one.
+ */
+function pushMarks(engine: Engine, doc: CircuitDoc): void {
+  engine.host.setRows(hostRows(engine, doc))
+  engine.host.setBreaks(hostBreaks(engine))
 }
 
 const engines = new Map<string, Engine>()
+/** Gives each simulator of the page a number of its own, for the worker. */
+let tokens = 0
+/**
+ * The worker that runs the live simulation, or null while the page runs it
+ * itself: in tests, without workers, or once the worker failed.
+ */
+let live: LiveWorker | null = null
 /** The circuit whose breakpoints the chrome was last told about. */
 let shownCircuit = ''
 /** The push buttons each held-down key is keeping pressed. */
@@ -183,41 +160,88 @@ let waitingInputs: Record<string, Readonly<Record<string, InputValue>>> = {}
 function engineOf(id: string, radix: number): Engine {
   let engine = engines.get(id)
   if (!engine) {
-    const bridge = new SimBridge()
-    bridge.sim.setRadix(radix)
-    const recorder = new Recorder()
-    const breaks = new Map<string, Breakpoint>()
-    const watches = new Map<string, Watch>()
-    const meters = new Map<string, Watch>()
-    // Only the open circuit runs, so its drawing is the one in the store.
-    const heat = new Map<ComponentId, number>()
-    const runner = new SimRunner(bridge.sim, () => {
-      record(made, useEditor.getState().circuits[id]?.doc)
-      if (useSim.getState().heatShown) {
-        for (const part of bridge.sim.evaluated) heat.set(part, (heat.get(part) ?? 0) + 1)
-      }
-      const hit = checkBreaks({ bridge, breaks })
-      if (hit) useSim.setState({ running: false, breakHit: hit })
-      return hit !== null
-    })
+    const token = ++tokens
+    const sim = live ? new JournaledSimulator(live.sinkFor(token)) : new Simulator()
+    const bridge = new SimBridge(sim)
+    sim.setRadix(radix)
     const made: Engine = {
       bridge,
-      runner,
-      recorder,
-      breaks,
-      watches,
-      meters,
+      host: undefined as unknown as HostLink,
+      breaks: new Map(),
+      watches: new Map(),
+      meters: new Map(),
       cost: { gates: 0, depth: 0 },
       critical: undefined,
       rows: undefined,
       opened: new Set(),
       trail: new WireTrail(),
-      heat,
     }
+    const onReport = (report: HostReport): void => hostReported(made, report)
+    made.host =
+      live && sim instanceof JournaledSimulator
+        ? live.link(token, sim, onReport)
+        : localLink(new SimHost(sim), onReport)
     engine = made
     engines.set(id, engine)
   }
   return engine
+}
+
+/** What follows a command to the host of `engine`, once it is done. */
+function hostReported(engine: Engine, report: HostReport): void {
+  const open = engines.get(useEditor.getState().active) === engine
+  if (report.hit && open) useSim.setState({ running: false, breakHit: report.hit })
+  if (report.rewound) {
+    engine.trail.rewind(report.time)
+    if (open) useSim.setState({ breakHit: null, pokes: useSim.getState().pokes + 1 })
+  }
+  if (open && (report.moved || report.rewound)) publish()
+}
+
+/** Whether the heat map counts evaluations. */
+function heatOn(): boolean {
+  return useSim.getState().heatShown
+}
+
+/**
+ * Runs every circuit on the page from now on, as when the worker fails. Each
+ * simulator of the page already holds the circuit as it last was.
+ */
+function runOnPage(): void {
+  live = null
+  const { doc } = useEditor.getState()
+  for (const engine of engines.values()) {
+    const sim = engine.bridge.sim
+    if (sim instanceof JournaledSimulator) sim.sink = null
+    const recorder = engine.host.recorder
+    engine.host = localLink(new SimHost(sim, { recorder }), (report) => hostReported(engine, report))
+    pushMarks(engine, doc)
+  }
+}
+
+/**
+ * Starts the worker of the live simulation, for the circuits opened from
+ * now on. `port` stands in for a real worker in tests. Exported for them.
+ */
+export function startLiveWorker(port: WorkerPort): LiveWorker {
+  const worker = new LiveWorker(port)
+  worker.onFail = (reason) => {
+    console.warn(`The live simulation runs on the page: ${reason}`)
+    if (live === worker) runOnPage()
+  }
+  live = worker
+  // Circuits already opened start again on the worker.
+  if (engines.size > 0) {
+    engines.clear()
+    syncActive(useEditor.getState())
+    publish()
+  }
+  return worker
+}
+
+/** Stops using the worker and runs every circuit on the page. Exported for the tests. */
+export function stopLiveWorker(): void {
+  runOnPage()
 }
 
 function current(): Engine {
@@ -285,11 +309,11 @@ export function toggleBusDigits(key: string): void {
     watchesChanged(engine)
     for (const row of scopeRows(engine, doc)) {
       if (row.digit === undefined || row.key !== digitKey(key, row.digit)) continue
-      const digit = row.digit
-      engine.recorder.backfill(row.key, key, (value) => digitOf(value, digit))
+      engine.host.backfill(row.key, key, row.digit)
     }
   }
-  record(engine, doc)
+  pushMarks(engine, doc)
+  engine.host.record()
   publishMarks()
 }
 
@@ -298,8 +322,8 @@ export function toggleBusDigits(key: string): void {
  * on: from 0 to 1, the busiest at 1. Parts never evaluated are left out.
  */
 export function heatOfParts(): ReadonlyMap<string, number> {
-  const { bridge, heat } = current()
-  const counts = bridge.partCounts(heat)
+  const { bridge, host } = current()
+  const counts = bridge.partCounts(host.heat)
   let most = 0
   for (const count of counts.values()) most = Math.max(most, count)
   const levels = new Map<string, number>()
@@ -309,7 +333,7 @@ export function heatOfParts(): ReadonlyMap<string, number> {
 
 /** Starts the count of the heat map over. */
 export function clearHeat(): void {
-  current().heat.clear()
+  current().host.clearHeat()
 }
 
 /** The simulator bridge of the circuit that is open. */
@@ -320,10 +344,10 @@ export function currentBridge(): SimBridge {
 /** Tells the app shell and the canvas that the simulator moved. */
 function publish(): void {
   const engine = current()
-  const { bridge, runner, cost } = engine
+  const { bridge, host, cost } = engine
   const sim = bridge.sim
   const { doc } = useEditor.getState()
-  record(engine, doc)
+  host.record()
   noteTrail(engine, doc)
   const shown = useSim.getState()
   const costChanged = shown.gates !== cost.gates || shown.depth !== cost.depth
@@ -334,8 +358,8 @@ function publish(): void {
     stable: sim.pendingEvents === 0,
     conflicts: sim.conflicts,
     clocks: bridge.clockPins().length,
-    oscillating: runner.oscillating,
-    canStepBack: runner.canStepBack,
+    oscillating: host.oscillating,
+    canStepBack: host.canStepBack,
     scopeRows: scopeRows(engine, doc).length,
     ...(costChanged ? cost : {}),
     ...(costChanged && pathGone ? { criticalShown: false } : {}),
@@ -367,10 +391,10 @@ export function currentScope(): {
   readonly radix: number
 } {
   const engine = current()
-  const { bridge, recorder } = engine
+  const { bridge, host } = engine
   return {
     signals: scopeRows(engine, useEditor.getState().doc),
-    recorder,
+    recorder: host.recorder,
     time: bridge.sim.time,
     radix: bridge.sim.radix,
   }
@@ -379,11 +403,11 @@ export function currentScope(): {
 /** Brings the open circuit's simulator in step with its drawing. */
 function syncActive(state: EditorState): void {
   const engine = engineOf(state.active, state.settings.radix)
-  const { bridge, runner, breaks, watches, meters } = engine
+  const { bridge, host, breaks, watches, meters } = engine
   bridge.sync(state.doc, state.circuits)
   engine.cost = bridge.cost()
   engine.critical = undefined
-  runner.nudge()
+  host.nudge()
   // A breakpoint or a followed wire goes when the terminal that said where it was goes.
   let dropped = false
   for (const marks of [breaks, watches, meters]) {
@@ -403,14 +427,27 @@ function syncActive(state: EditorState): void {
     delete waitingInputs[state.active]
     for (const [id, value] of Object.entries(waiting)) bridge.setInput(id, value)
   }
+  pushMarks(engine, state.doc)
 }
 
 function startProject(state: EditorState): void {
   engines.clear()
+  live?.dropAll()
   heldKeys.clear()
   shownCircuit = ''
   waitingInputs = { ...state.restoredInputs }
   useSim.setState({ breakHit: null })
+}
+
+// The live simulation runs in a worker where the browser has them; the page
+// then only restores what the worker sends. Tests run it in place.
+if (typeof Worker === 'function') {
+  try {
+    const worker = new Worker(new URL('./liveSim.worker.ts', import.meta.url), { type: 'module' })
+    startLiveWorker(worker as unknown as WorkerPort)
+  } catch {
+    // No worker: the page runs the circuit itself.
+  }
 }
 
 startProject(useEditor.getState())
@@ -430,8 +467,10 @@ useEditor.subscribe((state, previous) => {
     changed = true
   }
   if (state.circuits !== previous.circuits || state.active !== previous.active) {
-    for (const id of engines.keys()) {
-      if (!(id in state.circuits)) engines.delete(id)
+    for (const [id, engine] of engines) {
+      if (Object.hasOwn(state.circuits, id)) continue
+      engine.host.drop()
+      engines.delete(id)
     }
     changed = true
   }
@@ -443,9 +482,9 @@ useEditor.subscribe((state, previous) => {
 
 /** Clicks a switch on to its next value, or back to its previous one. */
 export function pokeInput(docId: string, step: number): void {
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   if (!bridge.cycleInput(docId, step)) return
-  runner.nudge()
+  host.nudge()
   useSim.setState({ pokes: useSim.getState().pokes + 1 })
   publish()
 }
@@ -455,9 +494,9 @@ export function pokeInput(docId: string, step: number): void {
  * false when the switch cannot be on that value.
  */
 export function setSwitch(docId: string, value: InputValue): boolean {
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   if (!bridge.setInput(docId, value)) return false
-  runner.nudge()
+  host.nudge()
   useSim.setState({ pokes: useSim.getState().pokes + 1 })
   publish()
   return true
@@ -475,9 +514,9 @@ export function screenOf(docId: string): readonly string[] | undefined {
 
 /** Types a character, by its code, into a keyboard of the open circuit. */
 export function typeOnKeyboard(docId: string, code: number): boolean {
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   if (!bridge.typeOn(docId, code)) return false
-  runner.nudge()
+  host.nudge()
   useSim.setState({ pokes: useSim.getState().pokes + 1 })
   publish()
   return true
@@ -485,9 +524,9 @@ export function typeOnKeyboard(docId: string, code: number): boolean {
 
 /** Presses a push button or lets go of it. */
 export function holdButton(docId: string, pressed: boolean): void {
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   if (!bridge.setButton(docId, pressed)) return
-  runner.nudge()
+  host.nudge()
   publish()
 }
 
@@ -497,7 +536,7 @@ export function holdButton(docId: string, pressed: boolean): void {
  * down until the key is let go. Returns false when no part has the key.
  */
 export function pressKey(code: string, back: boolean): boolean {
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   const held: string[] = []
   let found = false
   for (const part of Object.values(useEditor.getState().doc.components)) {
@@ -507,7 +546,7 @@ export function pressKey(code: string, back: boolean): boolean {
   }
   if (held.length > 0) heldKeys.set(code, held)
   if (!found && held.length === 0) return false
-  runner.nudge()
+  host.nudge()
   useSim.setState({ pokes: useSim.getState().pokes + 1 })
   publish()
   return true
@@ -518,9 +557,9 @@ export function releaseKey(code: string): void {
   const held = heldKeys.get(code)
   if (!held) return
   heldKeys.delete(code)
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   for (const id of held) bridge.setButton(id, false)
-  runner.nudge()
+  host.nudge()
   publish()
 }
 
@@ -531,7 +570,8 @@ export function releaseKeys(): void {
 
 /** The parts of the open circuit that were evaluated at the current tick. */
 export function evaluatedParts(): Set<string> {
-  return current().bridge.evaluatedParts()
+  const { bridge, host } = current()
+  return bridge.evaluatedParts(host.evaluated)
 }
 
 /** The parts and wires on the longest path through the open circuit. */
@@ -645,7 +685,8 @@ export function toggleWatch(terminal: Terminal): boolean {
   if (existing !== undefined) engine.watches.delete(existing)
   else engine.watches.set(terminalKey(terminal), { terminal, name: describeNode(terminal).name })
   watchesChanged(engine)
-  record(engine, doc)
+  pushMarks(engine, doc)
+  engine.host.record()
   publishMarks()
   return existing === undefined
 }
@@ -713,6 +754,7 @@ export function unwatchRow(key: string): void {
   const engine = current()
   if (!key.startsWith('w:') || !engine.watches.delete(key.slice(2))) return
   watchesChanged(engine)
+  pushMarks(engine, useEditor.getState().doc)
   publishMarks()
 }
 
@@ -729,16 +771,11 @@ export function breakpointOn(terminal: Terminal): BreakWhen | undefined {
  */
 export function setBreakpoint(terminal: Terminal, when: BreakWhen | null): void {
   const engine = current()
-  const existing = keyOnWire(engine.breaks.keys(), useEditor.getState().doc, terminal)
+  const { doc } = useEditor.getState()
+  const existing = keyOnWire(engine.breaks.keys(), doc, terminal)
   if (existing !== undefined) engine.breaks.delete(existing)
-  if (when !== null) {
-    const key = terminalKey(terminal)
-    engine.breaks.set(key, {
-      terminal,
-      when,
-      last: wireReading(engine.bridge.probeTerminal(key)),
-    })
-  }
+  if (when !== null) engine.breaks.set(terminalKey(terminal), { terminal, when })
+  pushMarks(engine, doc)
   publishMarks()
 }
 
@@ -755,22 +792,12 @@ export function breakpointMarks(doc: CircuitDoc): Point[] {
 /** Advances a paused simulation by one tick. */
 export function stepSimulation(): void {
   useSim.setState({ breakHit: null })
-  current().runner.step()
-  publish()
+  current().host.step(heatOn())
 }
 
 /** Takes a paused simulation one tick back, if it remembers that far. */
 export function stepBack(): void {
-  const { bridge, runner, recorder, breaks } = current()
-  if (!runner.stepBack()) {
-    publish()
-    return
-  }
-  recorder.rewind(bridge.sim.time)
-  current().trail.rewind(bridge.sim.time)
-  for (const point of breaks.values()) delete point.last
-  useSim.setState({ breakHit: null, pokes: useSim.getState().pokes + 1 })
-  publish()
+  current().host.stepBack()
 }
 
 /**
@@ -778,23 +805,17 @@ export function stepBack(): void {
  * spread through the circuit.
  */
 export function stepToClockEdge(): void {
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   useSim.setState({ breakHit: null })
-  runner.stepToEdge(bridge.clockPins())
-  publish()
+  host.stepToEdge(bridge.clockPins(), heatOn())
 }
 
 /** Starts the circuit over from time 0, as if switched off and on. */
 export function restartSimulation(): void {
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   bridge.sim.restart()
-  current().heat.clear()
-  runner.forget()
-  runner.nudge()
-  for (const point of current().breaks.values()) delete point.last
-  useSim.setState({ breakHit: null })
-  useSim.setState({ pokes: useSim.getState().pokes + 1 })
-  publish()
+  useSim.setState({ breakHit: null, pokes: useSim.getState().pokes + 1 })
+  host.restart()
 }
 
 /**
@@ -821,8 +842,8 @@ if (typeof requestAnimationFrame === 'function') {
     // A tab left in the background must not come back with minutes to catch up.
     const seconds = Math.min((now - last) / 1000, 0.1)
     last = now
-    const { running, speed } = useSim.getState()
-    if (running && current().runner.advance(seconds, speed)) publish()
+    const { running, speed, heatShown } = useSim.getState()
+    if (running) current().host.advance(seconds, speed, heatShown)
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
@@ -837,10 +858,10 @@ export function showStep(index: number): void {
   const steps = editor.circuits[editor.active].steps ?? []
   if (steps.length === 0) return
   const at = Math.max(0, Math.min(steps.length - 1, index))
-  const { bridge, runner } = current()
+  const { bridge, host } = current()
   for (const [id, value] of Object.entries(steps[at].inputs)) bridge.setInput(id, value)
   editor.setStepIndex(at)
-  runner.nudge()
+  host.nudge()
   useSim.setState({ breakHit: null, pokes: useSim.getState().pokes + 1 })
   publish()
 }

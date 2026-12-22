@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { parseSignal } from '../core/index.ts'
-import { checkBreaks } from './session.ts'
+import { checkBreaks } from './simHost.ts'
 import type { BreakWhen } from './simStore.ts'
 
 /** A wire whose value the test sets, with a breakpoint that waits for `when`. */
 function watched(when: BreakWhen) {
   let value = parseSignal('0000')
-  const engine = {
-    bridge: { probeTerminal: () => ({ value, conflict: false }) },
-    breaks: new Map([['p:a:out', { terminal: { kind: 'pin', part: 'a', port: 'out' }, when }]]),
-  } as unknown as Parameters<typeof checkBreaks>[0]
+  const breaks = new Map([['p:a:out', { when }]])
   return {
     tick(text: string) {
       value = parseSignal(text)
-      return checkBreaks(engine)
+      return checkBreaks(breaks, () => ({ value, conflict: false }))
     },
   }
 }

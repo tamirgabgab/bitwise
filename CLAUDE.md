@@ -211,14 +211,28 @@ keeps text files LF in the repository.
   Web Worker (`offline.ts`, `offline.worker.ts`, the jobs in
   `offlineJobs.ts`), told the page's language and dictionary; with no
   worker, or one that fails, the job runs in place with the same answer.
-  The live simulation stays on the page, since every frame reads it at
-  once. A worker is built as a module (`worker.format` in `vite.config.ts`).
+  A worker is built as a module (`worker.format` in `vite.config.ts`).
 - `session.ts` owns one `SimBridge` per circuit and the run loop; only the
   open circuit runs. `SimRunner` turns
   wall-clock time into ticks; time moves only while a change is waiting, and
-  a frame simulates at most 2000 ticks. It advances one tick at a time so
-  the timing diagram misses nothing. `useSim` holds what the chrome shows
-  (running, speed, tick, conflicts, clocks, oscillating).
+  a frame simulates at most 2000 ticks, and no more than its time budget.
+  It advances one tick at a time so the timing diagram misses nothing.
+  `useSim` holds what the chrome shows (running, speed, tick, conflicts,
+  clocks, oscillating).
+- The live simulation runs in a worker (`liveSim.worker.ts`,
+  `liveHost.ts`). What looks at every tick (the runner, the record of the
+  timing diagram, breakpoints, the heat count, step-back history) is a
+  `SimHost` (`simHost.ts`), which knows the circuit only by simulator pins.
+  The page keeps the drawing and a `JournaledSimulator` of the same shape:
+  every change made to it is written down (`SimOp`) and replayed on the
+  worker's copy, so both hand out the same ids, and the worker answers each
+  round with a snapshot that the page restores (`LiveWorker` in
+  `hostLink.ts`). The page reads every value from its own simulator at once,
+  as before; a switch shows its new value before the worker answers, and a
+  snapshot older than the last message is not restored. The record comes
+  back as changes (`RecordOp`) for a copy on the page. With no worker (tests,
+  jsdom) or one that fails, the same `SimHost` runs on the page
+  (`localLink`); `startLiveWorker` takes a stand-in worker in tests.
 - The timing diagram (`scope.ts`, `scopeRender.ts`) picks its own rows: the
   clocks, switches and outputs of the open circuit, plus any wire the user
   right-clicked (`toggleWatch` in `session.ts`). Each circuit has its own

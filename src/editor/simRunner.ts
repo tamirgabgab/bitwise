@@ -10,6 +10,9 @@ export const DEFAULT_SPEED: SimSpeed = 100
 /** The most ticks one frame may simulate, so an oscillator cannot stall the page. */
 const TICK_BUDGET = 2000
 
+/** How many ticks pass between two looks at the clock while a budget is kept. */
+const CLOCK_EVERY = 16
+
 /** The most ticks a step to the next clock edge may take before giving up. */
 const EDGE_BUDGET = 2500
 
@@ -50,18 +53,22 @@ export class SimRunner {
 
   /**
    * Lets `seconds` of real time pass at the given speed. Returns true if the
-   * simulator moved, which means the picture may have changed.
+   * simulator moved, which means the picture may have changed. With
+   * `budget`, it stops after about that many milliseconds of work, so a
+   * heavy circuit is shown often rather than seldom.
    */
-  advance(seconds: number, speed: SimSpeed): boolean {
+  advance(seconds: number, speed: SimSpeed, budget?: number): boolean {
     const sim = this.sim
     if (sim.pendingEvents === 0) {
       this.carry = 0
       this.quietAt = sim.time
       return false
     }
+    const deadline = budget === undefined ? Infinity : performance.now() + budget
+    const late = (done: number): boolean => done % CLOCK_EVERY === CLOCK_EVERY - 1 && performance.now() > deadline
     if (speed === 'max') {
       for (let i = 0; i < TICK_BUDGET && sim.pendingEvents > 0; i++) {
-        if (this.tick()) break
+        if (this.tick() || late(i)) break
       }
       return true
     }
@@ -70,7 +77,8 @@ export class SimRunner {
     if (ticks < 1) return false
     this.carry = ticks === TICK_BUDGET ? 0 : this.carry - ticks
     for (let i = 0; i < ticks; i++) {
-      if (this.tick()) {
+      if (this.tick() || late(i)) {
+        // What did not fit is let go, as past the tick budget.
         this.carry = 0
         break
       }

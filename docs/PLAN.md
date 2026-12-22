@@ -438,7 +438,7 @@ end-to-end tests, and `HANDOFF.md` notes it.
 - **DD10, sharing.** A PNG picture and printing, a read-only page to embed,
   and reading Logisim files.
 
-Status: DD1 to DD10 done. The live simulation stays on the page; long runs on a copy of a circuit go to a worker.
+Status: DD1 to DD10 done. The live simulation runs in a worker, with the page as a fallback, and long runs on a copy of a circuit go to a worker of their own.
 
 ## Sources
 

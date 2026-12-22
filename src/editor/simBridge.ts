@@ -74,6 +74,14 @@ export interface PartReading {
   readonly memory?: readonly Signal[]
 }
 
+/** Whether two parts have the same parameters, value for value. */
+function sameParams(a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>): boolean {
+  if (a === b) return true
+  const keys = Object.keys(a)
+  if (keys.length !== Object.keys(b).length) return false
+  return keys.every((key) => Object.hasOwn(b, key) && a[key] === b[key])
+}
+
 function pinKey(pin: PinRef): string {
   return `${pin.component}:${pin.port}`
 }
@@ -193,11 +201,12 @@ export class SimBridge {
   }
 
   /**
-   * The parts of the drawing that were evaluated at the current tick. A part
-   * that stands for a named circuit counts when anything inside it was.
+   * The parts of the drawing that were evaluated at the current tick, or
+   * that hold `simIds`. A part that stands for a named circuit counts when
+   * anything inside it was.
    */
-  evaluatedParts(): Set<string> {
-    return this.topParts(this.sim.evaluated)
+  evaluatedParts(simIds: Iterable<ComponentId> = this.sim.evaluated): Set<string> {
+    return this.topParts(simIds)
   }
 
   /**
@@ -226,7 +235,7 @@ export class SimBridge {
   }
 
   /** The simulator pin at a terminal of the drawing, by `terminalKey`. */
-  private refAt(key: string): PinRef | undefined {
+  pinAt(key: string): PinRef | undefined {
     const pin = this.netlist?.probes.get(key)
     const simId = pin && this.simComponent(pin.part)
     return pin && simId !== undefined ? { component: simId, port: pin.port } : undefined
@@ -249,7 +258,7 @@ export class SimBridge {
 
   /** The simulator net at a terminal of the drawing, by `terminalKey`. */
   netAt(key: string): NetId | undefined {
-    const ref = this.refAt(key)
+    const ref = this.pinAt(key)
     return ref && this.sim.netOf(ref)
   }
 
@@ -277,7 +286,7 @@ export class SimBridge {
    * its value and every pin on it. Undefined when no part is on that node.
    */
   describeTerminal(key: string): NodeReading | undefined {
-    const ref = this.refAt(key)
+    const ref = this.pinAt(key)
     if (ref === undefined) return undefined
     const sim = this.sim
     const net = sim.netOf(ref)
@@ -347,7 +356,7 @@ export class SimBridge {
    * width is left to itself.
    */
   mixedAt(key: string): boolean {
-    const ref = this.refAt(key)
+    const ref = this.pinAt(key)
     return ref !== undefined && this.mixed.has(pinKey(ref))
   }
 
@@ -356,7 +365,7 @@ export class SimBridge {
    * Undefined when no part drives or reads that node at all.
    */
   probeTerminal(key: string): Probe | undefined {
-    const ref = this.refAt(key)
+    const ref = this.pinAt(key)
     return ref && this.sim.probe(ref)
   }
 
@@ -389,7 +398,7 @@ export class SimBridge {
     for (const [key, entry] of this.mirrored) {
       const part = netlist.parts.get(key)
       // An id can come back as a different part after undo and a new edit.
-      if (part && part.type === entry.type && part.params === entry.params) continue
+      if (part && part.type === entry.type && sameParams(part.params, entry.params)) continue
       this.sim.removeComponent(entry.simId)
       this.mirrored.delete(key)
     }
