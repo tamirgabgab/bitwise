@@ -52,7 +52,7 @@ export type { KarnaughMap, TableExpression } from './expression.ts'
 export type { TruthColumn, TruthRow, TruthTable } from './truthTable.ts'
 export type { Point } from './geometry.ts'
 export { useProbe } from './probeStore.ts'
-export { EXAMPLES } from './examples.ts'
+export { EXAMPLES, LESSONS } from './examples.ts'
 export type { Example } from './examples.ts'
 export { DEFAULT_SETTINGS, MAX_CIRCUITS, MAX_ID_NUMBER, fromProjectData, isBlankProject, isSafeId, toProjectData } from './project.ts'
 export { projectSvg } from './svgExport.ts'
@@ -102,7 +102,8 @@ export { busFormatName, busFormatsFor, formatAt, readBusValue } from './busForma
 export type { BusFormat } from './document.ts'
 export type { PartReading, PinReading } from './simBridge.ts'
 export type { BreakHit, BreakWhen, BusValue } from './simStore.ts'
-export type { ScopeSignal, Span } from './scope.ts'
+export { GLITCH_TICKS, findHazards } from './scope.ts'
+export type { Hazard, ScopeSignal, Span } from './scope.ts'
 export {
   DEFAULT_SCOPE_VIEW,
   NO_MARKERS,

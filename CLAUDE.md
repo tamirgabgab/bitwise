@@ -390,6 +390,15 @@ keeps text files LF in the repository.
   there needs its counterpart, `measureText` included), and `scopeVcd`
   writes the whole record as a VCD file, one tick to a nanosecond, only at
   radix 2. The buttons are in the header of `TimingPanel`.
+- "Find glitches" in the header of `TimingPanel` rings in amber every pulse
+  of `GLITCH_TICKS` or less that goes back to the value before it
+  (`findHazards` in `scope.ts`), clocks and pulses to X or Z left out. Time
+  stops once a circuit settles, so it reads one tick past the end.
+- Lessons (`LESSONS` in `examples.ts`) are small projects whose steps
+  explain them; they are built when opened, so their notes are in the open
+  language, and `openLesson` opens them with the steps panel at the first.
+  The examples end with a small processor (a counter, a ROM, an ALU and an
+  accumulator register) whose program a test runs.
 - The meter board (`MeterBoard.tsx`) and the timing diagram's markers A and
   B live only for the session: the board in `session.ts` next to the
   watched wires, the markers in `TimingPanel`.

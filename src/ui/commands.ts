@@ -1,6 +1,7 @@
 import {
   CANVAS_LOOKS,
   EXAMPLES,
+  LESSONS,
   MAX_ZOOM,
   MIN_ZOOM,
   SUB_TYPE,
@@ -24,6 +25,7 @@ import {
   exportCircuitSvg,
   exportCircuitVerilog,
   openExample,
+  openLesson,
   openProjectFile,
   saveProjectFile,
   startNewProject,
@@ -317,6 +319,17 @@ export function listCommands(): Command[] {
           run: () => sim.setRunning(true),
         },
     {
+      id: 'sim.slow',
+      group: t('Simulation'),
+      ...titled(msg('Watch in slow motion: one tick a second')),
+      keywords: 'slow motion gate by gate propagation delay learn',
+      disabled: sim.running && sim.speed === 1,
+      run: () => {
+        sim.setSpeed(1)
+        sim.setRunning(true)
+      },
+    },
+    {
       id: 'sim.step',
       group: t('Simulation'),
       ...titled(msg('Step one tick')),
@@ -534,6 +547,17 @@ export function listCommands(): Command[] {
       detail: t(example.summary),
       keywords: 'sample demo',
       run: () => void openExample(example),
+    })
+  }
+
+  for (const lesson of LESSONS) {
+    commands.push({
+      id: `lesson.${lesson.id}`,
+      group: t('Lessons'),
+      ...titled(msg('Open lesson: {name}'), { name: t(lesson.name) }, { name: lesson.name }),
+      detail: t(lesson.summary),
+      keywords: 'learn tutorial course',
+      run: () => void openLesson(lesson),
     })
   }
 

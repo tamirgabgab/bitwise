@@ -2,6 +2,34 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "editor". */
 export const editor: Dictionary = {
+  // Lessons and the small processor (src/editor/examples.ts).
+  'Both switches are off. AND gives 1 only when both inputs are 1, OR when either is, XOR when they differ.':
+    'שני המתגים כבויים. AND נותן 1 רק כששתי הכניסות 1, ‏OR כשאחת מהן 1, ו-XOR כשהן שונות.',
+  'A is on. OR and XOR come on; AND waits for B as well.': 'A דולק. ‏OR ו-XOR נדלקים; ‏AND מחכה גם ל-B.',
+  'Only B is on. A gate does not care which input is which.': 'רק B דולק. לשער לא משנה איזו כניסה היא איזו.',
+  'Both are on. AND and OR give 1, and XOR goes off: the inputs no longer differ.':
+    'שניהם דולקים. ‏AND ו-OR נותנים 1, ו-XOR כבה: הכניסות כבר לא שונות.',
+  'Three gates': 'שלושה שערים',
+  'Two NOR gates feed each other. Turn S on to set the latch: Q comes on.':
+    'שני שערי NOR מזינים זה את זה. הדליקו את S כדי לקבוע את הנועל: ‏Q נדלק.',
+  'S is off again, and Q stays on. The loop remembers: this is one bit of memory.':
+    'S כבוי שוב, ו-Q נשאר דולק. הלולאה זוכרת: זה ביט אחד של זיכרון.',
+  'Turn R on to reset it: Q goes off.': 'הדליקו את R כדי לאפס אותו: ‏Q כבה.',
+  'R is off again, and Q stays off until the next S.': 'R כבוי שוב, ו-Q נשאר כבוי עד ה-S הבא.',
+  'A latch': 'נועל',
+  'Y is A AND NOT A, which should always be 0. Open the timing diagram and turn on Find glitches.':
+    'Y הוא A AND NOT A, שאמור להיות תמיד 0. פתחו את דיאגרמת הזמנים והפעילו את מציאת הקפיצות.',
+  'A came on. For one tick NOT A was still 1, so Y flashed on: a glitch, ringed in the timing diagram.':
+    'A נדלק. במשך טיק אחד NOT A היה עדיין 1, ולכן Y הבהב: קפיצה, מסומנת בדיאגרמת הזמנים.',
+  'A went off. NOT A comes on after A is already off, so nothing flashes this way round.':
+    'A כבה. ‏NOT A נדלק אחרי ש-A כבר כבוי, ולכן בכיוון הזה שום דבר לא מהבהב.',
+  'A glitch': 'קפיצה',
+  'What AND, OR and XOR do, one input at a time': 'מה AND, ‏OR ו-XOR עושים, כניסה אחת בכל פעם',
+  'Two NOR gates that remember one bit': 'שני שערי NOR שזוכרים ביט אחד',
+  'Why A AND NOT A can flash, seen in the timing diagram': 'למה A AND NOT A יכול להבהב, כפי שרואים בדיאגרמת הזמנים',
+  'Small processor': 'מעבד קטן',
+  'Radix 2. A program in a ROM runs an ALU on an accumulator, one instruction a clock':
+    'בסיס 2. תוכנית ב-ROM מפעילה ALU על צובר, פקודה אחת בכל פעימת שעון',
   // Challenge levels (src/editor/challenges.ts).
   'NOT from NAND': 'NOT מ-NAND',
   'Make y the opposite of a, using only NAND gates.': 'הפכו את y להיפך של a, רק בשערי NAND.',

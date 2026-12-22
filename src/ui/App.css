@@ -2060,6 +2060,23 @@ label.swatch:focus-within {
   font-weight: 600;
 }
 
+.timing-glitches {
+  flex: none;
+}
+
+.timing-glitches[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+output.timing-span {
+  flex: none;
+}
+
+output.timing-span:empty {
+  display: none;
+}
+
 .timing-span {
   flex: 1;
   color: var(--text-muted);

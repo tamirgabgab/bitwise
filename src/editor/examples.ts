@@ -1,4 +1,4 @@
-import { msg } from '../i18n/index.ts'
+import { msg, t } from '../i18n/index.ts'
 import {
   addComponent,
   addJunction,
@@ -404,6 +404,159 @@ function busCounter(): ProjectData {
   return project([circuit], circuit, { radix: 3, preset: 'kleene', showDigits: true })
 }
 
+/** A word of a ROM as its parameter keeps it: the digits from the lowest, each a digit of radix 16. */
+function romWord(bits: number, width: number): number {
+  let value = 0
+  for (let index = width - 1; index >= 0; index--) value = value * 16 + ((bits >> index) & 1)
+  return value
+}
+
+/** What the program of the small processor does, one instruction a line. */
+const PROGRAM: readonly [op: number, operand: number][] = [
+  [0, 3], // ADD 3   -> 3
+  [0, 4], // ADD 4   -> 7
+  [1, 2], // SUB 2   -> 5
+  [2, 6], // AND 6   -> 4
+  [3, 9], // OR 9    -> 13
+  [4, 15], // XOR 15 -> 2
+  [6, 0], // SHL     -> 4
+  [7, 0], // SHR     -> 2
+]
+
+/**
+ * A small processor at radix 2: a program counter steps through a ROM, each
+ * word an operation (its high four bits, for the ALU) and a number (its low
+ * four bits), and the accumulator takes what the ALU makes of itself and
+ * that number on every clock edge.
+ */
+function smallProcessor(): ProjectData {
+  const cpu = sketch()
+  const words: Record<string, number> = {}
+  PROGRAM.forEach(([op, operand], index) => {
+    words[`m${index}`] = romWord((op << 4) | operand, 8)
+  })
+  const clock = cpu.part('clock', 0, 8, { params: { half: 10 } })
+  const pc = cpu.part('counter', 8, 8, { params: { width: 4 }, label: 'PC' })
+  const rom = cpu.part('rom', 20, 8, { params: { address: 4, width: 8, ...words }, label: 'Program' })
+  const split = cpu.part('split', 30, 8, { params: { width: 8, each: 4 } })
+  const alu = cpu.part('alu', 40, 4, { params: { width: 4, select: 4 } })
+  const acc = cpu.part('register', 52, 4, { params: { width: 4 }, label: 'ACC' })
+  const shown = cpu.part('output', 64, 4, { params: { width: 4 }, label: 'ACC' })
+  const where = cpu.part('digit', 20, 20, { params: { width: 4 }, label: 'PC' })
+  const value = cpu.part('digit', 64, 12, { params: { width: 4 }, label: 'ACC' })
+  cpu.wire(`${clock}.out`, `${pc}.clk`)
+  cpu.wire(`${clock}.out`, `${acc}.clk`)
+  cpu.wire(`${pc}.q`, `${rom}.a`)
+  cpu.wire(`${pc}.q`, `${where}.in`)
+  cpu.wire(`${rom}.q`, `${split}.in`)
+  cpu.wire(`${split}.d0`, `${alu}.b`)
+  cpu.wire(`${split}.d1`, `${alu}.op`)
+  cpu.wire(`${acc}.q`, `${alu}.a`)
+  cpu.wire(`${alu}.y`, `${acc}.d`)
+  cpu.wire(`${acc}.q`, `${shown}.in`)
+  cpu.wire(`${acc}.q`, `${value}.in`)
+  cpu.note('ADD 3, ADD 4, SUB 2, AND 6, OR 9, XOR 15, SHL, SHR', 42, 24)
+  const circuit = cpu.done('k1', 'Processor')
+  return project([circuit], circuit, {})
+}
+
+/*
+ * Lessons: small circuits whose presentation steps explain them one step at
+ * a time. They are built when opened, so their notes are in the language of
+ * the interface.
+ */
+
+const GATES_NOTES = [
+  msg('Both switches are off. AND gives 1 only when both inputs are 1, OR when either is, XOR when they differ.'),
+  msg('A is on. OR and XOR come on; AND waits for B as well.'),
+  msg('Only B is on. A gate does not care which input is which.'),
+  msg('Both are on. AND and OR give 1, and XOR goes off: the inputs no longer differ.'),
+]
+
+function gatesLesson(): ProjectData {
+  const sheet = sketch()
+  const a = sheet.part('input', 0, 0, { label: 'A' })
+  const b = sheet.part('input', 0, 8, { label: 'B' })
+  const and = sheet.part('and', 12, 0)
+  const or = sheet.part('or', 12, 6)
+  const xor = sheet.part('xor', 12, 12)
+  const outs = ['AND', 'OR', 'XOR'].map((label, index) => sheet.part('output', 22, index * 6, { label }))
+  ;[and, or, xor].forEach((gate, index) => {
+    sheet.wire(`${a}.out`, `${gate}.in0`)
+    sheet.wire(`${b}.out`, `${gate}.in1`)
+    sheet.wire(`${gate}.out`, `${outs[index]}.in`)
+  })
+  const steps: Step[] = GATES_NOTES.map((note, index) => ({
+    note: t(note),
+    inputs: { [a]: index & 1, [b]: index >> 1 },
+  }))
+  const circuit = sheet.done('k1', t(msg('Three gates')), steps)
+  return project([circuit], circuit, {})
+}
+
+const LATCH_NOTES = [
+  msg('Two NOR gates feed each other. Turn S on to set the latch: Q comes on.'),
+  msg('S is off again, and Q stays on. The loop remembers: this is one bit of memory.'),
+  msg('Turn R on to reset it: Q goes off.'),
+  msg('R is off again, and Q stays off until the next S.'),
+]
+
+function latchLesson(): ProjectData {
+  const sheet = sketch()
+  const set = sheet.part('input', 0, 0, { label: 'S' })
+  const reset = sheet.part('input', 0, 10, { label: 'R' })
+  const top = sheet.part('nor', 12, 1)
+  const bottom = sheet.part('nor', 12, 9)
+  const q = sheet.part('output', 24, 9, { label: 'Q' })
+  const nq = sheet.part('output', 24, 1, { label: 'Q̄' })
+  sheet.wire(`${set}.out`, `${top}.in0`)
+  sheet.wire(`${reset}.out`, `${bottom}.in1`)
+  sheet.wire(`${bottom}.out`, `${top}.in1`)
+  sheet.wire(`${top}.out`, `${bottom}.in0`)
+  sheet.wire(`${bottom}.out`, `${q}.in`)
+  sheet.wire(`${top}.out`, `${nq}.in`)
+  const values = [
+    [1, 0],
+    [0, 0],
+    [0, 1],
+    [0, 0],
+  ]
+  const steps: Step[] = LATCH_NOTES.map((note, index) => ({
+    note: t(note),
+    inputs: { [set]: values[index][0], [reset]: values[index][1] },
+  }))
+  const circuit = sheet.done('k1', t(msg('A latch')), steps)
+  return project([circuit], circuit, {})
+}
+
+const HAZARD_NOTES = [
+  msg('Y is A AND NOT A, which should always be 0. Open the timing diagram and turn on Find glitches.'),
+  msg('A came on. For one tick NOT A was still 1, so Y flashed on: a glitch, ringed in the timing diagram.'),
+  msg('A went off. NOT A comes on after A is already off, so nothing flashes this way round.'),
+]
+
+function hazardLesson(): ProjectData {
+  const sheet = sketch()
+  const a = sheet.part('input', 0, 4, { label: 'A' })
+  const not = sheet.part('not', 10, 8)
+  const and = sheet.part('and', 20, 4)
+  const y = sheet.part('output', 30, 4, { label: 'Y' })
+  sheet.wire(`${a}.out`, `${and}.in0`)
+  sheet.wire(`${a}.out`, `${not}.in`)
+  sheet.wire(`${not}.out`, `${and}.in1`)
+  sheet.wire(`${and}.out`, `${y}.in`)
+  const steps: Step[] = HAZARD_NOTES.map((note, index) => ({ note: t(note), inputs: { [a]: index === 1 ? 1 : 0 } }))
+  const circuit = sheet.done('k1', t(msg('A glitch')), steps)
+  return project([circuit], circuit, {})
+}
+
+/** The lessons, in the order to take them. Each opens with its steps on screen. */
+export const LESSONS: readonly Example[] = [
+  { id: 'lesson-gates', name: msg('Three gates'), summary: msg('What AND, OR and XOR do, one input at a time'), build: gatesLesson },
+  { id: 'lesson-latch', name: msg('A latch'), summary: msg('Two NOR gates that remember one bit'), build: latchLesson },
+  { id: 'lesson-glitch', name: msg('A glitch'), summary: msg('Why A AND NOT A can flash, seen in the timing diagram'), build: hazardLesson },
+]
+
 export const EXAMPLES: readonly Example[] = [
   {
     id: 'binary-adder',
@@ -440,5 +593,11 @@ export const EXAMPLES: readonly Example[] = [
     name: msg('Ternary bus counter'),
     summary: msg('Radix 3. A counter counts from 00 to 22, and a register keeps a copy'),
     build: busCounter,
+  },
+  {
+    id: 'small-processor',
+    name: msg('Small processor'),
+    summary: msg('Radix 2. A program in a ROM runs an ALU on an accumulator, one instruction a clock'),
+    build: smallProcessor,
   },
 ]

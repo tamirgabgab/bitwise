@@ -2,6 +2,16 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  // Lessons (src/ui/HomeScreen.tsx, persistence.ts) and glitches (TimingPanel.tsx).
+  Lessons: 'שיעורים',
+  'The lesson “{name}”': 'השיעור “{name}”',
+  'Opened the lesson “{name}”': 'השיעור “{name}” נפתח',
+  'No glitches in view': 'אין קפיצות בתצוגה',
+  'One glitch in view': 'קפיצה אחת בתצוגה',
+  '{count} glitches in view': '{count} קפיצות בתצוגה',
+  'Ring the short pulses that come from paths of different delays meeting: the mark of a hazard':
+    'סימון הפולסים הקצרים שנוצרים כשמסלולים בעיכובים שונים נפגשים: הסימן של מצב סיכון',
+  'Find glitches': 'מציאת קפיצות',
   // Challenges (src/ui/ChallengesDialog.tsx, ChallengeBar.tsx, challengeProgress.ts).
   Challenge: 'אתגר',
   'Level {number}: {name}': 'שלב {number}: {name}',

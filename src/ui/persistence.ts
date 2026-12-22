@@ -5,6 +5,7 @@ import {
   challengeDoc,
   isBlankProject,
   projectSnapshot,
+  showStep,
   toProjectData,
   useEditor,
   useSim,
@@ -396,6 +397,16 @@ export async function openExample(example: Example): Promise<void> {
   const what = t('The example “{name}”', { name })
   if (await openAsNew(name, what, () => useEditor.getState().loadProject(example.build()))) {
     toast(t('Opened the example “{name}”', { name }))
+  }
+}
+
+/** Opens a lesson as a project of its own, with its steps on screen at the first one. */
+export async function openLesson(lesson: Example): Promise<void> {
+  const name = t(lesson.name)
+  if (await openAsNew(name, t('The lesson “{name}”', { name }), () => useEditor.getState().loadProject(lesson.build()))) {
+    useEditor.getState().setStepsOpen(true)
+    showStep(0)
+    toast(t('Opened the lesson “{name}”', { name }))
   }
 }
 

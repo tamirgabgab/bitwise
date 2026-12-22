@@ -1,6 +1,6 @@
 import { X, Z } from '../core/index.ts'
 import { busTextOf } from './busFormat.ts'
-import type { Recorder, ScopeSignal } from './scope.ts'
+import type { Hazard, Recorder, ScopeSignal } from './scope.ts'
 import type { CanvasTheme } from './theme.ts'
 import type { ValueStyle } from './valueStyle.ts'
 
@@ -26,6 +26,8 @@ export interface ScopeView {
   readonly cursor: number | null
   /** The two markers that measure between them, when placed. */
   readonly markers?: ScopeMarkers
+  /** Glitches to ring on the traces (`findHazards`), when the user asked to see them. */
+  readonly hazards?: readonly Hazard[]
 }
 
 /**
@@ -365,6 +367,23 @@ export function renderScope(
   ctx.moveTo(SCOPE_NAMES - 0.5, 0)
   ctx.lineTo(SCOPE_NAMES - 0.5, height)
   ctx.stroke()
+
+  // A glitch: an amber dashed box around the pulse, the one accent color.
+  if (view.hazards && view.hazards.length > 0) {
+    const rows = new Map(signals.map((signal, index) => [signal.key, index]))
+    ctx.strokeStyle = theme.accent
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([3, 2])
+    for (const hazard of view.hazards) {
+      const index = rows.get(hazard.key)
+      if (index === undefined || hazard.to < from || hazard.from > to) continue
+      const top = AXIS + index * rowHeight
+      const left = Math.max(SCOPE_NAMES, x(hazard.from) - 3)
+      const right = x(hazard.to) + 3
+      ctx.strokeRect(left + 0.5, top + 2.5, right - left, rowHeight - 5)
+    }
+    ctx.setLineDash([])
+  }
 
   const markers = view.markers ?? NO_MARKERS
   for (const [which, tick] of [

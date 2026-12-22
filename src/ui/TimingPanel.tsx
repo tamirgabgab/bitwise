@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import {
+  findHazards,
   DEFAULT_SCOPE_VIEW,
   NO_MARKERS,
   SCOPE_NAMES,
@@ -130,6 +131,8 @@ export function TimingPanel() {
   const cursorRef = useRef<number | null>(null)
   const redrawRef = useRef<() => void>(() => {})
   const [markers, setMarkers] = useState<ScopeMarkers>(NO_MARKERS)
+  const [glitches, setGlitches] = useState(false)
+  const glitchRef = useRef<HTMLOutputElement>(null)
   /** The marker being dragged, if one is. */
   const dragRef = useRef<'a' | 'b' | null>(null)
 
@@ -165,8 +168,22 @@ export function TimingPanel() {
         const theme = readCanvasTheme(canvas)
         look = { theme, style: makeValueStyle(settings, theme) }
       }
-      const view: ScopeView = { tickWidth, end, cursor: cursorRef.current, markers }
+      const plain: ScopeView = { tickWidth, end, cursor: cursorRef.current, markers }
+      const start = scopeStart(scene.time, width, plain)
+      const hazards = glitches
+        ? findHazards(scene.signals, scene.recorder, start, Math.min(start + scopeTicks(width, tickWidth), scene.time))
+        : undefined
+      const view: ScopeView = hazards ? { ...plain, hazards } : plain
       renderScope(ctx, width, height, ratio, look.theme, scene, view, look.style)
+      if (glitchRef.current) {
+        glitchRef.current.textContent = !hazards
+          ? ''
+          : hazards.length === 0
+            ? t('No glitches in view')
+            : hazards.length === 1
+              ? t('One glitch in view')
+              : t('{count} glitches in view', { count: hazards.length })
+      }
       if (spanRef.current) {
         const shown = scopeTicks(width, tickWidth)
         const from = scopeStart(scene.time, width, view)
@@ -208,7 +225,7 @@ export function TimingPanel() {
       document.fonts.removeEventListener('loadingdone', request)
       cancelAnimationFrame(frame)
     }
-  }, [open, rows, tickWidth, end, settings, markers])
+  }, [open, rows, tickWidth, end, settings, markers, glitches])
 
   // Ctrl and the wheel zoom; the wheel sideways, or with Shift, moves through time.
   useEffect(() => {
@@ -306,6 +323,16 @@ export function TimingPanel() {
       <header className="timing-head">
         <h2>{t('Timing')}</h2>
         <span ref={spanRef} className="timing-span" />
+        <button
+          type="button"
+          className="button timing-glitches"
+          aria-pressed={glitches}
+          title={t('Ring the short pulses that come from paths of different delays meeting: the mark of a hazard')}
+          onClick={() => setGlitches((was) => !was)}
+        >
+          {t('Find glitches')}
+        </button>
+        <output ref={glitchRef} className="timing-span" />
         {markerText(markers) !== '' && (
           <>
             <output className="timing-markers">{markerText(markers)}</output>

@@ -200,3 +200,45 @@ export class Recorder {
     return spans
   }
 }
+
+/** The longest pulse, in ticks, that counts as a glitch. */
+export const GLITCH_TICKS = 2
+
+/** A glitch on a row: a value that came and went within `GLITCH_TICKS`. */
+export interface Hazard {
+  readonly key: string
+  readonly from: number
+  readonly to: number
+}
+
+/**
+ * The glitches between two ticks: a value that lasts `GLITCH_TICKS` or less
+ * and goes back to the value before it, the mark of a hazard, where paths of
+ * different delays meet. A clock is left out: it pulses on purpose. So is a
+ * pulse to or from X or Z, which is a start or a float, not a race.
+ */
+export function findHazards(
+  signals: readonly ScopeSignal[],
+  recorder: Recorder,
+  from: number,
+  to: number,
+): Hazard[] {
+  const known = (digit: ScopeValue): boolean => typeof digit === 'string' || digit >= 0
+  const found: Hazard[] = []
+  for (const signal of signals) {
+    if (signal.kind === 'clock') continue
+    // The value before and after are needed to see the pulse go back. Time
+    // stops once a circuit settles, so the value it went back to may have
+    // begun at `to` itself: one tick past it brings that value in.
+    const spans = recorder.spans(signal.key, from - GLITCH_TICKS - 1, to + 1)
+    for (let i = 1; i + 1 < spans.length; i++) {
+      const span = spans[i]
+      if (span.to - span.from > GLITCH_TICKS || span.to > to || span.from < from) continue
+      const before = spans[i - 1].digit
+      if (before !== spans[i + 1].digit || !known(before) || !known(span.digit)) continue
+      found.push({ key: signal.key, from: span.from, to: span.to })
+    }
+  }
+  return found
+}
+

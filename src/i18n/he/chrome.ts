@@ -2,6 +2,8 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "chrome". */
 export const chrome: Dictionary = {
+  'Watch in slow motion: one tick a second': 'צפייה בהילוך איטי: טיק אחד בשנייה',
+  'Open lesson: {name}': 'פתיחת שיעור: {name}',
   'Levels to build with as few gates as you can': 'שלבים לבנות בכמה שפחות שערים',
   'Open the challenges': 'פתיחת האתגרים',
   'Flip the selection': 'היפוך הבחירה',

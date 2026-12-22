@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { X } from '../core/index.ts'
 import { addComponent, emptyDoc } from './document.ts'
-import { Recorder, scopeSignals } from './scope.ts'
+import { Recorder, findHazards, scopeSignals } from './scope.ts'
+import type { ScopeSignal } from './scope.ts'
 
 describe('scopeSignals', () => {
   it('lists the clocks, then the switches, then the outputs, top to bottom', () => {
@@ -156,3 +157,40 @@ describe('scopeSignals with cycling switches', () => {
     ])
   })
 })
+
+describe('findHazards', () => {
+  const row = (key: string, kind: ScopeSignal['kind'] = 'output'): ScopeSignal => ({
+    key,
+    name: key,
+    kind,
+    pin: { kind: 'pin', component: key, port: 'in' },
+  })
+  const play = (track: Readonly<Record<number, number>>, key = 'y'): Recorder => {
+    const recorder = new Recorder()
+    for (let tick = 0; tick <= 20; tick++) {
+      const value = Object.entries(track).filter(([at]) => Number(at) <= tick).at(-1)?.[1] ?? X
+      recorder.sample(tick, new Map([[key, value]]))
+    }
+    return recorder
+  }
+
+  it('finds a short pulse that goes back, and not a change that stays', () => {
+    const recorder = play({ 0: 0, 5: 1, 6: 0, 12: 1 })
+    expect(findHazards([row('y')], recorder, 0, 20)).toEqual([{ key: 'y', from: 5, to: 6 }])
+  })
+
+  it('finds a pulse that ends just as time stops', () => {
+    const recorder = new Recorder()
+    recorder.sample(0, new Map([['y', 0]]))
+    recorder.sample(5, new Map([['y', 1]]))
+    recorder.sample(6, new Map([['y', 0]]))
+    expect(findHazards([row('y')], recorder, 0, 6)).toEqual([{ key: 'y', from: 5, to: 6 }])
+  })
+
+  it('leaves out clocks, long pulses and the start out of X', () => {
+    expect(findHazards([row('y', 'clock')], play({ 0: 0, 5: 1, 6: 0 }), 0, 20)).toEqual([])
+    expect(findHazards([row('y')], play({ 0: 0, 5: 1, 9: 0 }), 0, 20)).toEqual([])
+    expect(findHazards([row('y')], play({ 1: 0 }), 0, 20)).toEqual([])
+  })
+})
+

@@ -77,6 +77,7 @@ and pin names (clk, Q, en, cin), and the names of formats and standards
 | settles / never settles | מתייצב / לא מתייצב |
 | flip-flop | פליפ-פלופ |
 | latch | נועל (latch) |
+| glitch | קפיצה |
 | register | רגיסטר |
 | counter | מונה |
 | multiplexer | בורר |

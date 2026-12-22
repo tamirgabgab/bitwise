@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatSignal, numberValue } from '../core/index.ts'
 import { terminalKey } from './document.ts'
-import { EXAMPLES } from './examples.ts'
+import { EXAMPLES, LESSONS } from './examples.ts'
 import { fromProjectData } from './project.ts'
 import type { LoadedProject } from './project.ts'
 import { SimBridge } from './simBridge.ts'
@@ -277,3 +277,57 @@ describe('ternary bus counter', () => {
     expect(shownText(project, bridge).Count).toBe('00')
   })
 })
+
+describe('small processor', () => {
+  it('runs its program: each clock edge does one instruction to the accumulator', () => {
+    const project = load('small-processor')
+    const doc = project.circuits[project.active].doc
+    const bridge = new SimBridge()
+    bridge.sim.setRadix(2)
+    bridge.sync(doc, project.circuits)
+    const acc = Object.values(doc.components).find((part) => part.type === 'output' && part.label === 'ACC')!
+    const seen: number[] = []
+    for (let tick = 0; tick < 400; tick++) {
+      bridge.sim.run(1)
+      const probe = bridge.probeTerminal(terminalKey({ kind: 'pin', component: acc.id, port: 'in' }))
+      const value = probe ? numberValue(probe.value, 2) : undefined
+      if (value !== undefined && value !== seen.at(-1)) seen.push(value)
+    }
+    // ADD 3, ADD 4, SUB 2, AND 6, OR 9, XOR 15, SHL, SHR.
+    expect(seen.slice(0, 9)).toEqual([0, 3, 7, 5, 4, 13, 2, 4, 2])
+  })
+})
+
+describe('lessons', () => {
+  it('each open with steps whose switches are parts of the circuit', () => {
+    for (const lesson of LESSONS) {
+      const project = fromProjectData(lesson.build())
+      const circuit = project.circuits[project.active]
+      expect(circuit.steps?.length, lesson.id).toBeGreaterThan(1)
+      for (const step of circuit.steps ?? []) {
+        for (const part of Object.keys(step.inputs)) expect(circuit.doc.components[part]?.type).toBe('input')
+      }
+    }
+  })
+
+  it('show the glitch they talk about', () => {
+    const project = fromProjectData(LESSONS[2].build())
+    const doc = project.circuits[project.active].doc
+    const bridge = new SimBridge()
+    bridge.sim.setRadix(2)
+    bridge.sync(doc, project.circuits)
+    const parts = Object.values(doc.components)
+    const a = parts.find((part) => part.label === 'A')!
+    const y = parts.find((part) => part.label === 'Y')!
+    bridge.sim.settle()
+    bridge.setInput(a.id, 1)
+    const seen: number[] = []
+    for (let tick = 0; tick < 6; tick++) {
+      bridge.sim.run(1)
+      seen.push(bridge.probeTerminal(terminalKey({ kind: 'pin', component: y.id, port: 'in' }))!.value[0])
+    }
+    expect(seen).toContain(1)
+    expect(seen.at(-1)).toBe(0)
+  })
+})
+

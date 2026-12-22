@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EXAMPLES } from '../editor/index.ts'
+import { EXAMPLES, LESSONS } from '../editor/index.ts'
 import { MAX_PROJECT_NAME, parseProject, readLocal } from '../io/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
@@ -8,6 +8,7 @@ import {
   deleteProject,
   duplicateProject,
   openExample,
+  openLesson,
   openProjectFile,
   renameProject,
   startNewProject,
@@ -180,6 +181,23 @@ function HomeBox({ close }: { close: () => void }) {
             {t('This browser is not keeping your projects right now. Save to a file to keep your work.')}
           </p>
         )}
+      </section>
+
+      <section aria-labelledby="home-lessons">
+        <h2 id="home-lessons">
+          {t('Lessons')} <span className="home-count">{LESSONS.length}</span>
+        </h2>
+        <ul className="home-grid">
+          {LESSONS.map((lesson) => (
+            <li key={lesson.id} className="home-card">
+              <button type="button" className="home-open" onClick={then(() => openLesson(lesson))}>
+                <Thumbnail cacheKey={`lesson:${lesson.id}`} data={lesson.build} />
+                <span className="home-name">{t(lesson.name)}</span>
+                <span className="home-meta">{t(lesson.summary)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="home-examples">
