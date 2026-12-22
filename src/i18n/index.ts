@@ -29,6 +29,11 @@ export function language(): Language {
   return current
 }
 
+/** The messages of the language spoken now, to hand to a worker that speaks for the page. */
+export function dictionary(): Dictionary {
+  return words
+}
+
 /** Whether the interface reads from right to left. */
 export function rightToLeft(): boolean {
   return current === 'he'

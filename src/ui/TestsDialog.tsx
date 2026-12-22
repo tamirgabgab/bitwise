@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { fillTests, parseTests, runTests, useEditor } from '../editor/index.ts'
+import { fillTestsOffline, parseTests, runTestsOffline, useEditor } from '../editor/index.ts'
 import type { TestRun } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
@@ -19,19 +19,31 @@ export function TestsDialog() {
   const text = useEditor((state) => state.circuits[state.active]?.tests ?? '')
   const [run, setRun] = useState<TestRun | undefined | null>(null)
   const [replacing, setReplacing] = useState(false)
+  // A run or a fill goes on in a worker (`offline.ts`); the buttons wait for it.
+  const [busy, setBusy] = useState(false)
   const fieldId = useId()
 
-  const start = (): void => {
+  const start = async (): Promise<void> => {
     const { doc, circuits, settings } = useEditor.getState()
-    setRun(runTests(doc, circuits, settings.radix, parseTests(text, doc, settings.radix)))
+    setBusy(true)
+    try {
+      setRun(await runTestsOffline(doc, circuits, settings.radix, parseTests(text, doc, settings.radix)))
+    } finally {
+      setBusy(false)
+    }
   }
-  const fill = (): void => {
+  const fill = async (): Promise<void> => {
     if (text.trim() !== '' && !replacing) {
       setReplacing(true)
       return
     }
     const { doc, circuits, settings } = useEditor.getState()
-    useEditor.getState().setTests(fillTests(doc, circuits, settings.radix))
+    setBusy(true)
+    try {
+      useEditor.getState().setTests(await fillTestsOffline(doc, circuits, settings.radix))
+    } finally {
+      setBusy(false)
+    }
     setReplacing(false)
     setRun(null)
   }
@@ -66,10 +78,10 @@ export function TestsDialog() {
               }}
             />
             <div className="tests-actions">
-              <button type="button" className="button button-main" onClick={start}>
-                {t('Run the tests')}
+              <button type="button" className="button button-main" disabled={busy} aria-busy={busy} onClick={() => void start()}>
+                {busy ? t('Running…') : t('Run the tests')}
               </button>
-              <button type="button" className="button" onClick={fill}>
+              <button type="button" className="button" disabled={busy} onClick={() => void fill()}>
                 {replacing ? t('Replace the table with the circuit as it is?') : t('Fill from the circuit')}
               </button>
             </div>

@@ -207,6 +207,12 @@ keeps text files LF in the repository.
   inputs on the left, outputs on the right and steering pins underneath.
   `placement.ts` says what a part starts with: a choosing part gets one way
   for every value of the radix.
+- Long runs on a copy of a circuit (a test table's run and fill) go to a
+  Web Worker (`offline.ts`, `offline.worker.ts`, the jobs in
+  `offlineJobs.ts`), told the page's language and dictionary; with no
+  worker, or one that fails, the job runs in place with the same answer.
+  The live simulation stays on the page, since every frame reads it at
+  once. A worker is built as a module (`worker.format` in `vite.config.ts`).
 - `session.ts` owns one `SimBridge` per circuit and the run loop; only the
   open circuit runs. `SimRunner` turns
   wall-clock time into ticks; time moves only while a change is waiting, and

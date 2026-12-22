@@ -67,6 +67,9 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
+  // The worker of long runs (`src/editor/offline.ts`) shares code with the
+  // page, so it is built as a module that can be split like the page.
+  worker: { format: 'es' },
   test: {
     // The simulation core is pure TypeScript, so tests run in plain Node.
     // A test of a React component (*.test.tsx) asks for jsdom in its first line.

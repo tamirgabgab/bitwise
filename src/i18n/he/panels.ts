@@ -2,6 +2,7 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  'Running…': 'רץ…',
   // The circuit library (LibraryDialog.tsx, circuitLibrary.ts).
   'Circuit library': 'ספריית מעגלים',
   'Close the library': 'סגירת הספרייה',
