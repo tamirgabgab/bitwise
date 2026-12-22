@@ -1781,6 +1781,33 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
+/* What the wire carried lately: values in a row, each with the tick it began at. */
+.probe-trail {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.probe-trail-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.probe-trail-step {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.probe-trail-step small {
+  margin-inline-start: 3px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
 /* ---- Dialog: a question that has to be answered first ---- */
 
 .dialog {
@@ -2098,6 +2125,48 @@ output.timing-span:empty {
 .timing-body canvas {
   display: block;
   width: 100%;
+}
+
+/* The list view: a line per tick at which something changed. */
+.timing-list {
+  min-height: 0;
+  overflow: auto;
+}
+
+.timing-list table {
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+
+.timing-list th,
+.timing-list td {
+  padding: 2px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.timing-list thead th {
+  position: sticky;
+  top: 0;
+  background: var(--canvas-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 500;
+}
+
+.timing-list tbody th {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
+.timing-list td.changed {
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* The top edge of the panel, wide enough to catch with the pointer. */

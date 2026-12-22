@@ -394,6 +394,15 @@ keeps text files LF in the repository.
   of `GLITCH_TICKS` or less that goes back to the value before it
   (`findHazards` in `scope.ts`), clocks and pulses to X or Z left out. Time
   stops once a circuit settles, so it reads one tick past the end.
+- Seeing values over time: the probe shows what the wire carried lately
+  (`WireTrail` in `trail.ts`, noted per net on each `publish`, with the
+  tick each value began); the timing panel's List button shows the record
+  as a logic analyzer lists it (`listLines`, `TimingList.tsx`, the latest
+  `MAX_LIST_LINES`); a bus row opens to a row per digit by a click on its
+  name (`toggleBusDigits`, rows `digitRows`, keys `digitKey`), and the
+  digit rows keep the bus's past (`Recorder.backfill`); the heat map
+  (`useSim.heatShown`, the status bar) counts evaluations per part while
+  it is on (`heatOfParts`) and tints parts in amber, the busiest deepest.
 - Lessons (`LESSONS` in `examples.ts`) are small projects whose steps
   explain them; they are built when opened, so their notes are in the open
   language, and `openLesson` opens them with the steps panel at the first.

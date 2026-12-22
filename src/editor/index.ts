@@ -83,6 +83,11 @@ export {
   readPart,
   isWatched,
   toggleWatch,
+  toggleBusDigits,
+  isBusOpened,
+  wireTrail,
+  heatOfParts,
+  clearHeat,
   currentProblems,
   isMetered,
   meterReadings,
@@ -98,12 +103,13 @@ export {
   switchValue,
 } from './session.ts'
 export type { MeterReading, NodeInfo, ProbedPin } from './session.ts'
-export { busFormatName, busFormatsFor, formatAt, readBusValue } from './busFormat.ts'
+export type { TrailStep } from './trail.ts'
+export { busFormatName, busFormatsFor, busTextOf, formatAt, readBusValue } from './busFormat.ts'
 export type { BusFormat } from './document.ts'
 export type { PartReading, PinReading } from './simBridge.ts'
 export type { BreakHit, BreakWhen, BusValue } from './simStore.ts'
-export { GLITCH_TICKS, findHazards } from './scope.ts'
-export type { Hazard, ScopeSignal, Span } from './scope.ts'
+export { GLITCH_TICKS, MAX_LIST_LINES, digitOf, findHazards, listLines } from './scope.ts'
+export type { Hazard, ListLine, ScopeSignal, ScopeValue, Span } from './scope.ts'
 export {
   DEFAULT_SCOPE_VIEW,
   NO_MARKERS,

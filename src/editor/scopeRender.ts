@@ -277,7 +277,25 @@ export function renderScope(
     ctx.font = `500 12px ${FONT}`
     ctx.textAlign = 'left'
     ctx.fillStyle = signal.kind === 'wire' ? theme.wire : theme.ink
-    ctx.fillText(clip(signal.name, 11), 10, top + rowHeight / 2 + 1)
+    if (signal.width !== undefined) {
+      // A bus: a small triangle that points down while it is opened to its digits.
+      const opened = signals[index + 1]?.digit !== undefined
+      const cy = top + rowHeight / 2
+      ctx.beginPath()
+      if (opened) {
+        ctx.moveTo(2, cy - 2)
+        ctx.lineTo(8, cy - 2)
+        ctx.lineTo(5, cy + 2)
+      } else {
+        ctx.moveTo(3, cy - 3)
+        ctx.lineTo(7, cy)
+        ctx.lineTo(3, cy + 3)
+      }
+      ctx.closePath()
+      ctx.fill()
+    }
+    if (signal.digit !== undefined) ctx.fillText(clip(signal.name, 10), 18, top + rowHeight / 2 + 1)
+    else ctx.fillText(clip(signal.name, 11), 10, top + rowHeight / 2 + 1)
 
     const spans = recorder.spans(signal.key, from, Math.max(to, from + 1))
     let previous: number | undefined

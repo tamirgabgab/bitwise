@@ -200,6 +200,21 @@ export class SimBridge {
     return this.topParts(this.sim.evaluated)
   }
 
+  /**
+   * Counts per simulator component added up per part of the drawing; a
+   * part that stands for a named circuit gets the sum of what is inside.
+   */
+  partCounts(counts: ReadonlyMap<ComponentId, number>): Map<string, number> {
+    const parts = new Map<string, number>()
+    for (const [simId, count] of counts) {
+      const path = this.pathOf(simId)
+      if (path === undefined) continue
+      const part = path.split('/')[0]
+      parts.set(part, (parts.get(part) ?? 0) + count)
+    }
+    return parts
+  }
+
   /** The parts of the drawing that hold these simulator components. */
   private topParts(simIds: Iterable<ComponentId>): Set<string> {
     const parts = new Set<string>()

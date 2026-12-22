@@ -55,6 +55,8 @@ export interface SimState {
   readonly criticalShown: boolean
   /** Whether the canvas lights up what the selection drives and what drives it. */
   readonly coneShown: boolean
+  /** Whether the canvas tints each part by how often it was evaluated. */
+  readonly heatShown: boolean
   /** True when there is an earlier tick to step back to. */
   readonly canStepBack: boolean
   /** The breakpoints of the open circuit, by `terminalKey`. */
@@ -71,6 +73,7 @@ export interface SimState {
   setScopeOpen(open: boolean): void
   setCriticalShown(shown: boolean): void
   setConeShown(shown: boolean): void
+  setHeatShown(shown: boolean): void
 }
 
 export const useSim = create<SimState>()((set) => ({
@@ -88,6 +91,7 @@ export const useSim = create<SimState>()((set) => ({
   depth: 0,
   criticalShown: false,
   coneShown: false,
+  heatShown: false,
   canStepBack: false,
   breakpoints: {},
   breakHit: null,
@@ -105,6 +109,9 @@ export const useSim = create<SimState>()((set) => ({
   },
   setConeShown(coneShown) {
     set({ coneShown })
+  },
+  setHeatShown(heatShown) {
+    set({ heatShown })
   },
   setScopeOpen(scopeOpen) {
     set({ scopeOpen })

@@ -2,6 +2,9 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "parts". */
 export const parts: Dictionary = {
+  // What the wire carried lately (src/ui/ProbeBubble.tsx).
+  Lately: 'לאחרונה',
+  'From tick {tick}': 'מטיק {tick}',
   // The color of a net (src/ui/Inspector.tsx).
   None: 'בלי',
   'Net color': 'צבע הרשת',

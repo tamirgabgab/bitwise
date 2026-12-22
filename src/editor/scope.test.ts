@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { X } from '../core/index.ts'
 import { addComponent, emptyDoc } from './document.ts'
-import { Recorder, findHazards, scopeSignals } from './scope.ts'
+import { Recorder, digitOf, findHazards, listLines, scopeSignals } from './scope.ts'
 import type { ScopeSignal } from './scope.ts'
 
 describe('scopeSignals', () => {
@@ -158,13 +158,14 @@ describe('scopeSignals with cycling switches', () => {
   })
 })
 
+const row = (key: string, kind: ScopeSignal['kind'] = 'output'): ScopeSignal => ({
+  key,
+  name: key,
+  kind,
+  pin: { kind: 'pin', component: key, port: 'in' },
+})
+
 describe('findHazards', () => {
-  const row = (key: string, kind: ScopeSignal['kind'] = 'output'): ScopeSignal => ({
-    key,
-    name: key,
-    kind,
-    pin: { kind: 'pin', component: key, port: 'in' },
-  })
   const play = (track: Readonly<Record<number, number>>, key = 'y'): Recorder => {
     const recorder = new Recorder()
     for (let tick = 0; tick <= 20; tick++) {
@@ -191,6 +192,38 @@ describe('findHazards', () => {
     expect(findHazards([row('y', 'clock')], play({ 0: 0, 5: 1, 6: 0 }), 0, 20)).toEqual([])
     expect(findHazards([row('y')], play({ 0: 0, 5: 1, 9: 0 }), 0, 20)).toEqual([])
     expect(findHazards([row('y')], play({ 1: 0 }), 0, 20)).toEqual([])
+  })
+})
+
+describe('digits of a bus and the list view', () => {
+  it('reads one digit of a recorded bus, the least significant at 0', () => {
+    expect(digitOf('1A0', 0)).toBe(0)
+    expect(digitOf('1A0', 1)).toBe(10)
+    expect(digitOf('1A0', 2)).toBe(1)
+    expect(digitOf('1X0', 1)).toBe('X')
+    expect(digitOf('Z0', 1)).toBe('Z')
+  })
+
+  it('backfills a digit from a bus, merging repeats', () => {
+    const recorder = new Recorder()
+    recorder.sample(0, new Map([['b', '10']]))
+    recorder.sample(3, new Map([['b', '11']]))
+    recorder.sample(5, new Map([['b', '01']]))
+    recorder.backfill('b#1', 'b', (value) => digitOf(value, 1))
+    expect(recorder.spans('b#1', 0, 8)).toEqual([
+      { from: 0, to: 5, digit: 1 },
+      { from: 5, to: 8, digit: 0 },
+    ])
+  })
+
+  it('lists a line for each tick at which a row changed', () => {
+    const recorder = new Recorder()
+    recorder.sample(0, new Map([['a', 0], ['b', 0]]))
+    recorder.sample(2, new Map([['a', 1], ['b', 0]]))
+    recorder.sample(4, new Map([['a', 1], ['b', 1]]))
+    const lines = listLines([row('a'), row('b')], recorder, 0, 4)
+    expect(lines.map((line) => line.tick)).toEqual([0, 2, 4])
+    expect(lines[1]).toEqual({ tick: 2, values: [1, 0], changed: [true, false] })
   })
 })
 

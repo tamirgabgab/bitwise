@@ -7,8 +7,11 @@ import {
   useEditor,
   useProbe,
   useSim,
+  busTextOf,
+  formatAt,
+  wireTrail,
 } from '../editor/index.ts'
-import type { ProbedPin, ProjectSettings } from '../editor/index.ts'
+import type { ProbedPin, ProjectSettings, Terminal } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { partTitle, pinName, portLabel } from './probeText.ts'
 
@@ -58,6 +61,36 @@ function PinLine({
 }
 
 /**
+ * What the wire carried before, oldest first, each value with the tick it
+ * began at. Nothing when the wire never changed.
+ */
+function Trail({ terminal }: { terminal: Terminal }) {
+  const steps = wireTrail(terminal)
+  if (steps.length < 2) return null
+  const { doc, settings } = useEditor.getState()
+  const format = formatAt(doc, terminal)
+  const text = (value: string): string =>
+    value === 'X!' ? 'X' : value.length > 1 ? busTextOf(value, settings.radix, format) : value
+  return (
+    <p className="probe-trail">
+      <span className="probe-trail-label">{t('Lately')}</span>
+      <span className="probe-trail-steps" dir="ltr">
+        {steps.map((step) => (
+          <span
+            key={step.tick}
+            className="probe-trail-step"
+            title={t('From tick {tick}', { tick: step.tick })}
+          >
+            {text(step.text)}
+            <small>@{step.tick}</small>
+          </span>
+        ))}
+      </span>
+    </p>
+  )
+}
+
+/**
  * The probe: a small bubble beside the pointer that says what the wire under
  * it carries, what the wire is called and which outputs drive it. Over a pin
  * it also names the pin and gives the pin's own value.
@@ -89,6 +122,7 @@ export function ProbeBubble() {
         <span className="probe-value">{signalText(info.signal, settings)}</span>
         <span className="probe-name">{info.name}</span>
       </p>
+      <Trail terminal={at.terminal} />
       {info.conflict && <p className="probe-conflict">{t('Conflict: its outputs disagree')}</p>}
       {info.mixed && (
         <p className="probe-conflict">{t('Pins of different widths are wired together here')}</p>

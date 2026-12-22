@@ -27,6 +27,7 @@ import {
   criticalMarks,
   currentBridge,
   evaluatedParts,
+  heatOfParts,
   holdButton,
   pokeInput,
   typeOnKeyboard,
@@ -265,7 +266,8 @@ export class CanvasController {
           state.running !== previous.running ||
           state.speed !== previous.speed ||
           state.criticalShown !== previous.criticalShown ||
-          state.coneShown !== previous.coneShown
+          state.coneShown !== previous.coneShown ||
+          state.heatShown !== previous.heatShown
         ) {
           this.requestDraw()
         }
@@ -420,6 +422,7 @@ export class CanvasController {
       marks: breakpointMarks(doc),
       guides: mode.kind === 'move' ? this.guides : undefined,
       cone: useSim.getState().coneShown ? this.coneOf(doc, state.selection) : undefined,
+      heat: useSim.getState().heatShown ? heatOfParts() : undefined,
       gates: state.gateStyle,
     })
   }

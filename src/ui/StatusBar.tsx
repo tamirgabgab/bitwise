@@ -1,4 +1,4 @@
-import { SUB_TYPE, drawingProblems, isAnnotation, useEditor, useSim, valueText } from '../editor/index.ts'
+import { SUB_TYPE, clearHeat, drawingProblems, isAnnotation, useEditor, useSim, valueText } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { problemName } from './parts.ts'
@@ -39,6 +39,7 @@ export function StatusBar() {
   const gates = useSim((state) => state.gates)
   const depth = useSim((state) => state.depth)
   const criticalShown = useSim((state) => state.criticalShown)
+  const heatShown = useSim((state) => state.heatShown)
   const breakHit = useSim((state) => state.breakHit)
   const settings = useEditor((state) => state.settings)
   const problems = useEditor((state) => drawingProblems(state.doc, problemName).length)
@@ -155,6 +156,24 @@ export function StatusBar() {
                 : t('{count} gates, depth {depth}', { count: gates, depth })}
             </button>
           ))}
+        {gates > 0 && (
+          <button
+            type="button"
+            className="cost cost-button"
+            aria-pressed={heatShown}
+            title={
+              heatShown
+                ? t('Stop tinting the parts by how busy they are')
+                : t('Tint each part by how often it changed since now: the busiest the deepest')
+            }
+            onClick={() => {
+              if (!heatShown) clearHeat()
+              useSim.getState().setHeatShown(!heatShown)
+            }}
+          >
+            {t('Heat map')}
+          </button>
+        )}
         {/* Saving is the quiet default; only its failure is worth a word. */}
         {!stored && (
           <span

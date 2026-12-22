@@ -19,6 +19,36 @@ export interface ScopeSignal {
   readonly pin: Terminal
   /** How the row writes a bus, from the wires at its pin. */
   readonly format?: BusFormat
+  /** How many digits the row carries, when it is a bus. */
+  readonly width?: number
+  /** For a row that is one digit of a bus: which digit, 0 the least significant. */
+  readonly digit?: number
+}
+
+/** The key of the row for one digit of the bus row `key`. */
+export function digitKey(key: string, digit: number): string {
+  return `${key}#${digit}`
+}
+
+/**
+ * The rows of a bus opened to its digits, the most significant first, as
+ * the bus writes them. Each reads the same pin and picks its digit.
+ */
+export function digitRows(bus: ScopeSignal, width: number): ScopeSignal[] {
+  const rows: ScopeSignal[] = []
+  for (let digit = width - 1; digit >= 0; digit--) {
+    rows.push({ key: digitKey(bus.key, digit), name: `${bus.name}[${digit}]`, kind: bus.kind, pin: bus.pin, digit })
+  }
+  return rows
+}
+
+/** The digit at `index` (0 the least significant) of a bus value as recorded. */
+export function digitOf(value: ScopeValue, index: number): ScopeValue {
+  if (typeof value !== 'string') return index === 0 ? value : 'X'
+  const char = value[value.length - 1 - index]
+  if (char === undefined || char === 'X') return 'X'
+  if (char === 'Z') return 'Z'
+  return parseInt(char, 16)
 }
 
 function idNumber(id: string): number {
@@ -169,6 +199,23 @@ export class Recorder {
     }
   }
 
+  /**
+   * Starts the record of `key` from what `from` carried, each value turned
+   * by `pick`. A bus opened to its digits keeps its past this way.
+   */
+  backfill(key: string, from: string, pick: (value: ScopeValue) => ScopeValue): void {
+    const source = this.tracks.get(from)
+    if (!source) return
+    const track: Track = { times: [], digits: [] }
+    source.times.forEach((time, index) => {
+      const value = pick(source.digits[index])
+      if (track.digits.at(-1) === value) return
+      track.times.push(time)
+      track.digits.push(value)
+    })
+    this.tracks.set(key, track)
+  }
+
   /** What a signal carried at `tick`, or undefined before it was first seen. */
   valueAt(key: string, tick: number): ScopeValue | undefined {
     const track = this.tracks.get(key)
@@ -240,5 +287,42 @@ export function findHazards(
     }
   }
   return found
+}
+
+/** One line of the list view: a tick at which a row changed, and what every row held then. */
+export interface ListLine {
+  readonly tick: number
+  readonly values: readonly (ScopeValue | undefined)[]
+  /** Which rows changed at this tick. */
+  readonly changed: readonly boolean[]
+}
+
+/** The most lines the list view shows. */
+export const MAX_LIST_LINES = 200
+
+/**
+ * The timing diagram as a logic analyzer lists it: a line for every tick
+ * at which some row changed, between `from` and `to`, the latest
+ * `MAX_LIST_LINES` of them.
+ */
+export function listLines(
+  signals: readonly ScopeSignal[],
+  recorder: Recorder,
+  from: number,
+  to: number,
+): ListLine[] {
+  const ticks = new Set<number>()
+  for (const signal of signals) {
+    for (const span of recorder.spans(signal.key, from, to + 1)) ticks.add(span.from)
+  }
+  const sorted = [...ticks].sort((a, b) => a - b).slice(-MAX_LIST_LINES)
+  return sorted.map((tick) => {
+    const values = signals.map((signal) => recorder.valueAt(signal.key, tick))
+    const changed = signals.map((signal, index) => {
+      const before = tick > 0 ? recorder.valueAt(signal.key, tick - 1) : undefined
+      return values[index] !== undefined && before !== values[index]
+    })
+    return { tick, values, changed }
+  })
 }
 

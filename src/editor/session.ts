@@ -8,7 +8,7 @@ import type { BusFormat, CircuitDoc, Terminal } from './document.ts'
 import type { Point } from './geometry.ts'
 import { toProjectData } from './project.ts'
 import type { ProjectData } from './project.ts'
-import { Recorder, scopeSignals } from './scope.ts'
+import { Recorder, digitKey, digitOf, digitRows, scopeSignals } from './scope.ts'
 import type { PartNamer } from './editNames.ts'
 import { readLiveValues } from './liveValues.ts'
 import { circuitProblems } from './problems.ts'
@@ -21,6 +21,10 @@ import { useSim } from './simStore.ts'
 import type { BreakHit, BreakWhen } from './simStore.ts'
 import type { InputValue } from './steps.ts'
 import { useEditor } from './store.ts'
+import { WireTrail } from './trail.ts'
+import type { TrailStep } from './trail.ts'
+import { pinWidth } from './widths.ts'
+import type { ComponentId } from '../core/index.ts'
 import type { EditorState } from './store.ts'
 import type { View } from './view.ts'
 
@@ -78,6 +82,12 @@ interface Engine {
   critical: CriticalMarks | undefined
   /** The rows of the timing diagram, for the drawing they were made from. */
   rows: { readonly doc: CircuitDoc; readonly list: readonly ScopeSignal[] } | undefined
+  /** The bus rows of the timing diagram opened to their digits, by row key. */
+  readonly opened: Set<string>
+  /** The last values of every net, for the probe. */
+  readonly trail: WireTrail
+  /** How often each simulator part was evaluated since the heat map was turned on. */
+  readonly heat: Map<ComponentId, number>
 }
 
 /** What the canvas marks of the longest path: parts and wires, by id. */
@@ -91,7 +101,7 @@ export interface CriticalMarks {
  * added wires. Kept until the drawing changes or `watchesChanged` is called,
  * since every tick asks for them.
  */
-function scopeRows(engine: Pick<Engine, 'watches' | 'rows'>, doc: CircuitDoc): readonly ScopeSignal[] {
+function scopeRows(engine: Pick<Engine, 'watches' | 'rows' | 'opened'>, doc: CircuitDoc): readonly ScopeSignal[] {
   if (engine.rows?.doc === doc) return engine.rows.list
   const added = [...engine.watches].map(
     ([key, watch]): ScopeSignal => ({
@@ -102,7 +112,12 @@ function scopeRows(engine: Pick<Engine, 'watches' | 'rows'>, doc: CircuitDoc): r
       format: formatAt(doc, watch.terminal),
     }),
   )
-  const list = added.length === 0 ? scopeSignals(doc) : [...scopeSignals(doc), ...added]
+  const list: ScopeSignal[] = []
+  for (const row of [...scopeSignals(doc), ...added]) {
+    const width = pinWidth(doc, row.pin) ?? 1
+    list.push(width > 1 ? { ...row, width } : row)
+    if (width > 1 && engine.opened.has(row.key)) list.push(...digitRows(row, width))
+  }
   engine.rows = { doc, list }
   return list
 }
@@ -147,8 +162,11 @@ function record(engine: Engine, doc: CircuitDoc | undefined): void {
   const values = new Map<string, ScopeValue>()
   for (const signal of scopeRows(engine, doc)) {
     const probe = bridge.probeTerminal(terminalKey(signal.pin))
-    // A bus goes into the record as its digits written out.
-    if (probe) values.set(signal.key, probe.value.length > 1 ? formatSignal(probe.value) : probe.value[0])
+    if (!probe) continue
+    // A bus goes into the record as its digits written out, and a row for
+    // one of its digits as that digit.
+    if (signal.digit !== undefined) values.set(signal.key, probe.value[signal.digit] ?? Z)
+    else values.set(signal.key, probe.value.length > 1 ? formatSignal(probe.value) : probe.value[0])
   }
   recorder.sample(bridge.sim.time, values)
 }
@@ -171,8 +189,12 @@ function engineOf(id: string, radix: number): Engine {
     const watches = new Map<string, Watch>()
     const meters = new Map<string, Watch>()
     // Only the open circuit runs, so its drawing is the one in the store.
+    const heat = new Map<ComponentId, number>()
     const runner = new SimRunner(bridge.sim, () => {
       record(made, useEditor.getState().circuits[id]?.doc)
+      if (useSim.getState().heatShown) {
+        for (const part of bridge.sim.evaluated) heat.set(part, (heat.get(part) ?? 0) + 1)
+      }
       const hit = checkBreaks({ bridge, breaks })
       if (hit) useSim.setState({ running: false, breakHit: hit })
       return hit !== null
@@ -187,6 +209,9 @@ function engineOf(id: string, radix: number): Engine {
       cost: { gates: 0, depth: 0 },
       critical: undefined,
       rows: undefined,
+      opened: new Set(),
+      trail: new WireTrail(),
+      heat,
     }
     engine = made
     engines.set(id, engine)
@@ -197,6 +222,76 @@ function engineOf(id: string, radix: number): Engine {
 function current(): Engine {
   const state = useEditor.getState()
   return engineOf(state.active, state.settings.radix)
+}
+
+/** Notes what every net of the open drawing carries now, for the probe's trail. */
+function noteTrail(engine: Engine, doc: CircuitDoc): void {
+  const { bridge, trail } = engine
+  const values = new Map<number, string>()
+  for (const wire of Object.values(doc.wires)) {
+    const key = terminalKey(wire.from)
+    const net = bridge.netAt(key)
+    if (net === undefined || values.has(net)) continue
+    const probe = bridge.probeTerminal(key)
+    if (probe) values.set(net, probe.conflict ? 'X!' : formatSignal(probe.value))
+  }
+  trail.note(bridge.sim.time, values)
+}
+
+/**
+ * What the wire at `terminal` carried lately, oldest first, as digits
+ * written out ('X!' for a conflict), with the tick each began.
+ */
+export function wireTrail(terminal: Terminal): readonly TrailStep[] {
+  const { bridge, trail } = current()
+  const net = bridge.netAt(terminalKey(terminal))
+  return net === undefined ? [] : trail.recent(net)
+}
+
+/** Whether the bus row `key` of the timing diagram is opened to its digits. */
+export function isBusOpened(key: string): boolean {
+  return current().opened.has(key)
+}
+
+/**
+ * Opens a bus row of the timing diagram to a row per digit, or closes it.
+ * The digit rows start with the past the bus row has.
+ */
+export function toggleBusDigits(key: string): void {
+  const engine = current()
+  const doc = useEditor.getState().doc
+  if (engine.opened.delete(key)) {
+    watchesChanged(engine)
+  } else {
+    engine.opened.add(key)
+    watchesChanged(engine)
+    for (const row of scopeRows(engine, doc)) {
+      if (row.digit === undefined || row.key !== digitKey(key, row.digit)) continue
+      const digit = row.digit
+      engine.recorder.backfill(row.key, key, (value) => digitOf(value, digit))
+    }
+  }
+  record(engine, doc)
+  publishMarks()
+}
+
+/**
+ * How busy each part of the open drawing was since the heat map was turned
+ * on: from 0 to 1, the busiest at 1. Parts never evaluated are left out.
+ */
+export function heatOfParts(): ReadonlyMap<string, number> {
+  const { bridge, heat } = current()
+  const counts = bridge.partCounts(heat)
+  let most = 0
+  for (const count of counts.values()) most = Math.max(most, count)
+  const levels = new Map<string, number>()
+  if (most > 0) for (const [part, count] of counts) levels.set(part, count / most)
+  return levels
+}
+
+/** Starts the count of the heat map over. */
+export function clearHeat(): void {
+  current().heat.clear()
 }
 
 /** The simulator bridge of the circuit that is open. */
@@ -211,6 +306,7 @@ function publish(): void {
   const sim = bridge.sim
   const { doc } = useEditor.getState()
   record(engine, doc)
+  noteTrail(engine, doc)
   const shown = useSim.getState()
   const costChanged = shown.gates !== cost.gates || shown.depth !== cost.depth
   // With no longest path left, the button that marks it is gone too: so is the mark.
@@ -653,6 +749,7 @@ export function stepBack(): void {
     return
   }
   recorder.rewind(bridge.sim.time)
+  current().trail.rewind(bridge.sim.time)
   for (const point of breaks.values()) delete point.last
   useSim.setState({ breakHit: null, pokes: useSim.getState().pokes + 1 })
   publish()
@@ -673,6 +770,7 @@ export function stepToClockEdge(): void {
 export function restartSimulation(): void {
   const { bridge, runner } = current()
   bridge.sim.restart()
+  current().heat.clear()
   runner.forget()
   runner.nudge()
   for (const point of current().breaks.values()) delete point.last

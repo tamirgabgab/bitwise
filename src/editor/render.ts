@@ -66,6 +66,11 @@ export interface Scene {
    * fades.
    */
   readonly cone?: ConeMarks
+  /**
+   * How busy each part was, from 0 to 1, for the heat map: a part is
+   * tinted in amber, the busiest the deepest.
+   */
+  readonly heat?: ReadonlyMap<string, number>
   /** Leave the grid out, as for a picture of the circuit. */
   readonly paper?: boolean
   /** How gates are drawn; ANSI shapes when left out. */
@@ -705,6 +710,14 @@ export function renderScene(
       ctx.roundRect(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad, radius)
       paint()
       ctx.restore()
+    }
+    const heat = scene.heat?.get(component.id)
+    if (heat !== undefined) {
+      ctx.globalAlpha = 0.12 + 0.6 * heat
+      ring(0.6, 0.6, () => {
+        ctx.fillStyle = theme.accent
+        ctx.fill()
+      })
     }
     ctx.globalAlpha = scene.cone && !scene.cone.parts.has(component.id) ? FADED : 1
     if (selected || scene.cone?.ahead.has(component.id)) {

@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Terminal, WireEnd } from './document.ts'
 import {
+  clearHeat,
   criticalMarks,
   currentScope,
+  heatOfParts,
+  isBusOpened,
+  setSwitch,
+  toggleBusDigits,
+  wireTrail,
   describeNode,
   isMetered,
   isWatched,
@@ -138,3 +144,54 @@ describe('the meter board', () => {
     expect(meterReadings()).toEqual([])
   })
 })
+
+describe('a bus opened to its digits', () => {
+  it('gets a row per digit that keeps the past of the bus', () => {
+    editor().addComponent('input', { x: 0, y: 0 })
+    editor().setParams('c1', { width: 3 })
+    const bus = currentScope().signals.find((row) => row.key === 'c1')!
+    expect(bus.width).toBe(3)
+    setSwitch('c1', '101')
+    stepSimulation()
+    setSwitch('c1', '011')
+    stepSimulation()
+    toggleBusDigits('c1')
+    expect(isBusOpened('c1')).toBe(true)
+    const scope = currentScope()
+    const digits = scope.signals.filter((row) => row.digit !== undefined)
+    expect(digits.map((row) => row.name)).toEqual(['c1[2]', 'c1[1]', 'c1[0]'].map((name) => name.replace('c1', bus.name)))
+    const top = digits[0]
+    // Digit 2 was 1 before the change and 0 after it (X until the switch first took effect).
+    expect(scope.recorder.spans(top.key, 0, scope.time + 1).map((span) => span.digit).slice(-2)).toEqual([1, 0])
+    toggleBusDigits('c1')
+    expect(currentScope().signals.some((row) => row.digit !== undefined)).toBe(false)
+  })
+})
+
+describe('the heat map and the trail', () => {
+  it('counts how often each part was evaluated while it is shown', () => {
+    inverter()
+    useSim.getState().setHeatShown(true)
+    clearHeat()
+    for (let flip = 0; flip < 3; flip++) {
+      setSwitch('c1', flip % 2)
+      for (let i = 0; i < 3; i++) stepSimulation()
+    }
+    const heat = heatOfParts()
+    expect(heat.get('c2')).toBeGreaterThan(0)
+    expect(Math.max(...heat.values())).toBe(1)
+    useSim.getState().setHeatShown(false)
+  })
+
+  it('remembers what a wire carried lately', () => {
+    inverter()
+    for (let flip = 0; flip < 3; flip++) {
+      setSwitch('c1', flip % 2)
+      for (let i = 0; i < 3; i++) stepSimulation()
+    }
+    const trail = wireTrail(pin('c2', 'out'))
+    expect(trail.length).toBeGreaterThan(1)
+    expect(trail.at(-1)!.text).toBe('1')
+  })
+})
+

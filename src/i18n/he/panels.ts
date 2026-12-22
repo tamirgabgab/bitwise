@@ -2,6 +2,14 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  // The list view and buses opened to their digits (TimingList.tsx, TimingPanel.tsx).
+  'Nothing has changed yet.': 'עדיין שום דבר לא השתנה.',
+  Tick: 'טיק',
+  'Click to close this bus': 'לחיצה סוגרת את האפיק',
+  'Click to open this bus to its digits': 'לחיצה פותחת את האפיק לספרות שלו',
+  'List every change as a logic analyzer does, a line for each tick':
+    'רשימה של כל שינוי כמו במנתח לוגי, שורה לכל טיק',
+  List: 'רשימה',
   // Lessons (src/ui/HomeScreen.tsx, persistence.ts) and glitches (TimingPanel.tsx).
   Lessons: 'שיעורים',
   'The lesson “{name}”': 'השיעור “{name}”',

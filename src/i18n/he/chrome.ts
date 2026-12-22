@@ -2,6 +2,15 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "chrome". */
 export const chrome: Dictionary = {
+  // The heat map (src/ui/StatusBar.tsx, commands.ts).
+  'Stop tinting the parts by how busy they are': 'הפסקת הצביעה של הרכיבים לפי כמה הם עסוקים',
+  'Tint each part by how often it changed since now: the busiest the deepest':
+    'צביעה של כל רכיב לפי כמה פעמים השתנה מעכשיו: העסוק ביותר בגוון העמוק ביותר',
+  'Heat map': 'מפת חום',
+  'Hide the heat map': 'הסתרת מפת החום',
+  'Show the heat map': 'הצגת מפת החום',
+  'Tints each part by how often it changed since the map was turned on':
+    'צובעת כל רכיב לפי כמה פעמים השתנה מאז שהמפה הופעלה',
   'Watch in slow motion: one tick a second': 'צפייה בהילוך איטי: טיק אחד בשנייה',
   'Open lesson: {name}': 'פתיחת שיעור: {name}',
   'Levels to build with as few gates as you can': 'שלבים לבנות בכמה שפחות שערים',

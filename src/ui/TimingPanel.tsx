@@ -23,6 +23,8 @@ import {
   scopeSvg,
   scopeVcd,
   scopeZoom,
+  isBusOpened,
+  toggleBusDigits,
   unwatchRow,
   useEditor,
   useSim,
@@ -33,6 +35,7 @@ import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { CloseIcon, PauseIcon, PictureIcon, PlayIcon, SaveIcon, ZoomInIcon, ZoomOutIcon } from './icons.tsx'
 import { clampPanelHeight } from './panelSize.ts'
+import { TimingList } from './TimingList.tsx'
 import { toast } from './toasts.ts'
 
 /** The name the files of the open circuit's diagram take. */
@@ -132,6 +135,8 @@ export function TimingPanel() {
   const redrawRef = useRef<() => void>(() => {})
   const [markers, setMarkers] = useState<ScopeMarkers>(NO_MARKERS)
   const [glitches, setGlitches] = useState(false)
+  /** Whether the panel lists the changes, as a logic analyzer does, instead of drawing them. */
+  const [listed, setListed] = useState(false)
   const glitchRef = useRef<HTMLOutputElement>(null)
   /** The marker being dragged, if one is. */
   const dragRef = useRef<'a' | 'b' | null>(null)
@@ -225,7 +230,7 @@ export function TimingPanel() {
       document.fonts.removeEventListener('loadingdone', request)
       cancelAnimationFrame(frame)
     }
-  }, [open, rows, tickWidth, end, settings, markers, glitches])
+  }, [open, rows, tickWidth, end, settings, markers, glitches, listed])
 
   // Ctrl and the wheel zoom; the wheel sideways, or with Shift, moves through time.
   useEffect(() => {
@@ -246,7 +251,7 @@ export function TimingPanel() {
     }
     canvas.addEventListener('wheel', onWheel, { passive: false })
     return () => canvas.removeEventListener('wheel', onWheel)
-  }, [open, rows, tickWidth])
+  }, [open, rows, tickWidth, listed])
 
   if (!open) return null
 
@@ -259,7 +264,19 @@ export function TimingPanel() {
     if (x >= SCOPE_NAMES) return null
     const scene = currentScope()
     const row = scopeRowAt(y, scene.signals.length, scene.radix)
-    return row !== null && scene.signals[row].kind === 'wire' ? scene.signals[row].key : null
+    const signal = row === null ? undefined : scene.signals[row]
+    return signal && signal.kind === 'wire' && signal.digit === undefined && (signal.width === undefined || x >= 10)
+      ? signal.key
+      : null
+  }
+  /** The bus row under the pointer, when the pointer is on its name or its triangle. */
+  const busRowAt = (x: number, y: number): string | null => {
+    if (x >= SCOPE_NAMES) return null
+    const scene = currentScope()
+    const row = scopeRowAt(y, scene.signals.length, scene.radix)
+    const signal = row === null ? undefined : scene.signals[row]
+    if (!signal || signal.width === undefined) return null
+    return signal.kind !== 'wire' || x < 10 ? signal.key : null
   }
   const onPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     const { x, y } = pointAt(event)
@@ -272,9 +289,14 @@ export function TimingPanel() {
       if (markers[dragging] !== tick) setMarkers({ ...markers, [dragging]: tick })
     }
     const removable = addedRowAt(x, y) !== null
+    const bus = busRowAt(x, y)
     const onMarker = dragging !== null || markerAt(x, markers, time, canvas.clientWidth, view) !== null
-    canvas.style.cursor = removable ? 'pointer' : onMarker ? 'ew-resize' : ''
-    canvas.title = removable
+    canvas.style.cursor = removable || bus !== null ? 'pointer' : onMarker ? 'ew-resize' : ''
+    canvas.title = bus !== null
+      ? isBusOpened(bus)
+        ? t('Click to close this bus')
+        : t('Click to open this bus to its digits')
+      : removable
       ? t('Click to take this wire out of the diagram')
       : x >= SCOPE_NAMES
         ? t('Click to put down marker A, then B. Drag a marker to move it')
@@ -308,6 +330,11 @@ export function TimingPanel() {
   }
   const onClick = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     const { x, y } = pointAt(event)
+    const bus = busRowAt(x, y)
+    if (bus !== null) {
+      toggleBusDigits(bus)
+      return
+    }
     const key = addedRowAt(x, y)
     if (key !== null) unwatchRow(key)
   }
@@ -333,6 +360,15 @@ export function TimingPanel() {
           {t('Find glitches')}
         </button>
         <output ref={glitchRef} className="timing-span" />
+        <button
+          type="button"
+          className="button timing-glitches"
+          aria-pressed={listed}
+          title={t('List every change as a logic analyzer does, a line for each tick')}
+          onClick={() => setListed((was) => !was)}
+        >
+          {t('List')}
+        </button>
         {markerText(markers) !== '' && (
           <>
             <output className="timing-markers">{markerText(markers)}</output>
@@ -423,6 +459,8 @@ export function TimingPanel() {
             'Nothing to follow yet. Add a clock, an input or an output, or right-click a wire, and it gets a row here.',
           )}
         </p>
+      ) : listed ? (
+        <TimingList end={end} />
       ) : (
         <div className="timing-body">
           <canvas

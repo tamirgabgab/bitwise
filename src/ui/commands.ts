@@ -1,6 +1,7 @@
 import {
   CANVAS_LOOKS,
   EXAMPLES,
+  clearHeat,
   LESSONS,
   MAX_ZOOM,
   MIN_ZOOM,
@@ -386,6 +387,17 @@ export function listCommands(): Command[] {
       detail: t('Lights up what the selection drives and fades what has nothing to do with it'),
       keywords: 'fan in fan out depends drives highlight trace',
       run: () => sim.setConeShown(!sim.coneShown),
+    },
+    {
+      id: 'view.heat',
+      group: t('View'),
+      ...titled(sim.heatShown ? msg('Hide the heat map') : msg('Show the heat map')),
+      detail: t('Tints each part by how often it changed since the map was turned on'),
+      keywords: 'activity busy hot toggle count',
+      run: () => {
+        if (!sim.heatShown) clearHeat()
+        sim.setHeatShown(!sim.heatShown)
+      },
     },
     {
       id: 'view.language',
