@@ -1058,6 +1058,64 @@ kbd {
   width: min(640px, calc(100vw - 16px));
 }
 
+/* The circuit library (`LibraryDialog.tsx`). */
+.library {
+  width: min(560px, calc(100vw - 16px));
+}
+
+.library-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-height: min(78vh, 720px);
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+}
+
+.library-list {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.library-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.library-text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.library-name {
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.library-meta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.library-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* The inside of one use of a named circuit (`InsideDialog.tsx`). */
 .inside {
   width: min(960px, calc(100vw - 32px));

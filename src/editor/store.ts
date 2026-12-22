@@ -1,3 +1,4 @@
+import { remapCircuits } from './library.ts'
 import { cleanChipLook, sameChipLook } from './chipLook.ts'
 import type { ChipLook } from './chipLook.ts'
 import { create } from 'zustand'
@@ -68,7 +69,7 @@ import {
   reconcileAll,
   subRefOf,
 } from './subcircuit.ts'
-import type { Circuit, Circuits } from './subcircuit.ts'
+import type { Circuit, Circuits, LibraryMark } from './subcircuit.ts'
 import { DEFAULT_PALETTE } from './valueStyle.ts'
 import { DEFAULT_VIEW, fitView, zoomAt } from './view.ts'
 import type { View } from './view.ts'
@@ -356,6 +357,21 @@ export interface EditorState {
    * changes. Like its name, it is not part of undo.
    */
   setChipLook(id: string, look: ChipLook | undefined): void
+  /**
+   * Takes the circuits of library entry `entry` at `version` into the
+   * project, by their ids in the entry, `top` the one that was put there. A
+   * circuit the project already has from that entry is replaced in place,
+   * so its uses stay, and its history of edits is let go; the others are
+   * added. Opens `top` when it is new. Its id, or why it cannot.
+   */
+  takeFromLibrary(
+    entry: string,
+    version: number,
+    list: readonly Circuit[],
+    top: string,
+  ): { readonly circuit: string; readonly replaced: boolean } | { readonly problem: string }
+  /** Notes where circuits stand in the circuit library, by their ids; not part of undo. */
+  markLibrary(marks: Readonly<Record<string, LibraryMark>>): void
   /**
    * Deletes a circuit, and with it every part that stands for it in the
    * other circuits. The last circuit of a project cannot be deleted.
@@ -970,6 +986,73 @@ export const useEditor = create<EditorState>()((set, get) => {
       const { look: _old, ...rest } = circuit
       const circuits = reconcileAll({ ...state.circuits, [id]: clean ? { ...rest, look: clean } : rest })
       set({ circuits, doc: circuits[state.active].doc })
+    },
+
+    takeFromLibrary(entry, version, list, top) {
+      const state = get()
+      const idFor = new Map<string, string>()
+      const added: string[] = []
+      let next = state.nextCircuit
+      for (const circuit of list) {
+        const have = Object.values(state.circuits).find(
+          (own) => own.library?.entry === entry && own.library.origin === circuit.id,
+        )
+        if (have) idFor.set(circuit.id, have.id)
+        else {
+          idFor.set(circuit.id, `k${next++}`)
+          added.push(idFor.get(circuit.id)!)
+        }
+      }
+      if (!idFor.has(top)) return { problem: t('There is no circuit to add.') }
+      if (state.order.length + added.length > MAX_CIRCUITS) {
+        return { problem: t('A project holds at most {most} circuits.', { most: MAX_CIRCUITS }) }
+      }
+      const merged: Record<string, Circuit> = { ...state.circuits }
+      for (const circuit of remapCircuits(list, idFor)) {
+        const origin = list.find((given) => idFor.get(given.id) === circuit.id)!.id
+        // A circuit replaced keeps what is the project's own: its steps and tests.
+        const { look: _look, library: _mark, ...own } = state.circuits[circuit.id] ?? ({} as Partial<Circuit>)
+        merged[circuit.id] = {
+          ...own,
+          id: circuit.id,
+          name: circuit.name,
+          doc: circuit.doc,
+          ...(circuit.look ? { look: circuit.look } : {}),
+          library: { entry, version, origin },
+        }
+      }
+      const circuits = reconcileAll(merged)
+      if (list.some((circuit) => !withinBounds(circuit.doc)) || largestFlat(circuits) > MAX_FLAT_PARTS) {
+        return { problem: t('These circuits are larger than a project can hold.') }
+      }
+      const replaced = new Set([...idFor.values()].filter((id) => !added.includes(id)))
+      const parked = { ...state.parked }
+      for (const id of replaced) delete parked[id]
+      const fresh = replaced.has(state.active)
+      set({
+        circuits,
+        order: [...state.order, ...added],
+        nextCircuit: next,
+        parked,
+        doc: circuits[state.active].doc,
+        ...(fresh ? { past: [], future: [], selection: new Set<string>() } : {}),
+        unframed: new Set([...state.unframed, ...added]),
+      })
+      const circuit = idFor.get(top)!
+      if (added.includes(circuit)) get().selectCircuit(circuit)
+      return { circuit, replaced: !added.includes(circuit) }
+    },
+
+    markLibrary(marks) {
+      const state = get()
+      const circuits: Record<string, Circuit> = { ...state.circuits }
+      let changed = false
+      for (const [id, mark] of Object.entries(marks)) {
+        if (!Object.hasOwn(circuits, id)) continue
+        circuits[id] = { ...circuits[id], library: mark }
+        changed = true
+      }
+      if (changed) set({ circuits, doc: circuits[state.active].doc })
     },
 
     removeCircuit(id) {

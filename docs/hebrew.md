@@ -148,7 +148,7 @@ only.
   `wholeNumber`, `probeText`, `ProbeBubble`, `placing`, `swatch`,
   `ValueLegend`; and `src/core`.
 - **panels:** panels and windows in `src/ui`: `SettingsPanel`,
-  `TimingPanel`, `TimingList`, `EmbedView`, `embed`, `InsideDialog`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
+  `TimingPanel`, `TimingList`, `EmbedView`, `embed`, `InsideDialog`, `LibraryDialog`, `circuitLibrary`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
   `HomeScreen`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,
   `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeProgress`,
   `BaseCalculator`, `calculator`, `MachineEditor`, `persistence`,

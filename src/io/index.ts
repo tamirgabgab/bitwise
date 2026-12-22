@@ -61,3 +61,5 @@ export {
   readVersion,
 } from './versions.ts'
 export type { Version } from './versions.ts'
+export { MAX_LIBRARY_ENTRIES, deleteLibraryEntry, readCircuitLibrary, saveLibraryEntry, watchCircuitLibrary } from './circuitLibrary.ts'
+export type { LibraryEntry } from './circuitLibrary.ts'

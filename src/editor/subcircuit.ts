@@ -24,6 +24,34 @@ export interface Circuit {
   readonly challenge?: string
   /** How the circuit is drawn where it is used, if not the plain box (`chipLook.ts`). */
   readonly look?: ChipLook
+  /** Where in the circuit library the circuit came from, or was put (`library.ts`). */
+  readonly library?: LibraryMark
+}
+
+/**
+ * A circuit's place in the circuit library: the entry, the version of it
+ * the circuit is, and the circuit's own id inside that entry.
+ */
+export interface LibraryMark {
+  readonly entry: string
+  readonly version: number
+  readonly origin: string
+}
+
+/** The highest version a library entry can reach. */
+export const MAX_LIBRARY_VERSION = 1_000_000
+
+/** A mark read from anywhere, a file among them; undefined when it is not one. */
+export function cleanLibraryMark(value: unknown): LibraryMark | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const { entry, version, origin } = value as Record<string, unknown>
+  const safe = (id: unknown): id is string =>
+    typeof id === 'string' && /^[A-Za-z][\w-]{0,31}$/.test(id) && !(id in Object.prototype)
+  if (!safe(entry) || !safe(origin)) return undefined
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > MAX_LIBRARY_VERSION) {
+    return undefined
+  }
+  return { entry, version, origin }
 }
 
 export type Circuits = Readonly<Record<string, Circuit>>

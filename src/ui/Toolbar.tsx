@@ -308,6 +308,11 @@ function FileMenu() {
             shortcut="Ctrl+O"
             onPick={pick(() => void openProjectFile())}
           />
+          <MenuRow
+            name={t('Circuit library')}
+            summary={t('Circuits for all your projects')}
+            onPick={pick(() => useChrome.getState().openLibrary())}
+          />
           <MenuRow name={t('Open a Logisim file')} summary={t('A .circ file, as a new project')} onPick={pick(() => void openLogisimFile())} />
           <MenuRow name={t('Save the project as a file')} shortcut="Ctrl+S" onPick={pick(saveProjectFile)} />
           <MenuRow name={t('Copy a link to this project')} onPick={pick(() => void copyShareLink())} />

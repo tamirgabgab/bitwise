@@ -13,6 +13,7 @@ import './index.css'
 import { preferredLanguage, speak } from './ui/language.ts'
 import { startOffline } from './ui/offline.ts'
 import { openLinkInAddress, startPersistence } from './ui/persistence.ts'
+import { watchLibraryUpdates } from './ui/circuitLibrary.ts'
 import { Root } from './ui/Root.tsx'
 import { EmbedView } from './ui/EmbedView.tsx'
 import { isEmbedAddress, startEmbed } from './ui/embed.ts'
@@ -46,6 +47,8 @@ void speak(preferredLanguage())
     }
     // The project from the last visit is in place before anything is drawn.
     startPersistence()
+    // A newer version of a circuit this project took from the library is offered.
+    watchLibraryUpdates()
     // A share link opens as a new project, now and whenever one is pasted into the address.
     void openLinkInAddress()
     window.addEventListener('hashchange', () => void openLinkInAddress())

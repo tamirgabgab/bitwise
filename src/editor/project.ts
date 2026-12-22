@@ -31,11 +31,12 @@ import { DEFAULT_FRAME, FRAME_SIZE } from './symbols.ts'
 import {
   MAX_FLAT_PARTS,
   cleanCircuitName,
+  cleanLibraryMark,
   contains,
   reconcileAll,
   repairDoc,
 } from './subcircuit.ts'
-import type { Circuit, Circuits } from './subcircuit.ts'
+import type { Circuit, Circuits, LibraryMark } from './subcircuit.ts'
 import { cleanSteps, cleanInputValue } from './steps.ts'
 import type { InputValue, Step } from './steps.ts'
 import { DEFAULT_PALETTE } from './valueStyle.ts'
@@ -125,6 +126,8 @@ export interface CircuitData {
   readonly challenge?: string
   /** How the circuit is drawn where it is used (`chipLook.ts`). */
   readonly look?: ChipLook
+  /** Where in the circuit library the circuit came from. */
+  readonly library?: LibraryMark
 }
 
 export interface ProjectData {
@@ -198,6 +201,7 @@ export function toProjectData(
         ...(circuit.tests ? { tests: circuit.tests } : {}),
         ...(circuit.challenge ? { challenge: circuit.challenge } : {}),
         ...(circuit.look ? { look: circuit.look } : {}),
+        ...(circuit.library ? { library: circuit.library } : {}),
       }
     }),
   }
@@ -483,11 +487,13 @@ export function fromProjectData(data: ProjectData): LoadedProject {
     if (!isObject(item) || !isSafeId(item.id) || Object.hasOwn(circuits, item.id)) continue
     const name = cleanCircuitName(typeof item.name === 'string' ? item.name : '')
     const look = cleanChipLook(item.look)
+    const library = cleanLibraryMark(item.library)
     circuits[item.id] = {
       id: item.id,
       name: name ?? `Circuit ${order.length + 1}`,
       doc: docFromData(item as unknown as CircuitData),
       ...(look ? { look } : {}),
+      ...(library ? { library } : {}),
     }
     order.push(item.id)
     given.set(item.id, item as unknown as CircuitData)

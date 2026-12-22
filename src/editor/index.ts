@@ -131,6 +131,8 @@ export {
 } from './scopeRender.ts'
 export type { ScopeMarkers, ScopeView } from './scopeRender.ts'
 export { MAX_CIRCUIT_NAME, MAX_FLAT_PARTS, canPlace, interfaceOf, usersOf } from './subcircuit.ts'
+export type { LibraryMark } from './subcircuit.ts'
+export { behindLibrary, cutForLibrary, hasFromLibrary } from './library.ts'
 export { SIM_SPEEDS } from './simRunner.ts'
 export type { SimSpeed } from './simRunner.ts'
 export { useSim } from './simStore.ts'

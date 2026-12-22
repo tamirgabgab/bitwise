@@ -178,6 +178,16 @@ keeps text files LF in the repository.
   round, notch), a color for its name band, an even width, and a side for
   each pin. It rides on every `SubRef`, so `reconcileAll` redraws every use;
   `chipSymbol` keeps every pin on the grid. The inspector edits it.
+- The circuit library (`editor/library.ts`, `io/circuitLibrary.ts`,
+  `ui/circuitLibrary.ts`, `LibraryDialog.tsx`) is kept by the browser for
+  all projects under `cedar-logic.library`, at most `MAX_LIBRARY_ENTRIES`
+  entries. An entry is a circuit with every circuit it uses
+  (`cutForLibrary`), as the text of a small project file, read back through
+  `parseProject`. A project takes its own copy (`takeFromLibrary` in the
+  store), and each copied circuit keeps `library` (entry, version, its id
+  there; saved in both readers), so a newer version replaces it in place
+  and its uses stay. `watchLibraryUpdates` offers a newer version once a
+  session.
 - A part of type `SUB_TYPE` stands for another circuit of the project. It
   caches that circuit's name and pins as a `SubRef`; `reconcileAll`
   (`subcircuit.ts`) brings every drawing up to date after each edit. Its

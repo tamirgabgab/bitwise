@@ -17,6 +17,7 @@ import {
 } from '../editor/index.ts'
 import { language, msg, t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
+import { putOpenCircuitInLibrary } from './circuitLibrary.ts'
 import { chooseLanguage } from './language.ts'
 import { startPresenting } from './presentation.ts'
 import { matchRank, matchesQuery, paletteSections } from './paletteModel.ts'
@@ -176,6 +177,22 @@ export function listCommands(): Command[] {
       keywords: 'image download',
       disabled: !hasParts,
       run: exportCircuitSvg,
+    },
+    {
+      id: 'file.library',
+      group: t('File'),
+      ...titled(msg('Circuit library')),
+      detail: t('Circuits kept by this browser for all your projects'),
+      keywords: 'library shared reuse',
+      run: () => useChrome.getState().openLibrary(),
+    },
+    {
+      id: 'file.library-put',
+      group: t('File'),
+      ...titled(msg('Put the open circuit in the library')),
+      detail: t('With every circuit it uses, to add to other projects'),
+      keywords: 'library save share',
+      run: () => putOpenCircuitInLibrary(),
     },
     {
       id: 'file.logisim',

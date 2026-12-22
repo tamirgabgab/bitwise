@@ -2,6 +2,30 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  // The circuit library (LibraryDialog.tsx, circuitLibrary.ts).
+  'Circuit library': 'ספריית מעגלים',
+  'Close the library': 'סגירת הספרייה',
+  'Kept by this browser for all your projects. A project takes a copy of its own, and a newer version is offered to it.':
+    'נשמרת בדפדפן הזה לכל הפרויקטים שלך. כל פרויקט מקבל עותק משלו, וגרסה חדשה יותר מוצעת לו.',
+  'Put “{name}” in the library': 'הכנסת “{name}” לספרייה',
+  'The library is empty. Put a circuit in it to use it in other projects.':
+    'הספרייה ריקה. הכניסו אליה מעגל כדי להשתמש בו בפרויקטים אחרים.',
+  'Version {version} · {inputs}, {outputs} · {date}': 'גרסה {version} · {inputs}, {outputs} · {date}',
+  'Delete “{name}” from the library? Projects keep their copies.': 'למחוק את “{name}” מהספרייה? הפרויקטים שומרים את העותקים שלהם.',
+  'Delete from the library': 'מחיקה מהספרייה',
+  'In this project': 'בפרויקט הזה',
+  'Update in the project': 'עדכון בפרויקט',
+  'Add to the project': 'הוספה לפרויקט',
+  'The library holds at most {most} circuits. Delete one to make room.':
+    'הספרייה מכילה לכל היותר {most} מעגלים. מחקו אחד כדי לפנות מקום.',
+  'The browser would not keep the library. Its storage may be full or switched off.':
+    'הדפדפן לא שמר את הספרייה. ייתכן שהאחסון שלו מלא או כבוי.',
+  'Put version {version} of “{name}” in the library': 'גרסה {version} של “{name}” נכנסה לספרייה',
+  '“{name}” in the library could not be read.': 'לא ניתן היה לקרוא את “{name}” שבספרייה.',
+  'Brought “{name}” up to version {version}': '“{name}” עודכן לגרסה {version}',
+  'Added “{name}” from the library': '“{name}” נוסף מהספרייה',
+  'A newer “{name}” is in the library': 'בספרייה יש “{name}” חדש יותר',
+  Update: 'עדכון',
   // Looking inside one use of a named circuit (InsideDialog.tsx).
   'Inside {name}': 'בתוך {name}',
   'Close the view inside': 'סגירת התצוגה מבפנים',

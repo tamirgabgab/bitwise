@@ -30,6 +30,7 @@ const WINDOWS: readonly (readonly [Overlay, LazyExoticComponent<ComponentType>])
   ['parts', deferred(() => import('./PartPicker.tsx'), 'PartPicker')],
   ['tests', deferred(() => import('./TestsDialog.tsx'), 'TestsDialog')],
   ['inside', deferred(() => import('./InsideDialog.tsx'), 'InsideDialog')],
+  ['library', deferred(() => import('./LibraryDialog.tsx'), 'LibraryDialog')],
   ['challenges', deferred(() => import('./ChallengesDialog.tsx'), 'ChallengesDialog')],
 ]
 

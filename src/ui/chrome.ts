@@ -26,6 +26,7 @@ export type Overlay =
   | 'tests'
   | 'challenges'
   | 'inside'
+  | 'library'
 
 interface ChromeState {
   readonly overlay: Overlay | null
@@ -79,6 +80,7 @@ interface ChromeState {
   /** Opens the machine editor on a state machine part of the open circuit. */
   openMachine(part: string): void
   openInside(path: readonly string[]): void
+  openLibrary(): void
   startTour(): void
   endTour(): void
   closeOverlay(): void
@@ -183,6 +185,9 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   openInside(path) {
     set({ overlay: 'inside', insidePath: path })
+  },
+  openLibrary() {
+    set({ overlay: 'library' })
   },
   startTour() {
     // Seen once is enough: it does not come back by itself after this.

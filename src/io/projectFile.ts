@@ -184,7 +184,18 @@ export interface FileCircuit {
   readonly challenge?: string
   /** How the circuit is drawn where it is used, if not the plain box. */
   readonly look?: FileChipLook
+  /** Where in the circuit library the circuit came from: the entry, its version and the circuit's id there. */
+  readonly library?: FileLibraryMark
 }
+
+export interface FileLibraryMark {
+  readonly entry: string
+  readonly version: number
+  readonly origin: string
+}
+
+/** The highest version a library entry can reach. The same as the editor's. */
+export const MAX_LIBRARY_VERSION = 1_000_000
 
 /**
  * How a named circuit is drawn where it is used: its outline, the color of
@@ -623,6 +634,7 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
   }
   const challenge = typeof value.challenge === 'string' ? value.challenge : undefined
   const look = value.look === undefined ? undefined : chipLookOf(value.look, where)
+  const library = value.library === undefined ? undefined : libraryMarkOf(value.library, where)
   const view = viewOf(value.view)
   return {
     id,
@@ -637,7 +649,24 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
     ...(tests ? { tests } : {}),
     ...(challenge ? { challenge } : {}),
     ...(look ? { look } : {}),
+    ...(library ? { library } : {}),
   }
+}
+
+/** Where a circuit came from in the library, refused when it is not a mark this app could give. */
+function libraryMarkOf(value: unknown, where: string): FileLibraryMark {
+  const given = isObject(value) ? value : {}
+  const { entry, version, origin } = given
+  if (
+    !isSafeId(entry) ||
+    !isSafeId(origin) ||
+    !Number.isInteger(version) ||
+    (version as number) < 1 ||
+    (version as number) > MAX_LIBRARY_VERSION
+  ) {
+    fail(t('{where}: the place of the circuit in the library is not one this app could give.', { where }))
+  }
+  return { entry, version: version as number, origin }
 }
 
 /** The look of a named circuit, refused when anything in it is not one this app could give. */

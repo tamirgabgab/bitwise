@@ -2,6 +2,11 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "chrome". */
 export const chrome: Dictionary = {
+  // The circuit library (Toolbar.tsx, commands.ts).
+  'Circuits for all your projects': 'מעגלים לכל הפרויקטים שלך',
+  'Circuits kept by this browser for all your projects': 'מעגלים שהדפדפן הזה שומר לכל הפרויקטים שלך',
+  'Put the open circuit in the library': 'הכנסת המעגל הפתוח לספרייה',
+  'With every circuit it uses, to add to other projects': 'עם כל מעגל שהוא משתמש בו, כדי להוסיף לפרויקטים אחרים',
   // Opening a Logisim file (Toolbar.tsx, commands.ts, desktop.ts).
   'Open a Logisim file': 'פתיחת קובץ Logisim',
   'A .circ file, as a new project': 'קובץ ‎.circ, כפרויקט חדש',
