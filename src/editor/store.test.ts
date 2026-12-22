@@ -5,6 +5,7 @@ import { toProjectData } from './project.ts'
 import type { ProjectData } from './project.ts'
 import { DEFAULT_SETTINGS, resetEditor, useEditor } from './store.ts'
 import { verilogCircuits } from './verilogImport.ts'
+import { MIN_ZOOM } from './view.ts'
 
 const editor = () => useEditor.getState()
 const at = (component: string, port: string): WireEnd => {
@@ -222,7 +223,7 @@ describe('view', () => {
     editor().zoomAt(1000, 0, 0)
     expect(editor().view.zoom).toBe(4)
     editor().zoomAt(0.000001, 0, 0)
-    expect(editor().view.zoom).toBe(0.25)
+    expect(editor().view.zoom).toBe(MIN_ZOOM)
   })
 })
 
