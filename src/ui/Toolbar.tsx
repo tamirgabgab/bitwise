@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
 import { findPreset } from '../core/index.ts'
 import {
   EXAMPLES,
@@ -16,11 +16,12 @@ import {
 import type { SimSpeed } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
-import { fitToScreen, zoomAroundCenter } from './commands.ts'
+import { fitToScreen, listCommands, zoomAroundCenter } from './commands.ts'
 import { startPresenting } from './presentation.ts'
 import {
   BrandMark,
   ChevronIcon,
+  MoreIcon,
   DeleteIcon,
   FitIcon,
   MoonIcon,
@@ -156,7 +157,7 @@ function PanelToggles() {
   const { setScopeOpen } = useSim.getState()
 
   return (
-    <div className="tool-group">
+    <div className="tool-group panel-group">
       <button
         type="button"
         className="tool"
@@ -209,8 +210,11 @@ function MenuRow({ name, summary, shortcut, onPick }: MenuRowProps) {
   )
 }
 
-/** Everything about the project as a whole, in a menu that drops from its button. */
-function FileMenu() {
+/**
+ * A menu that drops from a button of the bar: where it sits, its focus, and
+ * how it closes (a press outside, Esc, a change of the window's size).
+ */
+function useDropMenu() {
   const [left, setLeft] = useState<number | null>(null)
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -250,6 +254,23 @@ function FileMenu() {
     setLeft(null)
     action()
   }
+  /** Opens or closes the menu. The bar can scroll sideways on a phone, so the menu is placed on the screen. */
+  const toggle = (): void => {
+    const rect = button.current?.getBoundingClientRect()
+    setLeft(open || !rect ? null : Math.max(8, Math.min(rect.left, window.innerWidth - 328)))
+  }
+  const onKeyDown = (event: ReactKeyboardEvent): void => {
+    if (event.code === 'ArrowDown') step(1)
+    else if (event.code === 'ArrowUp') step(-1)
+    else return
+    event.preventDefault()
+  }
+  return { open, left, button, menu, pick, toggle, onKeyDown }
+}
+
+/** Everything about the project as a whole, in a menu that drops from its button. */
+function FileMenu() {
+  const { open, left, button, menu, pick, toggle, onKeyDown } = useDropMenu()
 
   return (
     <>
@@ -260,30 +281,13 @@ function FileMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         title={t('Project files, examples and shortcuts')}
-        onClick={() => {
-          // The bar can scroll sideways on a phone, so the menu is placed on
-          // the screen and not inside the bar.
-          const rect = button.current?.getBoundingClientRect()
-          setLeft(open || !rect ? null : Math.max(8, Math.min(rect.left, window.innerWidth - 328)))
-        }}
+        onClick={toggle}
       >
         {t('File')}
         <ChevronIcon />
       </button>
       {open && (
-        <div
-          ref={menu}
-          className="menu"
-          role="menu"
-          aria-label={t('File')}
-          style={{ left }}
-          onKeyDown={(event) => {
-            if (event.code === 'ArrowDown') step(1)
-            else if (event.code === 'ArrowUp') step(-1)
-            else return
-            event.preventDefault()
-          }}
-        >
+        <div ref={menu} className="menu" role="menu" aria-label={t('File')} style={{ left: left ?? undefined }} onKeyDown={onKeyDown}>
           <MenuRow name={t('Start a new project')} onPick={pick(() => void startNewProject())} />
           <MenuRow
             name={t('Home')}
@@ -357,6 +361,80 @@ function FileMenu() {
   )
 }
 
+/** What the bar leaves out on a narrow screen, by the ids of their commands (`commands.ts`). */
+const MORE_COMMANDS = [
+  'edit.rotate',
+  'edit.delete',
+  'sim.back',
+  'sim.step',
+  'sim.edge',
+  'sim.restart',
+  'view.timing',
+  'view.steps',
+  'view.present',
+  'view.logic',
+  'view.zoom-in',
+  'view.zoom-out',
+  'view.fit',
+  'view.light',
+  'view.dark',
+  'help.shortcuts',
+] as const
+
+/**
+ * On a phone or a tablet the bar has no room for every tool: what it hides
+ * is here, in a menu at its end.
+ */
+function MoreMenu() {
+  const { open, left, button, menu, pick, toggle, onKeyDown } = useDropMenu()
+  const theme = useResolvedTheme()
+  const commands = open ? listCommands() : []
+  const rows = MORE_COMMANDS.flatMap((id) => {
+    // Only the theme the screen is not in.
+    if ((id === 'view.light' && theme === 'light') || (id === 'view.dark' && theme === 'dark')) return []
+    const command = commands.find((each) => each.id === id)
+    return command ? [command] : []
+  })
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="tool more-button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={t('More tools')}
+        title={t('More tools')}
+        onClick={toggle}
+      >
+        <MoreIcon />
+      </button>
+      {open && (
+        <div ref={menu} className="menu" role="menu" aria-label={t('More tools')} style={{ left: left ?? undefined }} onKeyDown={onKeyDown}>
+          <MenuRow name={t('Search actions')} shortcut="Ctrl+K" onPick={pick(() => useChrome.getState().openCommands())} />
+          {rows.map((command) => (
+            <button
+              key={command.id}
+              type="button"
+              role="menuitem"
+              className="menu-item"
+              disabled={command.disabled}
+              onClick={pick(command.run)}
+            >
+              <span className="menu-text">
+                <span className="menu-name">{command.title}</span>
+                {command.detail && <span className="menu-summary">{command.detail}</span>}
+              </span>
+              {command.shortcut && <Keys combo={command.shortcut} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
 export function Toolbar() {
   const settingsOpen = useChrome((state) => state.settingsOpen)
   const canUndo = useEditor((state) => state.past.length > 0)
@@ -398,7 +476,7 @@ export function Toolbar() {
         </ToolButton>
       </div>
 
-      <div className="tool-group">
+      <div className="tool-group edit-group">
         <ToolButton label={t('Rotate')} shortcut="R" disabled={!canRotate} onClick={rotateSelection}>
           <RotateIcon />
         </ToolButton>
@@ -417,7 +495,7 @@ export function Toolbar() {
 
       <div className="spacer" />
 
-      <div className="tool-group">
+      <div className="tool-group find-group">
         <button
           type="button"
           className="tool search-button"
@@ -472,7 +550,7 @@ export function Toolbar() {
         </ToolButton>
       </div>
 
-      <div className="tool-group">
+      <div className="tool-group theme-group">
         {theme === 'dark' ? (
           <ToolButton label={t('Switch to light theme')} onClick={() => setTheme('light')}>
             <SunIcon />
@@ -482,6 +560,10 @@ export function Toolbar() {
             <MoonIcon />
           </ToolButton>
         )}
+      </div>
+
+      <div className="tool-group more-group">
+        <MoreMenu />
       </div>
     </header>
   )

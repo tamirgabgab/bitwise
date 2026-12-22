@@ -402,6 +402,44 @@ count, save it, close the browser, and load it back.
   URL.
 - **Desktop build.** A Tauri wrapper around the same code.
 
+## Phase DD: the broad review of December 2026
+
+A review of the whole app, in the browser at desktop and phone size and
+against Logisim Evolution, Digital, CircuitVerse and nandgame, gave the list
+below. The owner asked for all of it, in rounds, each pushed to `main` when
+it is done. A round is checked with lint, unit tests, the build and the
+end-to-end tests, and `HANDOFF.md` notes it.
+
+- **DD1, fixes found in the review.** A project or example that opens is
+  fitted to the canvas, also on a phone. The top bar folds what does not fit
+  into a "More" menu on a phone and a tablet. A short message on a phone is
+  slimmer and goes by itself.
+- **DD2, parts every course needs.** A tri-state buffer, pull-up and
+  pull-down resistors, a seven-segment display, a digit display, a lamp of a
+  chosen color, a D latch and a shift register.
+- **DD3, more parts.** An encoder and a priority encoder, a bit extender, a
+  keyboard, a text terminal, a matrix of lamps and a random source.
+- **DD4, test tables.** A table of inputs and expected outputs kept with a
+  circuit, run against it, each row marked passed or failed.
+- **DD5, working on the canvas.** A menu on a right-click or a long press,
+  flipping a part, duplicating in place, zooming to the selection, renaming
+  on the canvas and a color of one's own for a net.
+- **DD6, challenges.** Levels with a goal, checked by a test table, scored
+  by the number of gates, each one opening the next.
+- **DD7, learning.** Lessons inside the app, a slow-motion view of signals
+  passing gate by gate, a finder of hazards in the timing diagram, and more
+  examples up to a small processor.
+- **DD8, large circuits.** Looking into one use of a named circuit with its
+  live values, a symbol of one's own for a named circuit, a library shared
+  by all projects, and the simulation in a Web Worker.
+- **DD9, seeing values.** The recent history of a wire under the pointer, a
+  logic analyzer view of the timing diagram, a heat map of activity, and a
+  bus opened to its digits.
+- **DD10, sharing.** A PNG picture and printing, a read-only page to embed,
+  and reading Logisim files.
+
+Status: DD1 done; DD2 under way.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

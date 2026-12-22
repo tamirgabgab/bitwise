@@ -2052,11 +2052,37 @@ label.swatch:focus-within {
   }
 }
 
+/* ---- A tablet: what does not fit goes into the More menu ---- */
+
+.more-group {
+  display: none;
+}
+
+@media (max-width: 1040px) {
+  .more-group {
+    display: flex;
+  }
+
+  .transport > .tool,
+  .panel-group,
+  .zoom-group,
+  .theme-group {
+    display: none;
+  }
+}
+
 /* ---- Narrow screens: the palette becomes a strip above the canvas ---- */
 
 @media (max-width: 640px) {
   .topbar {
     padding: 0 8px;
+  }
+
+  /* A phone keeps the file menu, undo, the run button and the More menu. */
+  .edit-group,
+  .find-group,
+  .transport > .speed {
+    display: none;
   }
 
   .spacer {
@@ -2236,6 +2262,13 @@ label.swatch:focus-within {
   .toasts {
     top: 60px;
     bottom: auto;
+  }
+
+  /* On one line where they can, small, so the tabs under them stay in sight. */
+  .toast {
+    max-width: calc(100vw - 32px);
+    padding-block: 1px;
+    font-size: var(--text-sm);
   }
 
   /* Without headings the parts used lately would only show some parts twice. */

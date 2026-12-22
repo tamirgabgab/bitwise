@@ -184,7 +184,9 @@ keeps text files LF in the repository.
   the one bold place of the chrome; the top bar and the empty canvas stay
   quiet.
 - The simulation controls (run, steps, restart, speed) sit in one framed
-  strip, `.transport`. Under `pointer: coarse` every target is at least
+  strip, `.transport`. At 1040px and narrower the top bar folds what does
+  not fit into the More menu (`MoreMenu`, the commands in `MORE_COMMANDS`);
+  a phone keeps only File, undo, redo, run and More. Under `pointer: coarse` every target is at least
   40px; those rules sit last in `App.css` so they win.
 - A destructive action asks first and names what it destroys. Inside a
   dialog (the projects window) the question is asked in place, in the row,

@@ -24,6 +24,9 @@ export const TOAST_LIMIT = 3
 /** How long a message stays, in milliseconds. */
 export const TOAST_TIME = 4000
 
+/** How long a short message stays on a phone, where it covers more of the screen, in ms. */
+export const PHONE_TOAST_TIME = 2500
+
 export const useToasts = create<{ toasts: readonly Toast[] }>()(() => ({ toasts: [] }))
 
 let nextId = 1
@@ -42,6 +45,7 @@ export function toast(message: string, offer?: ToastAction): number {
   useToasts.setState((state) => ({
     toasts: [...state.toasts, { id, message, offer }].slice(-TOAST_LIMIT),
   }))
-  if (!offer) setTimeout(() => dismissToast(id), TOAST_TIME)
+  const phone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches
+  if (!offer) setTimeout(() => dismissToast(id), phone ? PHONE_TOAST_TIME : TOAST_TIME)
   return id
 }

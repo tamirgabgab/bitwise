@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { CDPSession, Page } from '@playwright/test'
-import { dropPart, newProject, onCanvas, partAt, parts, pinAt, wires } from './helpers.ts'
+import { dropPart, newProject, onCanvas, partAt, parts, pinAt, visit, wires } from './helpers.ts'
 import type { Point } from './helpers.ts'
 
 /*
@@ -174,4 +174,28 @@ test('a chosen pin lists its wires, each to disconnect', async ({ page }) => {
   await page.touchscreen.tap(out.x, out.y)
   await page.getByRole('list', { name: 'Wires on this pin' }).getByRole('button', { name: /^Disconnect/ }).tap()
   await expect.poll(async () => (await wires(page)).length).toBe(0)
+})
+
+test('an example opens fitted to the screen of a phone', async ({ page }) => {
+  await visit(page)
+  await page.getByRole('dialog').getByRole('button', { name: /Four-bit counter/ }).first().click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const canvas = (await page.locator('canvas.canvas').boundingBox())!
+  const all = await parts(page)
+  expect(all.length).toBeGreaterThan(10)
+  for (const part of all) {
+    const at = await partAt(page, part.id)
+    expect(at.x).toBeGreaterThanOrEqual(canvas.x)
+    expect(at.x).toBeLessThanOrEqual(canvas.x + canvas.width)
+  }
+})
+
+test('the bar of a phone keeps the rest of its tools in a More menu', async ({ page }) => {
+  await newProject(page)
+  await expect(page.getByRole('button', { name: 'Timing diagram' })).toBeHidden()
+  await page.getByRole('button', { name: 'More tools' }).tap()
+  const menu = page.getByRole('menu', { name: 'More tools' })
+  await menu.getByRole('menuitem', { name: /timing diagram/i }).tap()
+  await expect(menu).toBeHidden()
+  await expect(page.locator('.timing')).toBeVisible()
 })

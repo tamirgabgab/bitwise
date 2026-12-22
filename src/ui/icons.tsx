@@ -286,6 +286,13 @@ export const SearchIcon = () => (
   </Icon>
 )
 
+/** Three dots: more of what does not fit. */
+export const MoreIcon = () => (
+  <Icon>
+    <path d="M4 9h.01M9 9h.01M14 9h.01" strokeWidth="2.4" />
+  </Icon>
+)
+
 /** Every part at once: the picker of all parts. */
 export const PartsIcon = () => (
   <Icon>

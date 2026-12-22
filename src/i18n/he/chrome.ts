@@ -2,6 +2,8 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "chrome". */
 export const chrome: Dictionary = {
+  // The menu of what the bar hides on a narrow screen (src/ui/Toolbar.tsx).
+  'More tools': 'כלים נוספים',
   // language.ts and commands.ts: the language of the interface.
   'Show the interface in English': 'הצגת הממשק באנגלית',
   'Show the interface in Hebrew': 'הצגת הממשק בעברית',

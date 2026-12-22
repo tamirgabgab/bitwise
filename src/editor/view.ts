@@ -3,7 +3,8 @@ import type { Point, Rect } from './geometry.ts'
 /** Screen pixels per grid unit at 100% zoom. */
 export const UNIT = 16
 
-export const MIN_ZOOM = 0.25
+/** Low enough to fit a wide circuit on the screen of a phone. */
+export const MIN_ZOOM = 0.1
 export const MAX_ZOOM = 4
 
 /** Where the canvas is looking: a pan in screen pixels and a zoom factor. */
