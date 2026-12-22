@@ -505,6 +505,13 @@ export function listCommands(): Command[] {
     }
   }
   commands.push({
+    id: 'challenges',
+    group: t('Circuits'),
+    ...titled(msg('Open the challenges')),
+    keywords: 'levels puzzles game practice learn exercise',
+    run: () => chrome.openChallenges(),
+  })
+  commands.push({
     id: 'circuit.tests',
     group: t('Circuits'),
     ...titled(msg('Open the test table of this circuit')),

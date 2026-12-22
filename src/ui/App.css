@@ -927,6 +927,131 @@ kbd {
   width: 240px;
 }
 
+/* ---- Challenges (ChallengesDialog.tsx, ChallengeBar.tsx) ---- */
+
+.challenges {
+  width: min(600px, calc(100vw - 16px));
+}
+
+.challenges-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(78vh, 720px);
+  padding: 12px 18px 18px;
+  overflow-y: auto;
+}
+
+.challenges-note {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.challenges-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.challenge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.challenge-number {
+  flex: none;
+  width: 24px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.challenge-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.challenge-title {
+  font-weight: 600;
+}
+
+.challenge-goal,
+.challenge-score {
+  color: var(--text-muted);
+}
+
+.challenge-locked .challenge-title,
+.challenge-locked .challenge-number {
+  color: var(--text-muted);
+}
+
+/* The goal of the level being played, at the foot of the canvas, clear of the overview map. */
+.challenge-bar {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 10px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: min(520px, calc(100% - 220px));
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+
+.challenge-bar p {
+  margin: 0;
+}
+
+.challenge-bar-goal {
+  flex: 1 1 100%;
+}
+
+.challenge-bar-result {
+  flex: 1;
+  min-width: 0;
+}
+
+.challenge-bar-result:empty {
+  display: none;
+}
+
+.challenge-bar-actions {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+/* A miss is ink with the dashed underline of a conflict, never a signal color. */
+.challenge-miss {
+  text-decoration: underline dashed;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  /* On a phone the foot belongs to the inspector sheet. */
+  .challenge-bar {
+    top: 8px;
+    bottom: auto;
+    inset-inline: 8px;
+    max-width: none;
+  }
+}
+
 /* ---- The test table of a circuit (TestsDialog.tsx) ---- */
 
 .tests {

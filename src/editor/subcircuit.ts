@@ -18,6 +18,8 @@ export interface Circuit {
   readonly steps?: readonly Step[]
   /** The test table of the circuit, as its text (`testTable.ts`), if it has one. */
   readonly tests?: string
+  /** The id of the challenge level the circuit was started for (`challenges.ts`), if any. */
+  readonly challenge?: string
 }
 
 export type Circuits = Readonly<Record<string, Circuit>>

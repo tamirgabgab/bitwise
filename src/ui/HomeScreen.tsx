@@ -61,6 +61,9 @@ function HomeBox({ close }: { close: () => void }) {
             <OpenIcon />
             {t('Open a project file')}
           </button>
+          <button type="button" className="button" onClick={() => useChrome.getState().openChallenges()}>
+            {t('Challenges')}
+          </button>
         </div>
         <button
           type="button"

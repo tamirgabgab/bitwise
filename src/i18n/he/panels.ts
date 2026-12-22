@@ -2,6 +2,25 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "panels". */
 export const panels: Dictionary = {
+  // Challenges (src/ui/ChallengesDialog.tsx, ChallengeBar.tsx, challengeProgress.ts).
+  Challenge: 'אתגר',
+  'Level {number}: {name}': 'שלב {number}: {name}',
+  Check: 'בדיקה',
+  'Next level': 'לשלב הבא',
+  'Solved with one gate: the fewest known.': 'נפתר בשער אחד: הכי מעט שידוע.',
+  'Solved in {gates} gates: the fewest known.': 'נפתר ב-{gates} שערים: הכי מעט שידוע.',
+  'Solved in {gates} gates. It can be done in {best}.': 'נפתר ב-{gates} שערים. אפשר גם ב-{best}.',
+  'This level does not allow {parts}.': 'השלב הזה לא מרשה {parts}.',
+  'With the inputs': 'עם הכניסות',
+  Challenges: 'אתגרים',
+  'Close the challenges': 'סגירת האתגרים',
+  'Build each circuit with as few gates as you can. A level checks itself with its test table and opens the next. {solved} of {count} solved.':
+    'בנו כל מעגל בכמה שפחות שערים. כל שלב נבדק בטבלת הבדיקה שלו ופותח את הבא. נפתרו {solved} מתוך {count}.',
+  'Solve the level before to open this one.': 'פתרו את השלב הקודם כדי לפתוח את זה.',
+  'Start the level “{name}”': 'התחלת השלב “{name}”',
+  'Play again': 'שוב',
+  'The level “{name}”': 'השלב “{name}”',
+  'Started the level “{name}”': 'השלב “{name}” התחיל',
   // The test table window (src/ui/TestsDialog.tsx).
   'Test table: {name}': 'טבלת בדיקה: {name}',
   'Close the test table': 'סגירת טבלת הבדיקה',

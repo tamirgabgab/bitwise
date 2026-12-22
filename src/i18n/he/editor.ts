@@ -2,6 +2,27 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "editor". */
 export const editor: Dictionary = {
+  // Challenge levels (src/editor/challenges.ts).
+  'NOT from NAND': 'NOT מ-NAND',
+  'Make y the opposite of a, using only NAND gates.': 'הפכו את y להיפך של a, רק בשערי NAND.',
+  'AND from NAND': 'AND מ-NAND',
+  'Make y 1 only when a and b are both 1, using only NAND gates.': 'y יהיה 1 רק כש-a ו-b שניהם 1, רק בשערי NAND.',
+  'OR from NAND': 'OR מ-NAND',
+  'Make y 1 when a or b is 1, using only NAND gates.': 'y יהיה 1 כש-a או b הוא 1, רק בשערי NAND.',
+  'XOR from NAND': 'XOR מ-NAND',
+  'Make y 1 when a and b differ, using only NAND gates.': 'y יהיה 1 כש-a ו-b שונים, רק בשערי NAND.',
+  'Half adder': 'חצי מחבר',
+  'Add a and b: s is the sum digit and c the carry.': 'חברו את a ו-b: ‏s היא ספרת הסכום ו-c הנשא.',
+  'Make y follow a while s is 0 and b while s is 1.': 'y ילך אחרי a כש-s הוא 0, ואחרי b כש-s הוא 1.',
+  'Majority vote': 'הצבעת רוב',
+  'Make y 1 when at least two of a, b and c are 1.': 'y יהיה 1 כשלפחות שניים מ-a, ‏b ו-c הם 1.',
+  'Full adder': 'מחבר מלא',
+  'Add a, b and the carry in ci: s is the sum digit and co the carry out.': 'חברו את a, ‏b והנשא הנכנס ci: ‏s היא ספרת הסכום ו-co הנשא היוצא.',
+  Toggle: 'מתהפך',
+  'Make q change on each clock pulse while t is 1 and hold while t is 0, from a D flip-flop and gates.':
+    'q ישתנה בכל פעימת שעון כש-t הוא 1 ויישאר כש-t הוא 0, מפליפ-פלופ D ושערים.',
+  'The level has no test table.': 'לשלב אין טבלת בדיקה.',
+  '{where}: the challenge is not a name this app could give one.': '{where}: האתגר אינו שם שהאפליקציה הייתה נותנת.',
   '{what} has a color that is not from 1 to {most}.': '{what} עם צבע שאינו בין 1 ל-{most}.',
   'Flip {part}': 'היפוך {part}',
   // Test tables (src/editor/testTable.ts, src/io/projectFile.ts).

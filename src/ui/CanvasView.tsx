@@ -10,6 +10,7 @@ import { problemName } from './parts.ts'
 import { ValueLegend } from './ValueLegend.tsx'
 import { TapConnectBar } from './TapConnectBar.tsx'
 import { PartMenu } from './PartMenu.tsx'
+import { ChallengeBar } from './ChallengeBar.tsx'
 
 export function CanvasView() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -38,6 +39,7 @@ export function CanvasView() {
       />
       <TapConnectBar />
       <PartMenu />
+      <ChallengeBar />
       {isEmpty && !isPlacing && (
         <div className="empty-hint">
           <h2 className="empty-title">{t('This circuit is empty')}</h2>

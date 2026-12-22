@@ -158,6 +158,7 @@ describe('a project through the file format', () => {
           components: [{ ...part, flip: true }, ...parts],
           wires: [{ ...wire, color: 4 }, ...others],
           tests: 'a | b\n0 | -\n',
+          challenge: 'half-adder',
         },
         ...rest,
       ],
@@ -168,6 +169,7 @@ describe('a project through the file format', () => {
     expect(loaded.circuits[first.id].doc.components[part.id].flip).toBe(true)
     expect(loaded.circuits[first.id].doc.wires[wire.id].color).toBe(4)
     expect(loaded.circuits[first.id].tests).toBe('a | b\n0 | -\n')
+    expect(loaded.circuits[first.id].challenge).toBe('half-adder')
     expect(toProjectData(loaded)).toEqual(toProjectData(fromProjectData(marked)))
     expect(() => parseProject(text.replace('"color":4', '"color":9'))).toThrow(/color/)
   })

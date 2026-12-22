@@ -298,6 +298,14 @@ keeps text files LF in the repository.
   rows run in order on a fresh `SimBridge`, so memory carries over, and each
   row passes or names what it got. "Fill from the circuit" writes the table
   of the circuit as it behaves now, up to `MAX_FILLED_ROWS`.
+- Challenges (`challenges.ts`): levels with a goal, the parts they allow,
+  a test table and the fewest gates known (`best`, proved by a solution in
+  `challenges.test.ts`). A level starts as a project of its own whose
+  circuit keeps `challenge` (saved in both readers); `ChallengeBar.tsx`
+  checks it, and `checkChallenge` counts gates through named circuits. What
+  is solved, and in how many gates, is kept by the browser
+  (`challengeProgress.ts`, `cedar-logic.challenges`), never in a project;
+  each level opens the next (`openLevels`).
 - `truthTable.ts` gives the truth table of a part with no memory: a
   built-in part from its `evaluate`, a named circuit by running it once a
   row. At most `MAX_TRUTH_ROWS`; otherwise it gives a reason.

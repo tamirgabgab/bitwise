@@ -43,6 +43,7 @@ import { MAX_ZOOM, MIN_ZOOM } from './view.ts'
 import type { View } from './view.ts'
 import { MAX_TESTS_LENGTH } from './testTable.ts'
 import { NET_COLORS } from './netColor.ts'
+import { challengeById } from './challenges.ts'
 
 /*
  * A whole project as plain data: what is written to a file and read back.
@@ -118,6 +119,8 @@ export interface CircuitData {
   readonly steps?: readonly Step[]
   /** The test table of the circuit, as text. */
   readonly tests?: string
+  /** The challenge level the circuit was started for. */
+  readonly challenge?: string
 }
 
 export interface ProjectData {
@@ -189,6 +192,7 @@ export function toProjectData(
         ...(inputs && Object.keys(inputs).length > 0 ? { inputs } : {}),
         ...(circuit.steps && circuit.steps.length > 0 ? { steps: circuit.steps } : {}),
         ...(circuit.tests ? { tests: circuit.tests } : {}),
+        ...(circuit.challenge ? { challenge: circuit.challenge } : {}),
       }
     }),
   }
@@ -507,8 +511,15 @@ export function fromProjectData(data: ProjectData): LoadedProject {
     )
     const givenTests = given.get(id)?.tests
     const tests = typeof givenTests === 'string' ? givenTests.slice(0, MAX_TESTS_LENGTH) : ''
-    if (doc !== circuit.doc || steps.length > 0 || tests !== '') {
-      circuits[id] = { ...circuit, doc, ...(steps.length > 0 ? { steps } : {}), ...(tests !== '' ? { tests } : {}) }
+    const challenge = challengeById(given.get(id)?.challenge)?.id
+    if (doc !== circuit.doc || steps.length > 0 || tests !== '' || challenge) {
+      circuits[id] = {
+        ...circuit,
+        doc,
+        ...(steps.length > 0 ? { steps } : {}),
+        ...(tests !== '' ? { tests } : {}),
+        ...(challenge ? { challenge } : {}),
+      }
     }
   }
 

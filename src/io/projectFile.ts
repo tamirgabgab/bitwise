@@ -180,6 +180,8 @@ export interface FileCircuit {
   readonly steps?: readonly FileStep[]
   /** The test table, as its text. */
   readonly tests?: string
+  /** The id of the challenge level the circuit was started for. */
+  readonly challenge?: string
 }
 
 /**
@@ -598,6 +600,10 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
     fail(t('{where}: the test table is longer than {max} characters.', { where, max: MAX_TESTS_LENGTH }))
   }
   const tests = typeof value.tests === 'string' && value.tests !== '' ? value.tests : undefined
+  if (value.challenge !== undefined && !isSafeId(value.challenge)) {
+    fail(t('{where}: the challenge is not a name this app could give one.', { where }))
+  }
+  const challenge = typeof value.challenge === 'string' ? value.challenge : undefined
   const view = viewOf(value.view)
   return {
     id,
@@ -610,6 +616,7 @@ function circuitOf(value: Json, id: string, circuitIds: ReadonlySet<string>): Fi
     ...(Object.keys(inputs).length > 0 ? { inputs } : {}),
     ...(steps.length > 0 ? { steps } : {}),
     ...(tests ? { tests } : {}),
+    ...(challenge ? { challenge } : {}),
   }
 }
 

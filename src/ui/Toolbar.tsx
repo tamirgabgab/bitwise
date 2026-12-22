@@ -345,6 +345,11 @@ function FileMenu() {
             onPick={pick(() => useEditor.getState().arrangeAll())}
           />
           <MenuRow
+            name={t('Challenges')}
+            summary={t('Levels to build with as few gates as you can')}
+            onPick={pick(useChrome.getState().openChallenges)}
+          />
+          <MenuRow
             name={t('Test table')}
             summary={t('Rows of inputs and the outputs they should give, run against the circuit')}
             onPick={pick(useChrome.getState().openTests)}

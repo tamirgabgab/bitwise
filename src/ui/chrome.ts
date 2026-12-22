@@ -24,6 +24,7 @@ export type Overlay =
   | 'verilog'
   | 'parts'
   | 'tests'
+  | 'challenges'
 
 interface ChromeState {
   readonly overlay: Overlay | null
@@ -70,6 +71,8 @@ interface ChromeState {
   openParts(): void
   /** The test table of the open circuit. */
   openTests(): void
+  /** The challenge levels. */
+  openChallenges(): void
   /** Opens the machine editor on a state machine part of the open circuit. */
   openMachine(part: string): void
   startTour(): void
@@ -166,6 +169,9 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   openTests() {
     set({ overlay: 'tests' })
+  },
+  openChallenges() {
+    set({ overlay: 'challenges' })
   },
   openMachine(part) {
     set({ overlay: 'machine', machinePart: part })

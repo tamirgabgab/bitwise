@@ -2,6 +2,8 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "chrome". */
 export const chrome: Dictionary = {
+  'Levels to build with as few gates as you can': 'שלבים לבנות בכמה שפחות שערים',
+  'Open the challenges': 'פתיחת האתגרים',
   'Flip the selection': 'היפוך הבחירה',
   'Duplicate the selection': 'שכפול הבחירה',
   'Zoom to the selection': 'התמקדות בבחירה',

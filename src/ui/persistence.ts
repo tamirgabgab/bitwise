@@ -1,6 +1,15 @@
 import { create } from 'zustand'
-import { canvasRuntime, isBlankProject, projectSnapshot, useEditor, useSim } from '../editor/index.ts'
-import type { Example, ProjectData } from '../editor/index.ts'
+import {
+  DEFAULT_SETTINGS,
+  canvasRuntime,
+  challengeDoc,
+  isBlankProject,
+  projectSnapshot,
+  toProjectData,
+  useEditor,
+  useSim,
+} from '../editor/index.ts'
+import type { Challenge, Example, ProjectData } from '../editor/index.ts'
 import {
   LONG_LINK,
   MAX_FILE_LENGTH,
@@ -387,6 +396,17 @@ export async function openExample(example: Example): Promise<void> {
   const what = t('The example “{name}”', { name })
   if (await openAsNew(name, what, () => useEditor.getState().loadProject(example.build()))) {
     toast(t('Opened the example “{name}”', { name }))
+  }
+}
+
+/** Starts a challenge level as a project of its own: its switches, outputs and test table in place. */
+export async function openChallenge(challenge: Challenge): Promise<void> {
+  const name = t(challenge.title)
+  const circuit = { id: 'k1', name, doc: challengeDoc(challenge), tests: challenge.tests, challenge: challenge.id }
+  const data = toProjectData({ circuits: { k1: circuit }, order: ['k1'], active: 'k1', settings: DEFAULT_SETTINGS })
+  if (await openAsNew(name, t('The level “{name}”', { name }), () => useEditor.getState().loadProject(data))) {
+    if (useChrome.getState().overlay !== null) useChrome.getState().closeOverlay()
+    toast(t('Started the level “{name}”', { name }))
   }
 }
 
