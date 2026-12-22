@@ -84,6 +84,7 @@ export const panels: Dictionary = {
   'Solve the level before to open this one.': 'פתרו את השלב הקודם כדי לפתוח את זה.',
   'Start the level “{name}”': 'התחלת השלב “{name}”',
   'Play again': 'שוב',
+  Locked: 'נעול',
   'Radix 2: Boolean logic': 'בסיס 2: לוגיקה בוליאנית',
   'Radix {radix}: a track of its own, open from the start': 'בסיס {radix}: מסלול נפרד, פתוח מההתחלה',
   // The assembler (src/ui/AssemblerDialog.tsx).

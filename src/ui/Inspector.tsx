@@ -1191,7 +1191,8 @@ export function Inspector() {
       {(component.type === 'rom' || component.type === 'ram') && <MemoryEditor component={component} />}
       {component.machine && <MachineSummary id={component.id} machine={component.machine} />}
       <PartValues id={component.id} />
-      <TruthTablePanel part={component} />
+      {/* The words of a memory already are its table. */}
+      {component.type !== 'rom' && component.type !== 'ram' && <TruthTablePanel part={component} />}
       <ConeCheck />
     </InspectorSheet>
   )

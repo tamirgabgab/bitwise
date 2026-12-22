@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { SUB_TYPE, clearHeat, drawingProblems, isAnnotation, useEditor, useSim, valueText } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
@@ -42,7 +43,12 @@ export function StatusBar() {
   const heatShown = useSim((state) => state.heatShown)
   const breakHit = useSim((state) => state.breakHit)
   const settings = useEditor((state) => state.settings)
-  const problems = useEditor((state) => drawingProblems(state.doc, problemName).length)
+  const doc = useEditor((state) => state.doc)
+  const found = useMemo(() => drawingProblems(doc, problemName), [doc])
+  const problems = found.length
+  // A loop that runs through a part with a memory is how a counter or a
+  // processor remembers; only one without is likely a mistake.
+  const racing = found.some((problem) => problem.kind === 'loop')
   const problemsOpen = useChrome((state) => state.problemsOpen)
   const wireSelected = useEditor((state) => {
     if (state.selection.size !== 1) return false
@@ -128,7 +134,7 @@ export function StatusBar() {
           {partCount(parts)}, {wireCount(wires)}
         </span>
         {gates > 0 &&
-          (depth === undefined ? (
+          (depth === undefined && racing ? (
             <span
               className="cost"
               title={t(
@@ -136,6 +142,15 @@ export function StatusBar() {
               )}
             >
               {gates === 1 ? t('1 gate, has a loop') : t('{count} gates, has a loop', { count: gates })}
+            </span>
+          ) : depth === undefined ? (
+            <span
+              className="cost"
+              title={t(
+                'Parts that do work, counting the ones inside named circuits. Its loops run through parts that keep a value, the way a counter or a processor remembers, so it has no single longest path',
+              )}
+            >
+              {gates === 1 ? t('1 gate, with memory') : t('{count} gates, with memory', { count: gates })}
             </span>
           ) : (
             <button

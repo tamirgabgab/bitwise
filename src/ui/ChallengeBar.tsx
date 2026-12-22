@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import { challengeById, checkChallenge, nextLevel, radixOf, trackLevels, useEditor } from '../editor/index.ts'
 import type { ChallengeResult } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
@@ -16,6 +17,8 @@ export function ChallengeBar() {
   const doc = useEditor((state) => state.doc)
   const [result, setResult] = useState<ChallengeResult | null>(null)
   const challenge = challengeById(id)
+  const bar = useRef<HTMLElement>(null)
+  useToastLift(bar, challenge !== undefined)
 
   // What was checked no longer holds once the drawing changes.
   useEffect(() => setResult(null), [doc, id])
@@ -32,7 +35,7 @@ export function ChallengeBar() {
   }
 
   return (
-    <section className="challenge-bar" aria-label={t('Challenge')}>
+    <section ref={bar} className="challenge-bar" aria-label={t('Challenge')}>
       <p className="challenge-bar-goal">
         <strong>{t('Level {number}: {name}', { number: index + 1, name: t(challenge.title) })}</strong> {t(challenge.goal)}
       </p>
@@ -51,6 +54,34 @@ export function ChallengeBar() {
       </div>
     </section>
   )
+}
+
+/** The lowest a short message may sit, in pixels from the foot of the page. */
+const TOAST_FOOT = 40
+
+/**
+ * Lifts the short messages above the bar while it is shown, through
+ * `--toast-lift`, so they never cover the goal or the Check button.
+ */
+function useToastLift(bar: RefObject<HTMLElement | null>, shown: boolean): void {
+  useEffect(() => {
+    const element = bar.current
+    if (!shown || !element) return
+    const root = document.documentElement
+    const place = (): void => {
+      const lift = Math.max(TOAST_FOOT, Math.ceil(window.innerHeight - element.getBoundingClientRect().top + 8))
+      root.style.setProperty('--toast-lift', `${lift}px`)
+    }
+    place()
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null
+    watch?.observe(element)
+    window.addEventListener('resize', place)
+    return () => {
+      watch?.disconnect()
+      window.removeEventListener('resize', place)
+      root.style.removeProperty('--toast-lift')
+    }
+  }, [bar, shown])
 }
 
 /** How a level was solved: in how many gates, against the fewest known. */

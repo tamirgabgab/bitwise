@@ -929,7 +929,7 @@ kbd {
 
 /* ---- Challenges (ChallengesDialog.tsx, ChallengeBar.tsx) ---- */
 
-.challenges {
+.dialog.challenges {
   width: min(600px, calc(100vw - 16px));
 }
 
@@ -1005,6 +1005,20 @@ kbd {
   color: var(--text-muted);
 }
 
+.challenge-locked .challenge-title {
+  font-weight: 500;
+}
+
+/* A locked level has no button, only a quiet lock where the button would be. */
+.challenge-lock {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--text-muted);
+}
+
 /* The goal of the level being played, at the foot of the canvas, clear of the overview map. */
 .challenge-bar {
   position: absolute;
@@ -1065,7 +1079,7 @@ kbd {
 
 /* ---- The test table of a circuit (TestsDialog.tsx) ---- */
 
-.tests {
+.dialog.tests {
   width: min(640px, calc(100vw - 16px));
 }
 
@@ -1176,7 +1190,7 @@ kbd {
 }
 
 /* The circuit library (`LibraryDialog.tsx`). */
-.library {
+.dialog.library {
   width: min(560px, calc(100vw - 16px));
 }
 
@@ -1234,7 +1248,7 @@ kbd {
 }
 
 /* The inside of one use of a named circuit (`InsideDialog.tsx`). */
-.inside {
+.dialog.inside {
   width: min(960px, calc(100vw - 32px));
 }
 
@@ -1422,7 +1436,8 @@ kbd {
 
 .toasts {
   position: fixed;
-  bottom: 40px;
+  /* Raised above the challenge bar while one is shown (`ChallengeBar.tsx`). */
+  bottom: var(--toast-lift, 40px);
   left: 50%;
   z-index: 30;
   display: flex;

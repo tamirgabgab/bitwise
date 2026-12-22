@@ -4,7 +4,7 @@ import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { solvedText } from './ChallengeBar.tsx'
 import { useProgress } from './challengeProgress.ts'
-import { CloseIcon } from './icons.tsx'
+import { CloseIcon, LockIcon } from './icons.tsx'
 import { openChallenge } from './persistence.ts'
 import { useModal } from './useModal.ts'
 
@@ -64,6 +64,8 @@ function Levels({
       {levels.map((challenge, index) => {
         const done = Object.hasOwn(best, challenge.id)
         const can = playable.has(challenge.id)
+        // Only the first locked level says what opens it; the rest just wait.
+        const firstLocked = !can && (index === 0 || playable.has(levels[index - 1].id))
         return (
           <li key={challenge.id} className={can ? 'challenge' : 'challenge challenge-locked'}>
             <span className="challenge-number" aria-hidden="true">
@@ -71,22 +73,31 @@ function Levels({
             </span>
             <span className="challenge-text">
               <span className="challenge-title">{t(challenge.title)}</span>
-              <span className="challenge-goal">{can ? t(challenge.goal) : t('Solve the level before to open this one.')}</span>
+              {can ? (
+                <span className="challenge-goal">{t(challenge.goal)}</span>
+              ) : (
+                firstLocked && <span className="challenge-goal">{t('Solve the level before to open this one.')}</span>
+              )}
               {done && (
                 <span className="challenge-score">
                   {solvedText(best[challenge.id], challenge.best)}
                 </span>
               )}
             </span>
-            <button
-              type="button"
-              className={done || !can ? 'button' : 'button button-main'}
-              disabled={!can}
-              aria-label={t('Start the level “{name}”', { name: t(challenge.title) })}
-              onClick={() => void openChallenge(challenge)}
-            >
-              {done ? t('Play again') : t('Start')}
-            </button>
+            {can ? (
+              <button
+                type="button"
+                className={done ? 'button' : 'button button-main'}
+                aria-label={t('Start the level “{name}”', { name: t(challenge.title) })}
+                onClick={() => void openChallenge(challenge)}
+              >
+                {done ? t('Play again') : t('Start')}
+              </button>
+            ) : (
+              <span className="challenge-lock" role="img" aria-label={t('Locked')} title={t('Locked')}>
+                <LockIcon />
+              </span>
+            )}
           </li>
         )
       })}

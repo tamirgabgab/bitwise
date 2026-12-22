@@ -127,6 +127,13 @@ export const CloseIcon = () => (
 
 export const PlusIcon = ZoomInIcon
 
+export const LockIcon = () => (
+  <Icon>
+    <rect x="4.5" y="8" width="9" height="6.5" rx="1" />
+    <path d="M6.5 8V6a2.5 2.5 0 0 1 5 0v2" />
+  </Icon>
+)
+
 export const NewIcon = () => (
   <Icon>
     <path d="M10.5 2.5H5v13h9V6Z" />

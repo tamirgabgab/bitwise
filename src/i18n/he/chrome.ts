@@ -233,6 +233,10 @@ export const chrome: Dictionary = {
   'Parts that do work, counting the ones inside named circuits. The circuit has a loop, so it has no longest path':
     'רכיבים שעושים עבודה, כולל אלה שבתוך מעגלים בעלי שם. יש במעגל לולאה, ולכן אין לו מסלול ארוך ביותר',
   '1 gate, has a loop': 'שער אחד, יש לולאה',
+  '1 gate, with memory': 'שער אחד, עם זיכרון',
+  '{count} gates, with memory': '{count} שערים, עם זיכרון',
+  'Parts that do work, counting the ones inside named circuits. Its loops run through parts that keep a value, the way a counter or a processor remembers, so it has no single longest path':
+    'רכיבים שעושים עבודה, כולל אלה שבתוך מעגלים בעלי שם. הלולאות שלו עוברות דרך רכיבים ששומרים ערך, כמו שמונה או מעבד זוכרים, ולכן אין לו מסלול ארוך ביותר אחד',
   '{count} gates, has a loop': '{count} שערים, יש לולאה',
   'Stop marking the longest path on the canvas': 'הפסקת הסימון של המסלול הארוך ביותר בקנבס',
   'Parts that do work, counting the ones inside named circuits, and the longest path through them in ticks. Click to mark that path on the canvas':
