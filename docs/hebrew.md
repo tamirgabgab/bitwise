@@ -148,7 +148,7 @@ only.
   `SelectionFields`, `partFields`,
   `ChipLookPanel`, `inspectorFields`, `netColorNames`, `Stepper`,
   `InspectorSheet`,
-  `TapConnectBar`, `PartMenu`, `WireMenu`, `ContextMenu`, `replacing`, `GateTable`, `TableEditor`, `MemoryEditor`,
+  `TapConnectBar`, `PartMenu`, `WireMenu`, `CanvasMenu`, `ContextMenu`, `replacing`, `GateTable`, `TableEditor`, `MemoryEditor`,
   `memoryWords`, `TruthTablePanel`, `truthTableText`, `tableAnswers`, `MachineSummary`,
   `wholeNumber`, `probeText`, `ProbeBubble`, `placing`, `swatch`,
   `ValueLegend`; and `src/core`.

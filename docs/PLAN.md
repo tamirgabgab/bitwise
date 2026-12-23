@@ -597,6 +597,21 @@ The owner chose three items and answered four guiding questions.
 
 Status: done.
 
+## Phase MM: wires to nowhere, two menus and names
+
+The owner chose four items and answered three guiding questions.
+
+- **A wire to nowhere.** A wire let go on empty canvas opens quick add
+  there; the part chosen lands on its end, wired to the pin that fits.
+- **A menu for the empty canvas.** Paste, a part, a text or a frame where
+  the click was; select all, fit and the automatic layout.
+- **A menu for a circuit tab.** Rename, duplicate, move, where it is used,
+  delete; the mouse also drags a tab to another place.
+- **Names for new switches and outputs.** A, B, C for switches and X, Y, Z
+  for outputs, never a name taken.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

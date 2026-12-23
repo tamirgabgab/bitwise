@@ -23,6 +23,7 @@ import {
   copyItems,
   deleteItems,
   emptyDoc,
+  freePinName,
   junctionDegrees,
   moveItems,
   pasteFragment,
@@ -78,6 +79,25 @@ describe('adding parts', () => {
     const before = emptyDoc()
     addComponent(before, 'and', { x: 0, y: 0 })
     expect(before).toEqual(emptyDoc())
+  })
+})
+
+describe('freePinName', () => {
+  it('gives switches A to W and outputs X to Z, then the letters again with a number', () => {
+    let doc = emptyDoc()
+    const named = (type: string, label?: string) => {
+      doc = addComponent(doc, type, { x: 0, y: Object.keys(doc.components).length * 4 }, { label }).doc
+    }
+    expect(freePinName(doc, 'input')).toBe('A')
+    expect(freePinName(doc, 'output')).toBe('X')
+    expect(freePinName(doc, 'and')).toBeUndefined()
+    named('input', 'a')
+    named('and', 'B')
+    expect(freePinName(doc, 'input')).toBe('C')
+    for (const letter of 'XYZ') named('output', letter)
+    expect(freePinName(doc, 'output')).toBe('X1')
+    for (const letter of 'CDEFGHIJKLMNOPQRSTUVW') named('input', letter)
+    expect(freePinName(doc, 'input')).toBe('A1')
   })
 })
 

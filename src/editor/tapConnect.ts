@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { isAnnotation, sameTerminal, terminalEnd } from './document.ts'
+import { NET_TYPE, isAnnotation, sameTerminal, terminalEnd } from './document.ts'
 import type { CircuitDoc, Terminal } from './document.ts'
 import type { Point } from './geometry.ts'
 import { symbolOf } from './symbols.ts'
@@ -108,6 +108,18 @@ export function linksFromPin(doc: CircuitDoc, pin: Pin, part: string): Link[] {
       .map((output) => ({ from: output, to: pin }))
   }
   return []
+}
+
+/**
+ * The pin of a part that a wire from `pin` goes to: the first that
+ * `linksFromPin` offers, or the pin of a net label, which takes any wire.
+ */
+export function pinToMeet(doc: CircuitDoc, pin: Pin, part: string): Pin | undefined {
+  const link = linksFromPin(doc, pin, part)[0]
+  if (link) return link.from.kind === 'pin' && link.from.component === part ? link.from : (link.to as Pin)
+  const label = doc.components[part]
+  if (label?.type === NET_TYPE) return { kind: 'pin', component: part, port: symbolOf(label).pins[0].name }
+  return undefined
 }
 
 /**

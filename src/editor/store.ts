@@ -31,6 +31,9 @@ import {
   duplicateItems,
   frameAround,
   freeNetName,
+  freePinName,
+  isAnnotation,
+  terminalEnd,
   moveItems,
   pasteFragment,
   resizeFrame,
@@ -60,6 +63,7 @@ import { extractCircuit } from './extract.ts'
 import { changeStep, cleanNote, insertStep, removeStep } from './steps.ts'
 import { placementParams } from './placement.ts'
 import { applySplice, moveAndSplice, spliceTarget } from './splice.ts'
+import { pinToMeet } from './tapConnect.ts'
 import { replacePart as replaceInDoc } from './replace.ts'
 import type { InputValue, Step } from './steps.ts'
 import { samePoint } from './geometry.ts'
@@ -76,6 +80,7 @@ import {
   largestFlat,
   reconcileAll,
   subRefOf,
+  MAX_CIRCUIT_NAME,
 } from './subcircuit.ts'
 import type { Circuit, Circuits, LibraryMark } from './subcircuit.ts'
 import { DEFAULT_PALETTE } from './valueStyle.ts'
@@ -266,6 +271,13 @@ export interface EditorState {
    * With `splice`, a part dropped onto a wire goes into it.
    */
   addComponent(type: string, pos: Point, circuit?: string, splice?: boolean): void
+  /**
+   * Adds a part for a wire drawn from `from` into empty canvas: the part's
+   * pin that fits the wire (`pinToMeet`) lands on `at`, and the wire joins
+   * them, as one step of undo. With no pin that fits, the part is added
+   * there without a wire.
+   */
+  addWired(type: string, at: Point, from: Extract<Terminal, { kind: 'pin' }>, circuit?: string): void
   /** Draws a wire between two ends. Returns false if it could not be made. */
   connect(a: WireEnd, b: WireEnd): boolean
   /** Moves the selection. With `splice`, one part dropped onto a wire goes into it. */
@@ -375,7 +387,11 @@ export interface EditorState {
   jumpHistory(index: number): void
   copy(): void
   cut(): void
-  paste(): void
+  /**
+   * Pastes the clipboard, a little further along each time; with `at`, its
+   * top left corner goes there (the menu of the empty canvas).
+   */
+  paste(at?: Point): void
   setView(view: View): void
   zoomAt(factor: number, x: number, y: number): void
   /**
@@ -422,6 +438,13 @@ export interface EditorState {
   goBack(): void
   /** Renames a circuit. A blank name is ignored. */
   renameCircuit(id: string, name: string): void
+  /**
+   * Copies a circuit, with its steps, tests and look, as a new circuit right
+   * after it, and opens the copy. Why it cannot, or the new circuit's id.
+   */
+  duplicateCircuit(id: string): { readonly circuit: string } | { readonly problem: string }
+  /** Moves a circuit's tab to place `to` in the order. Not a step of undo. */
+  moveCircuit(id: string, to: number): void
   /**
    * Gives a circuit a look where it is used (`chipLook.ts`); every use of it
    * changes. Like its name, it is not part of undo.
@@ -652,8 +675,39 @@ export const useEditor = create<EditorState>()((set, get) => {
               ? addNetLabel(doc, spot, freeNetName(doc))
               : addComponent(doc, type, spot, {
               params: placementParams(type, get().settings.radix),
+              label: freePinName(doc, type),
             })
       put(added)
+    },
+
+    addWired(type, at, from, circuit) {
+      const { doc, circuits, active, settings } = get()
+      if (!doc.components[from.component]) return
+      let added: { doc: CircuitDoc; id: string }
+      if (type === SUB_TYPE) {
+        if (circuit === undefined || !canPlace(circuits, active, circuit)) return
+        added = addSubcircuit(doc, subRefOf(circuits[circuit]), at)
+      } else if (type === NET_TYPE) {
+        added = addNetLabel(doc, at, freeNetName(doc))
+      } else if (isAnnotation(type)) {
+        get().addComponent(type, at)
+        return
+      } else {
+        added = addComponent(doc, type, at, {
+          params: placementParams(type, settings.radix),
+          label: freePinName(doc, type),
+        })
+      }
+      const pin = pinToMeet(added.doc, from, added.id)
+      const end = pin && terminalEnd(added.doc, pin)
+      if (!pin || !end) {
+        commit(added.doc, [added.id])
+        return
+      }
+      // The part moves so that its pin is where the wire was let go.
+      const moved = moveItems(added.doc, [added.id], at.x - end.pos.x, at.y - end.pos.y)
+      const wired = connectEnds(moved, { kind: 'terminal', terminal: from }, { kind: 'terminal', terminal: pin })
+      commit(wired ?? moved, [added.id])
     },
 
     connect(a, b) {
@@ -971,7 +1025,7 @@ export const useEditor = create<EditorState>()((set, get) => {
       get().deleteSelection()
     },
 
-    paste() {
+    paste(at) {
       const { doc, clipboard, pasteCount, circuits, active } = get()
       if (!clipboard) return
       // Copied in another circuit, a part may not be allowed in this one.
@@ -980,6 +1034,15 @@ export const useEditor = create<EditorState>()((set, get) => {
       )
       const fragment =
         fits.length === clipboard.components.length ? clipboard : { ...clipboard, components: fits }
+      if (at) {
+        const corners = [...fragment.components, ...fragment.junctions].map((item) => item.pos)
+        if (corners.length === 0) return
+        const left = Math.min(...corners.map((p) => p.x))
+        const top = Math.min(...corners.map((p) => p.y))
+        const pasted = pasteFragment(doc, fragment, { x: at.x - left, y: at.y - top })
+        commit(pasted.doc, pasted.ids)
+        return
+      }
       const shift = 2 * (pasteCount + 1)
       const pasted = pasteFragment(doc, fragment, { x: shift, y: shift })
       commit(pasted.doc, pasted.ids)
@@ -1087,6 +1150,42 @@ export const useEditor = create<EditorState>()((set, get) => {
       })
       get().selectCircuit(id)
       return id
+    },
+
+    duplicateCircuit(id) {
+      const state = get()
+      if (!Object.hasOwn(state.circuits, id)) return { problem: t('There is no such circuit.') }
+      if (state.order.length >= MAX_CIRCUITS) {
+        return { problem: t('A project holds at most {most} circuits.', { most: MAX_CIRCUITS }) }
+      }
+      const source = state.circuits[id]
+      const copy = `k${state.nextCircuit}`
+      const names = new Set(Object.values(state.circuits).map((circuit) => circuit.name))
+      const base = t('{name} copy', { name: source.name }).slice(0, MAX_CIRCUIT_NAME)
+      let name = base
+      for (let number = 2; names.has(name); number++) name = `${base} ${number}`
+      // Not the challenge or the library entry: the copy is the user's own.
+      const { challenge: _challenge, library: _library, ...kept } = source
+      const order = [...state.order]
+      order.splice(order.indexOf(id) + 1, 0, copy)
+      set({
+        circuits: { ...state.circuits, [copy]: { ...kept, id: copy, name } },
+        order,
+        nextCircuit: state.nextCircuit + 1,
+        unframed: new Set([...state.unframed, copy]),
+      })
+      get().selectCircuit(copy)
+      return { circuit: copy }
+    },
+
+    moveCircuit(id, to) {
+      const { order } = get()
+      const from = order.indexOf(id)
+      const place = Math.max(0, Math.min(order.length - 1, Math.round(to)))
+      if (from < 0 || from === place) return
+      const next = order.filter((other) => other !== id)
+      next.splice(place, 0, id)
+      set({ order: next })
     },
 
     selectCircuit(id) {

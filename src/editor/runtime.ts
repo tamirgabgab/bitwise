@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Point } from './geometry.ts'
+import type { Terminal } from './document.ts'
 
 /** What the rest of the app may ask of the canvas that is on screen. */
 export interface CanvasRuntime {
@@ -58,4 +59,20 @@ export const canvasHooks: {
    * its own clipboard.
    */
   pasteText: ((text: string) => boolean) | null
-} = { editMachine: null, partMenu: null, renamePart: null, wireMenu: null, copied: null, pasteText: null }
+  /**
+   * A wire drawn from a pin was let go on empty canvas, at a grid point:
+   * offer the parts that can go there (`addWired` in the store).
+   */
+  wireToNothing: ((from: Extract<Terminal, { kind: 'pin' }>, at: Point) => void) | null
+  /** Opens the menu of the empty canvas at a grid point, shown at a point of the window. */
+  canvasMenu: ((at: Point, clientX: number, clientY: number) => void) | null
+} = {
+  editMachine: null,
+  partMenu: null,
+  renamePart: null,
+  wireMenu: null,
+  copied: null,
+  pasteText: null,
+  wireToNothing: null,
+  canvasMenu: null,
+}

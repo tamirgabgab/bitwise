@@ -318,10 +318,19 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
+    /* A resting finger opens the tab's menu, not the browser's. */
+    -webkit-touch-callout: none;
+    user-select: none;
   }
 
   .tab-name:hover {
     background: var(--hover);
+  }
+
+  /* A tab carried by the mouse to another place. */
+  .tab-dragging .tab-name {
+    background: var(--hover);
+    cursor: grabbing;
   }
 
   /* A name edited in place: a circuit tab, a project in the list. */

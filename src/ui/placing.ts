@@ -2,6 +2,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { SUB_TYPE, canvasRuntime, freeSpot, placementParams, useEditor } from '../editor/index.ts'
 import type { Point } from '../editor/index.ts'
 import { useChrome } from './chrome.ts'
+import type { PinTerminal } from './chrome.ts'
 
 /* Putting a part on the canvas, from the palette or from the command search. */
 
@@ -120,6 +121,12 @@ export function placeAt(type: string, pos: Point | null, circuit?: string): void
   const middle = canvasRuntime.current?.gridCenter() ?? { x: 0, y: 0 }
   const at = pos ?? freeSpot(state.doc, type, placementParams(type, state.settings.radix), middle)
   state.addComponent(type, at, circuit)
+  added(type)
+}
+
+/** Adds a part at the end of a wire drawn from `from` into empty canvas, wired to it. */
+export function placeWired(type: string, at: Point, from: PinTerminal, circuit?: string): void {
+  useEditor.getState().addWired(type, at, from, circuit)
   added(type)
 }
 

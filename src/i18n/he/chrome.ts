@@ -266,6 +266,7 @@ export const chrome: Dictionary = {
 
   // CommandPalette.tsx
   'Search parts to add where the pointer is': 'חיפוש רכיב להוספה במקום שבו נמצא הסמן',
+  'Search parts to add on the end of the wire': 'חיפוש רכיב להוספה בקצה החוט',
   Actions: 'פעולות',
   'No part matches “{query}”. Try a name such as “counter” or “and”.':
     'אין רכיב שמתאים ל-"{query}". אפשר לנסות שם כמו "מונה" או "and".',
@@ -337,6 +338,13 @@ export const chrome: Dictionary = {
   '{name}. Double-click or press F2 to rename': 'המעגל {name}. לחיצה כפולה או F2 לשינוי השם',
   'Open {name}': 'פתיחת {name}',
   'Delete circuit {name}': 'מחיקת המעגל {name}',
+  'Circuit {name}': 'המעגל {name}',
+  'Open': 'פתיחה',
+  'Duplicate circuit': 'שכפול המעגל',
+  'Move right': 'הזזה ימינה',
+  'Move left': 'הזזה שמאלה',
+  'Used in one circuit': 'בשימוש במעגל אחד',
+  'Used in {count} circuits': 'בשימוש ב-{count} מעגלים',
 
   // CanvasView.tsx, Minimap.tsx, LaserPointer.tsx, ToastHost.tsx
   'Circuit canvas': 'קנבס המעגל',

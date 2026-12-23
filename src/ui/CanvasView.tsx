@@ -9,6 +9,7 @@ import { LaserPointer } from './LaserPointer.tsx'
 import { problemName } from './parts.ts'
 import { ValueLegend } from './ValueLegend.tsx'
 import { TapConnectBar } from './TapConnectBar.tsx'
+import { CanvasMenu } from './CanvasMenu.tsx'
 import { PartMenu } from './PartMenu.tsx'
 import { WireMenu } from './WireMenu.tsx'
 import { ChallengeBar } from './ChallengeBar.tsx'
@@ -46,6 +47,7 @@ export function CanvasView() {
       <FindBar />
       <SelectionBar />
       <PartMenu />
+      <CanvasMenu />
       <WireMenu />
       <ChallengeBar />
       {isEmpty && !isPlacing && (

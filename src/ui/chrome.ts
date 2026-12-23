@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { MAX_RUN_TICKS, canvasRuntime } from '../editor/index.ts'
-import type { Point } from '../editor/index.ts'
+import type { Point, Terminal } from '../editor/index.ts'
 import { withRecent } from './paletteModel.ts'
 import type { ProjectOrder } from './projectList.ts'
 import { isUiSize } from './uiSize.ts'
@@ -41,9 +41,10 @@ interface ChromeState {
   readonly commandQuery: string
   /**
    * Set when the search was opened to add a part: it lists only parts, and
-   * puts the one picked at `at`, or mid-canvas when that is null.
+   * puts the one picked at `at`, or mid-canvas when that is null. With
+   * `from`, a wire was drawn from that pin to `at`, and the part is wired to it.
    */
-  readonly quickAdd: { readonly at: Point | null } | null
+  readonly quickAdd: QuickAdd | null
   /** The logic settings panel beside the canvas. */
   readonly settingsOpen: boolean
   /** The strip of problems under the canvas. Not kept from one visit to the next. */
@@ -85,7 +86,7 @@ interface ChromeState {
   readonly findAsked: number
 
   openCommands(query?: string): void
-  openQuickAdd(at: Point | null): void
+  openQuickAdd(at: Point | null, from?: PinTerminal): void
   openShortcuts(): void
   openHome(): void
   openVersions(): void
@@ -203,6 +204,15 @@ function save({ collapsed, recent, favorites, timingHeight, runCount, tourDone, 
   }
 }
 
+/** A pin of a part, where a wire can start. */
+export type PinTerminal = Extract<Terminal, { kind: 'pin' }>
+
+/** Why the command search lists only parts: where the part goes, and the pin a wire came from. */
+export interface QuickAdd {
+  readonly at: Point | null
+  readonly from?: PinTerminal
+}
+
 export const useChrome = create<ChromeState>()((set, get) => ({
   overlay: null,
   commandQuery: '',
@@ -222,8 +232,8 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   openCommands(query = '') {
     set({ overlay: 'commands', commandQuery: query, quickAdd: null })
   },
-  openQuickAdd(at) {
-    set({ overlay: 'commands', commandQuery: '', quickAdd: { at } })
+  openQuickAdd(at, from) {
+    set({ overlay: 'commands', commandQuery: '', quickAdd: from ? { at, from } : { at } })
   },
   openShortcuts() {
     set({ overlay: 'shortcuts' })

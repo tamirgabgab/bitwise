@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MAX_COORD, SUB_TYPE } from './document.ts'
+import { MAX_COORD, NET_TYPE, SUB_TYPE, TEXT_TYPE, terminalEnd } from './document.ts'
 import type { Terminal, WireEnd } from './document.ts'
 import { toProjectData } from './project.ts'
 import type { ProjectData } from './project.ts'
@@ -163,7 +163,51 @@ describe('selection edits', () => {
   })
 })
 
+describe('a part on the end of a wire let go on nothing', () => {
+  const pin = (component: string, port: string) => ({ kind: 'pin' as const, component, port })
+  const where = (component: string, port: string) => terminalEnd(editor().doc, pin(component, port))?.pos
+
+  it('puts the input that fits an output on the spot, wired, as one step of undo', () => {
+    editor().addComponent('input', { x: 0, y: 0 })
+    const steps = editor().past.length
+    editor().addWired('and', { x: 12, y: 3 }, pin('c1', 'out'))
+    expect(where('c2', 'in0')).toEqual({ x: 12, y: 3 })
+    expect(Object.values(editor().doc.wires)).toHaveLength(1)
+    expect([...editor().selection]).toEqual(['c2'])
+    expect(editor().past).toHaveLength(steps + 1)
+    editor().undo()
+    expect(Object.keys(editor().doc.components)).toEqual(['c1'])
+  })
+
+  it('gives an input the output of the new part, and a net label its one pin', () => {
+    editor().addComponent('not', { x: 10, y: 0 })
+    editor().addWired('input', { x: 2, y: 0 }, pin('c1', 'in'))
+    expect(where('c2', 'out')).toEqual({ x: 2, y: 0 })
+    expect(editor().doc.components.c2.label).toBe('A')
+    editor().addWired(NET_TYPE, { x: 18, y: 0 }, pin('c1', 'out'))
+    expect(Object.values(editor().doc.wires)).toHaveLength(2)
+  })
+
+  it('adds a part with no pin that fits, or with no pins, without a wire', () => {
+    editor().addComponent('input', { x: 0, y: 0 })
+    editor().addWired('input', { x: 8, y: 0 }, pin('c1', 'out'))
+    editor().addWired(TEXT_TYPE, { x: 8, y: 8 }, pin('c1', 'out'))
+    expect(Object.keys(editor().doc.components)).toHaveLength(3)
+    expect(Object.values(editor().doc.wires)).toHaveLength(0)
+  })
+})
+
 describe('clipboard', () => {
+  it('pastes with its top left corner on a point of the canvas', () => {
+    inverter()
+    editor().selectAll()
+    editor().copy()
+    editor().paste({ x: 30, y: 20 })
+    const { doc } = editor()
+    expect(doc.components.c4.pos).toEqual({ x: 30, y: 20 })
+    expect(doc.components.c5.pos).toEqual({ x: 40, y: 20 })
+  })
+
   it('pastes a copy next to the original, wires included, and selects it', () => {
     inverter()
     editor().selectAll()
@@ -325,7 +369,18 @@ describe('labels', () => {
     editor().setLabel('c1', 'Carry')
     expect(editor().doc.components.c1.label).toBe('Carry')
     editor().undo()
-    expect(editor().doc.components.c1.label).toBeUndefined()
+    expect(editor().doc.components.c1.label).toBe('A')
+  })
+
+  it('names a new switch A, B, C and a new output X, Y, Z, past any name taken', () => {
+    editor().addComponent('input', { x: 0, y: 0 })
+    editor().addComponent('input', { x: 0, y: 4 })
+    editor().setLabel('c2', 'c')
+    editor().addComponent('input', { x: 0, y: 8 })
+    editor().addComponent('output', { x: 10, y: 0 })
+    editor().addComponent('and', { x: 5, y: 0 })
+    const labels = Object.values(editor().doc.components).map((part) => part.label)
+    expect(labels).toEqual(['A', 'c', 'B', 'X', undefined])
   })
 
   it('does not record a name that did not change', () => {
@@ -356,6 +411,39 @@ describe('circuits of a project', () => {
     editor().selectCircuit('k1')
     editor().addComponent(SUB_TYPE, { x: 0, y: 0 }, 'k2')
   }
+
+  it('duplicates a circuit right after it, with its steps and tests, and opens the copy', () => {
+    mainUsingInverter()
+    editor().addCircuit('Last')
+    editor().selectCircuit('k2')
+    editor().setTests('a b\n0 1')
+    useEditor.setState({
+      circuits: { ...editor().circuits, k2: { ...editor().circuits.k2, challenge: 'not' } },
+    })
+    expect(editor().duplicateCircuit('k2')).toEqual({ circuit: 'k4' })
+    expect(editor().order).toEqual(['k1', 'k2', 'k4', 'k3'])
+    expect(editor().active).toBe('k4')
+    const copy = editor().circuits.k4
+    expect(copy.name).toBe('Inverter copy')
+    expect(copy.tests).toBe('a b\n0 1')
+    expect(copy.challenge).toBeUndefined()
+    expect(copy.doc).toBe(editor().circuits.k2.doc)
+    // A second copy takes a free name.
+    editor().duplicateCircuit('k2')
+    expect(editor().circuits.k5.name).toBe('Inverter copy 2')
+    expect(editor().duplicateCircuit('nope')).toHaveProperty('problem')
+  })
+
+  it('moves a tab to another place of the order, within its ends', () => {
+    editor().addCircuit('B')
+    editor().addCircuit('C')
+    editor().moveCircuit('k1', 2)
+    expect(editor().order).toEqual(['k2', 'k3', 'k1'])
+    editor().moveCircuit('k3', -5)
+    expect(editor().order).toEqual(['k3', 'k2', 'k1'])
+    editor().moveCircuit('k9', 0)
+    expect(editor().order).toEqual(['k3', 'k2', 'k1'])
+  })
 
   it('starts with one circuit, which is open', () => {
     expect(editor().order).toEqual(['k1'])
@@ -459,7 +547,7 @@ describe('circuits of a project', () => {
       inputs: [{ port: 'c1', label: 'In' }],
       outputs: [
         { port: 'c3', label: 'Y' },
-        { port: 'c6', label: 'out2' },
+        { port: 'c6', label: 'X' },
       ],
     })
     editor().selectCircuit('k1')

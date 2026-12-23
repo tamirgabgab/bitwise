@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { circuitTab, dropPart, newProject, onCanvas, partAt, parts, pinAt } from './helpers.ts'
+import { circuitTab, dropPart, newProject, onCanvas, partAt, parts, pinAt, wires } from './helpers.ts'
 
 test('Ctrl+F finds parts in every circuit and goes to each in turn', async ({ page }) => {
   await newProject(page)
@@ -67,4 +67,54 @@ test('a pinned project leads the home screen, from one visit to the next', async
   await expect(pinned.locator('.home-name')).toHaveText(['Untitled project'])
   await home.getByRole('button', { name: 'Unpin Untitled project' }).click()
   await expect(pinned).toHaveCount(0)
+})
+
+test('a wire let go on empty canvas offers a part, which lands on its end, wired', async ({ page }) => {
+  await newProject(page)
+  const input = await dropPart(page, 'Input', await onCanvas(page, -160))
+  // A new switch is named A, as in a textbook.
+  expect((await parts(page)).find((part) => part.id === input)?.label).toBe('A')
+  const from = await pinAt(page, input, 'out')
+  const to = await onCanvas(page, 80, 0)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 8 })
+  await page.mouse.up()
+  const search = page.getByRole('dialog', { name: 'Add a part' })
+  await search.getByRole('combobox').fill('not')
+  await search.getByRole('combobox').press('Enter')
+  await expect.poll(async () => (await parts(page)).map((part) => part.type)).toEqual(['input', 'not'])
+  expect(await wires(page)).toHaveLength(1)
+})
+
+test('a right-click on empty canvas opens its menu, which adds a text there', async ({ page }) => {
+  await newProject(page)
+  const at = await onCanvas(page, 40, 40)
+  await page.mouse.click(at.x, at.y, { button: 'right' })
+  await page.getByRole('menu', { name: 'Canvas' }).getByRole('menuitem', { name: 'Add a text here' }).click()
+  await expect.poll(async () => (await parts(page)).map((part) => part.type)).toEqual(['text'])
+})
+
+test('a circuit tab has a menu that duplicates it, and the mouse drags a tab to another place', async ({ page }) => {
+  await newProject(page)
+  await page.locator('.tab-add').click()
+  await page.keyboard.press('Escape')
+  const names = page.getByRole('navigation', { name: 'Circuits', exact: true }).locator('.tab-name')
+  await expect(names).toHaveText(['Main', 'Circuit 2'])
+
+  await circuitTab(page, 'Main').click({ button: 'right' })
+  await page.getByRole('menu', { name: 'Circuit Main' }).getByRole('menuitem', { name: 'Duplicate circuit' }).click()
+  await expect(names).toHaveText(['Main', 'Main copy', 'Circuit 2'])
+  await expect(circuitTab(page, 'Main copy')).toHaveAttribute('aria-current', 'page')
+
+  // Carried past the middle of the last tab, it takes its place.
+  const box = (await circuitTab(page, 'Main').boundingBox())!
+  const last = (await circuitTab(page, 'Circuit 2').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(last.x + last.width * 0.8, last.y + last.height / 2, { steps: 12 })
+  await page.mouse.up()
+  await expect(names).toHaveText(['Main copy', 'Circuit 2', 'Main'])
+  // The drag did not open the tab it carried.
+  await expect(circuitTab(page, 'Main copy')).toHaveAttribute('aria-current', 'page')
 })

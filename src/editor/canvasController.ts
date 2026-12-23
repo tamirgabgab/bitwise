@@ -1197,14 +1197,17 @@ export class CanvasController {
       }
       case 'wire': {
         const to = mode.target ? this.wireEndOfHit(mode.target) : undefined
+        const away = Math.hypot(mode.current.x - mode.fromEnd.pos.x, mode.current.y - mode.fromEnd.pos.y)
         if (to) state.connect(mode.from, to)
-        else if (
-          mode.from.kind === 'terminal' &&
-          mode.from.terminal.kind === 'pin' &&
-          Math.hypot(mode.current.x - mode.fromEnd.pos.x, mode.current.y - mode.fromEnd.pos.y) <= TAP_REACH
-        ) {
-          // A tap on a pin, not a drag from it: the next tap says where the wire goes.
-          useTapConnect.getState().arm({ kind: 'pin', terminal: mode.from.terminal })
+        else if (mode.from.kind === 'terminal' && mode.from.terminal.kind === 'pin') {
+          if (away <= TAP_REACH) {
+            // A tap on a pin, not a drag from it: the next tap says where the wire goes.
+            useTapConnect.getState().arm({ kind: 'pin', terminal: mode.from.terminal })
+          } else if (!mode.target) {
+            // Let go on nothing: the part chosen next goes there, on the wire.
+            const at = { x: Math.round(mode.current.x), y: Math.round(mode.current.y) }
+            canvasHooks.wireToNothing?.(mode.from.terminal, at)
+          }
         }
         break
       }
@@ -1248,6 +1251,10 @@ export class CanvasController {
     else if (hit?.kind === 'component') {
       event.preventDefault()
       this.openPartMenu(hit.id, event.clientX, event.clientY)
+    } else if (!hit && canvasHooks.canvasMenu) {
+      event.preventDefault()
+      this.mode = { kind: 'idle' }
+      canvasHooks.canvasMenu({ x: Math.round(world.x), y: Math.round(world.y) }, event.clientX, event.clientY)
     }
   }
 

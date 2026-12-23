@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Point } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
+import type { QuickAdd } from './chrome.ts'
 import { listCommands, searchCommands } from './commands.ts'
 import type { Command } from './commands.ts'
 import { SearchIcon } from './icons.tsx'
 import { Keys } from './Keys.tsx'
-import { placeAt } from './placing.ts'
+import { placeAt, placeWired } from './placing.ts'
 import { useModal } from './useModal.ts'
 
 /** The most rows the list shows for one search. */
@@ -38,7 +38,7 @@ function CommandSearch({
   quickAdd,
 }: {
   seed: string
-  quickAdd: { readonly at: Point | null } | null
+  quickAdd: QuickAdd | null
 }) {
   const [query, setQuery] = useState(seed)
   const [active, setActive] = useState(0)
@@ -51,7 +51,9 @@ function CommandSearch({
   const found = useMemo(() => searchCommands(all, query).slice(0, MAX_ROWS), [all, query])
   const current = Math.min(active, Math.max(found.length - 1, 0))
   const prompt = quickAdd
-    ? t('Search parts to add where the pointer is')
+    ? quickAdd.from
+      ? t('Search parts to add on the end of the wire')
+      : t('Search parts to add where the pointer is')
     : t('Search actions, parts, circuits and examples')
 
   useEffect(() => {
@@ -62,7 +64,9 @@ function CommandSearch({
     if (!command || command.disabled) return
     // Closed first, so a command that opens another window is not undone.
     useChrome.getState().closeOverlay()
-    if (quickAdd && command.place) placeAt(command.place.type, quickAdd.at, command.place.circuit)
+    if (quickAdd?.from && quickAdd.at && command.place) {
+      placeWired(command.place.type, quickAdd.at, quickAdd.from, command.place.circuit)
+    } else if (quickAdd && command.place) placeAt(command.place.type, quickAdd.at, command.place.circuit)
     else command.run()
   }
 

@@ -182,6 +182,12 @@ keeps text files LF in the repository.
 - A project holds several circuits (`circuits`, `order`, `active`). The open
   one's drawing is `doc`, and `circuits[active].doc` is always the same
   object. Each circuit has its own undo history and view.
+  A tab's menu (`CircuitTabs.tsx`: a right-click, a finger resting on it or
+  the menu key) opens, renames, duplicates (`duplicateCircuit`: steps, tests
+  and look, not the challenge or the library entry, right after it), moves
+  it a place (`moveCircuit`, named by the side of the screen), lists the
+  circuits that use it and deletes it. The mouse drags a tab to another
+  place; a finger swipes the bar, so on a phone the menu moves it.
 - Looking inside one use of a named circuit (`inside.ts`, `InsideDialog.tsx`,
   from the inspector or the part menu): `flatten` lists the terminals inside
   a named circuit under their path (`c7/` before the key), and
@@ -444,6 +450,17 @@ keeps text files LF in the repository.
   timing diagram at once. Both menus are a `ContextMenu`; a double-click
   on a part that is not worked by a click focuses its name in the inspector
   (`canvasHooks.renamePart`, the field marked `data-name-field`).
+- A right-click on empty canvas opens its menu (`CanvasMenu.tsx`,
+  `canvasHooks.canvasMenu`): paste, a part (quick add), a text or a frame
+  where the click was (`paste(at)` puts the clipboard's top left corner
+  there), select all, fit and the automatic layout. A wire drawn from a pin
+  and let go on nothing opens quick add for that spot
+  (`canvasHooks.wireToNothing`, `quickAdd.from`); the part chosen lands with
+  the pin that fits the wire (`pinToMeet` in `tapConnect.ts`) on the spot,
+  wired, as one edit (`addWired` in the store).
+- A new switch is named A to W and a new output part X to Z, then the
+  letters again with 1, 2 and on, never a name another part of the drawing
+  has, whatever its case (`freePinName` in `document.ts`).
 - A net can have a color of the user's own (`netColor.ts`): `color`, 1 to
   `NET_COLORS`, on its wires like a bus format, carried by `marksOf` when a
   wire is cut or joined. It is a soft band in a `--lamp-*` color under the

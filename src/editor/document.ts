@@ -329,6 +329,31 @@ export function freeNetName(doc: CircuitDoc): string {
   return `N${n}`
 }
 
+/** The letters a new switch is named by, as in a textbook; X, Y and Z are kept for outputs. */
+const INPUT_NAMES = 'ABCDEFGHIJKLMNOPQRSTUVW'
+const OUTPUT_NAMES = 'XYZ'
+
+/**
+ * The name a new switch or output part starts with: the first letter no
+ * part of the drawing is named, A to W for a switch and X to Z for an
+ * output, then the same letters with 1, 2 and on. Case is not counted, so
+ * a part named "a" takes A. Other parts get no name.
+ */
+export function freePinName(doc: CircuitDoc, type: string): string | undefined {
+  const letters = type === 'input' ? INPUT_NAMES : type === 'output' ? OUTPUT_NAMES : undefined
+  if (!letters) return undefined
+  const taken = new Set<string>()
+  for (const component of Object.values(doc.components)) {
+    if (component.label) taken.add(component.label.toUpperCase())
+  }
+  for (let round = 0; ; round++) {
+    for (const letter of letters) {
+      const name = round === 0 ? letter : `${letter}${round}`
+      if (!taken.has(name)) return name
+    }
+  }
+}
+
 /** Adds a net label, its pin at `pos`. */
 export function addNetLabel(doc: CircuitDoc, pos: Point, name: string): { doc: CircuitDoc; id: string } {
   const id = `c${doc.nextId}`

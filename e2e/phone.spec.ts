@@ -216,3 +216,19 @@ test('a tapped part gets the floating bar, with buttons a finger can hit', async
   await expect.poll(async () => (await parts(page)).length).toBe(0)
   await expect(bar).toHaveCount(0)
 })
+
+test('a finger resting on a circuit tab opens its menu', async ({ page }) => {
+  await newProject(page)
+  await page.locator('.tab-add').tap()
+  await page.keyboard.press('Escape')
+  const tab = page.getByRole('navigation', { name: 'Circuits', exact: true }).getByRole('button', { name: 'Main', exact: true })
+  const box = (await tab.boundingBox())!
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await slide(await finger(page), page, at, at, 700)
+  const menu = page.getByRole('menu', { name: 'Circuit Main' })
+  await menu.getByRole('menuitem', { name: 'Move right' }).tap()
+  await expect(page.getByRole('navigation', { name: 'Circuits', exact: true }).locator('.tab-name')).toHaveText([
+    'Circuit 2',
+    'Main',
+  ])
+})
