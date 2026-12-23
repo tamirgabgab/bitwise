@@ -292,6 +292,12 @@ export const panels: Dictionary = {
   'Delete {name}': 'מחיקת {name}',
   'Move {name} to the trash': 'העברת {name} לסל המחזור',
   'Move to the trash': 'העברה לסל המחזור',
+  'Pin {name}': 'נעיצת {name}',
+  'Unpin {name}': 'ביטול הנעיצה של {name}',
+  'Pin to the top': 'נעיצה בראש הרשימה',
+  'Unpin': 'ביטול נעיצה',
+  'Pinned': 'נעוצים',
+  'Other projects': 'שאר הפרויקטים',
   // The trash on the home screen (src/ui/HomeTrash.tsx).
   'Trash': 'סל מחזור',
   'Empty the trash': 'ריקון סל המחזור',

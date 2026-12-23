@@ -455,6 +455,21 @@ keeps text files LF in the repository.
   over a key the user gave a switch.
 - The cone of influence (`cone.ts`, `useSim.coneShown`) lights what the
   selection drives and fades what has nothing to do with it.
+- Finding parts (`find.ts`, `FindBar.tsx`, Ctrl+F or the command search):
+  every word of the query in a part's words (its type's name in the open
+  language and in English, `partTypeWords`; its name, text, net label or
+  named circuit), in every circuit of the project, the one where the walk
+  began first, each read top to bottom. Enter selects the next and glides
+  to it two frames later, once the inspector has opened, opening its
+  circuit when it is another; the others found in the open circuit are
+  ringed (`useFindMarks`, `found` in the scene). `useChrome` keeps whether
+  it is open and the query, not saved.
+- A floating bar over the selected parts (`SelectionBar.tsx`): rotate,
+  flip, duplicate, lock, delete, and the part's menu for one part. It is
+  placed in the canvas's pixels above the parts, or under them at the top
+  edge, follows the view, and hides while a pointer is down on the canvas
+  (`useCanvasPress`, kept by the controller), while placing, presenting or
+  read only. On a phone its buttons are finger sized.
 - The pointer on a pin, a junction or a wire lights the whole node it is on
   (`nodeWires` in `netMarks.ts`, net labels of one name joined). While a
   wire is drawn, the pins of its width are ringed in amber and those of
@@ -799,6 +814,10 @@ keeps text files LF in the repository.
   open one; `persistence.ts` asks before replacing only when storage is off.
   Each tab has its own open project; the index remembers only the one
   opened last, where a new tab starts.
+- A project can be pinned (`pinned` on its entry in the index, `pinLocal`):
+  the home screen lists the pinned first under a heading of their own, found
+  and ordered like the rest. A copy is not pinned; one brought back from the
+  trash is pinned again.
 - Deleting a project moves it to the trash at once (`trashLocal`, `trash`
   in the index beside `projects`; its text and versions stay under their
   keys), and a short message offers Undo (`brief`, `OFFER_TIME`); Undo

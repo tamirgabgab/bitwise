@@ -365,3 +365,34 @@ export const StarIcon = ({ on = false }: { on?: boolean }) => (
     />
   </Icon>
 )
+
+export const UpIcon = () => (
+  <Icon>
+    <path d="m4.5 11.5 4.5-4.5 4.5 4.5" />
+  </Icon>
+)
+
+export const DownIcon = () => (
+  <Icon>
+    <path d="m4.5 6.5 4.5 4.5 4.5-4.5" />
+  </Icon>
+)
+
+/** Turning over left to right: two halves on either side of a mirror line. */
+export const FlipIcon = () => (
+  <Icon>
+    <path d="M9 2.5v13" strokeDasharray="1.5 2" />
+    <path d="M6.5 5 2.5 13h4z" />
+    <path d="M11.5 5l4 8h-4z" />
+  </Icon>
+)
+
+/** A pin that keeps a project at the top of the list. */
+export function PinIcon({ on }: { on: boolean }) {
+  return (
+    <Icon>
+      <path d="M6.5 2.5h5l-.8 4.3 2.8 2.7v1.3h-9V9.5l2.8-2.7z" fill={on ? 'currentColor' : 'none'} />
+      <path d="M9 10.8v4.7" />
+    </Icon>
+  )
+}

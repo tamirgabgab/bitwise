@@ -37,6 +37,7 @@ import {
   pickTextFile,
   readLocal,
   readShareFragment,
+  pinLocal,
   renameLocal,
   restoreLocal,
   safeFileName,
@@ -643,6 +644,11 @@ export async function switchProject(id: string): Promise<boolean> {
 
 export function renameProject(id: string, name: string): void {
   renameLocal(id, name)
+}
+
+/** Pins a project to the top of the home screen, or takes the pin away. */
+export function pinProject(id: string, pinned: boolean): void {
+  pinLocal(id, pinned)
 }
 
 /** Copies a project of the list under a new name. The open one stays open. */

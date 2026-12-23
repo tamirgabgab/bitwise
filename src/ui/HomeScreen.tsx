@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { EXAMPLES, LESSONS } from '../editor/index.ts'
 import { MAX_PROJECT_NAME, parseProject, readLocal } from '../io/index.ts'
+import type { StoredProject } from '../io/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
-import { BrandMark, CloseIcon, CopyIcon, DeleteIcon, NewIcon, OpenIcon, RenameIcon } from './icons.tsx'
+import { BrandMark, CloseIcon, CopyIcon, DeleteIcon, NewIcon, OpenIcon, PinIcon, RenameIcon } from './icons.tsx'
 import {
   backUpProjects,
   duplicateProject,
   openExample,
   openLesson,
   openProjectFile,
+  pinProject,
   renameProject,
   restoreBackup,
   startNewProject,
@@ -47,6 +49,88 @@ function HomeBox({ close }: { close: () => void }) {
   const projects = arrangeProjects(library.projects, query, order)
   // Finding and ordering are worth it only when there are a few.
   const many = library.projects.length > 1
+  // Pinned projects lead, found and ordered like the rest.
+  const pinned = projects.filter((project) => project.pinned)
+  const others = projects.filter((project) => !project.pinned)
+
+  const card = (project: StoredProject) => {
+    const isOpen = project.id === library.open
+    return (
+      <li key={project.id} className={isOpen ? 'home-card is-open' : 'home-card'}>
+        <button
+          type="button"
+          className="home-open"
+          aria-current={isOpen ? 'true' : undefined}
+          onClick={() => {
+            // Closed first, so a failure message never opens over this screen.
+            close()
+            if (!isOpen) void switchProject(project.id)
+          }}
+        >
+          <Thumbnail cacheKey={`${project.id}:${project.saved}`} data={storedProject(project.id)} />
+          {renaming !== project.id && (
+            <>
+              <span className="home-name">{project.name}</span>
+              <span className="home-meta">
+                {isOpen ? t('Open now') : t('Saved {when}', { when: savedWhen(project.saved, now) })}
+              </span>
+            </>
+          )}
+        </button>
+        {renaming === project.id && (
+          <NameInput
+            name={project.name}
+            label={t('Project name')}
+            maxLength={MAX_PROJECT_NAME}
+            className="home-name-input"
+            onDone={(name) => {
+              setRenaming(null)
+              if (name?.trim() && name.trim() !== project.name) renameProject(project.id, name)
+            }}
+          />
+        )}
+        <div className="home-tools">
+          <button
+            type="button"
+            className="tool"
+            aria-label={project.pinned ? t('Unpin {name}', { name: project.name }) : t('Pin {name}', { name: project.name })}
+            aria-pressed={project.pinned === true}
+            title={project.pinned ? t('Unpin') : t('Pin to the top')}
+            onClick={() => pinProject(project.id, !project.pinned)}
+          >
+            <PinIcon on={project.pinned === true} />
+          </button>
+          <button
+            type="button"
+            className="tool"
+            aria-label={t('Rename {name}', { name: project.name })}
+            title={t('Rename')}
+            onClick={() => setRenaming(project.id)}
+          >
+            <RenameIcon />
+          </button>
+          <button
+            type="button"
+            className="tool"
+            aria-label={t('Make a copy of {name}', { name: project.name })}
+            title={t('Make a copy')}
+            onClick={() => duplicateProject(project.id)}
+          >
+            <CopyIcon />
+          </button>
+          <button
+            type="button"
+            className="tool"
+            aria-label={t('Move {name} to the trash', { name: project.name })}
+            title={t('Move to the trash')}
+            onClick={() => void trashProject(project.id)}
+          >
+            <DeleteIcon />
+          </button>
+        </div>
+      </li>
+    )
+  }
 
   return (
     <div className="home-page">
@@ -130,76 +214,28 @@ function HomeBox({ close }: { close: () => void }) {
             </button>
           </div>
         ) : (
-          <ul className="home-grid">
-            {projects.map((project) => {
-              const isOpen = project.id === library.open
-              return (
-                <li key={project.id} className={isOpen ? 'home-card is-open' : 'home-card'}>
-                  <button
-                    type="button"
-                    className="home-open"
-                    aria-current={isOpen ? 'true' : undefined}
-                    onClick={() => {
-                      // Closed first, so a failure message never opens over this screen.
-                      close()
-                      if (!isOpen) void switchProject(project.id)
-                    }}
-                  >
-                    <Thumbnail cacheKey={`${project.id}:${project.saved}`} data={storedProject(project.id)} />
-                    {renaming !== project.id && (
-                      <>
-                        <span className="home-name">{project.name}</span>
-                        <span className="home-meta">
-                          {isOpen ? t('Open now') : t('Saved {when}', { when: savedWhen(project.saved, now) })}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                  {renaming === project.id && (
-                    <NameInput
-                      name={project.name}
-                      label={t('Project name')}
-                      maxLength={MAX_PROJECT_NAME}
-                      className="home-name-input"
-                      onDone={(name) => {
-                        setRenaming(null)
-                        if (name?.trim() && name.trim() !== project.name) renameProject(project.id, name)
-                      }}
-                    />
-                  )}
-                  <div className="home-tools">
-                    <button
-                      type="button"
-                      className="tool"
-                      aria-label={t('Rename {name}', { name: project.name })}
-                      title={t('Rename')}
-                      onClick={() => setRenaming(project.id)}
-                    >
-                      <RenameIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="tool"
-                      aria-label={t('Make a copy of {name}', { name: project.name })}
-                      title={t('Make a copy')}
-                      onClick={() => duplicateProject(project.id)}
-                    >
-                      <CopyIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="tool"
-                      aria-label={t('Move {name} to the trash', { name: project.name })}
-                      title={t('Move to the trash')}
-                      onClick={() => void trashProject(project.id)}
-                    >
-                      <DeleteIcon />
-                    </button>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
+          <>
+            {pinned.length > 0 && (
+              <>
+                <h3 className="home-subhead" id="home-pinned">
+                  {t('Pinned')} <span className="home-count">{pinned.length}</span>
+                </h3>
+                <ul className="home-grid" aria-labelledby="home-pinned">
+                  {pinned.map(card)}
+                </ul>
+              </>
+            )}
+            {pinned.length > 0 && others.length > 0 && (
+              <h3 className="home-subhead" id="home-others">
+                {t('Other projects')} <span className="home-count">{others.length}</span>
+              </h3>
+            )}
+            {others.length > 0 && (
+              <ul className="home-grid" aria-labelledby={pinned.length > 0 ? 'home-others' : undefined}>
+                {others.map(card)}
+              </ul>
+            )}
+          </>
         )}
         {ok && (
           <div className="home-backup">

@@ -13,6 +13,8 @@ import { PartMenu } from './PartMenu.tsx'
 import { WireMenu } from './WireMenu.tsx'
 import { ChallengeBar } from './ChallengeBar.tsx'
 import { BackBar } from './BackBar.tsx'
+import { FindBar } from './FindBar.tsx'
+import { SelectionBar } from './SelectionBar.tsx'
 
 export function CanvasView() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -41,6 +43,8 @@ export function CanvasView() {
       />
       <TapConnectBar />
       <BackBar />
+      <FindBar />
+      <SelectionBar />
       <PartMenu />
       <WireMenu />
       <ChallengeBar />

@@ -9,6 +9,7 @@ import {
   freshName,
   listLocal,
   loadLocal,
+  pinLocal,
   readLocal,
   renameLocal,
   restoreLocal,
@@ -147,6 +148,28 @@ describe('projects kept in the browser', () => {
     saveLocal('kept, changed')
     expect(listLocal().projects).toHaveLength(1)
     expect(readLocal(id)).toBe('kept, changed')
+  })
+
+  it('pins a project and takes the pin away, keeps it through a save and the trash, and not on a copy', () => {
+    saveLocal('adder')
+    const id = listLocal().open as string
+    expect(pinLocal(id, true)).toBe(true)
+    expect(listLocal().projects[0]).toEqual(expect.objectContaining({ id, pinned: true }))
+    saveLocal('adder 2')
+    expect(listLocal().projects[0].pinned).toBe(true)
+    const copy = duplicateLocal(id, 'Copy') as string
+    expect(listLocal().projects.find((project) => project.id === copy)).not.toHaveProperty('pinned')
+    trashLocal(id)
+    restoreLocal(id)
+    expect(listLocal().projects.find((project) => project.id === id)?.pinned).toBe(true)
+    pinLocal(id, false)
+    expect(listLocal().projects.find((project) => project.id === id)).not.toHaveProperty('pinned')
+    // A list from anyone: only a real true pins.
+    store.setItem(
+      'cedar-logic.projects',
+      JSON.stringify({ open: null, projects: [{ id: 'p1', name: 'A', saved: 1, pinned: 'yes' }], trash: [] }),
+    )
+    expect(listLocal().projects[0]).not.toHaveProperty('pinned')
   })
 
   it('moves a project to the trash and brings it back, its text and versions kept', () => {

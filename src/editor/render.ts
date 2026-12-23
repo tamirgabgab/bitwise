@@ -77,6 +77,8 @@ export interface Scene {
    * tinted in amber, the busiest the deepest.
    */
   readonly heat?: ReadonlyMap<string, number>
+  /** The parts the search found, ringed softly while it is open. */
+  readonly found?: ReadonlySet<string>
   /** Leave the grid out, as for a picture of the circuit. */
   readonly paper?: boolean
   /** How gates are drawn; ANSI shapes when left out. */
@@ -852,6 +854,14 @@ export function renderScene(
         ctx.setLineDash([0.35, 0.25])
         ctx.strokeStyle = theme.accent
         ctx.lineWidth = 0.12
+        ctx.stroke()
+      })
+    }
+    if (scene.found?.has(component.id) && !selected) {
+      // Found by the search: a thin ring, wider than the selection's.
+      ring(0.6, 0.6, () => {
+        ctx.strokeStyle = theme.accent
+        ctx.lineWidth = 0.08
         ctx.stroke()
       })
     }

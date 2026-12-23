@@ -581,6 +581,22 @@ The owner chose four items and answered four guiding questions.
 
 Status: done.
 
+## Phase LL: finding, a floating bar and pinning
+
+The owner chose three items and answered four guiding questions.
+
+- **Finding parts.** Ctrl+F opens a bar over the canvas that finds parts by
+  name, type or label in every circuit of the project; Enter selects each
+  in turn and glides to it, opening its circuit, and the others found are
+  ringed.
+- **A floating bar.** Over the selected parts, on the desktop and on a
+  phone: rotate, flip, duplicate, lock, delete and the part's menu. It
+  keeps out of the way of a drag.
+- **Pinned projects.** A pin on a project's card keeps it at the top of the
+  home screen, under a heading of its own.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

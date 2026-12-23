@@ -97,6 +97,20 @@
   /* ---- Narrow screens: the palette becomes a strip above the canvas ---- */
 
   @media (max-width: 640px) {
+    /* The search bar takes the width of the top of the canvas, the way back with it. */
+    .find-bar {
+      inset-inline-start: 8px;
+    }
+
+    .find-input {
+      flex: 1;
+      width: auto;
+    }
+
+    .canvas-wrap:has(.find-bar) .back-bar {
+      display: none;
+    }
+
     .topbar {
       padding: 0 8px;
     }

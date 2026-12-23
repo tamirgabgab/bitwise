@@ -23,7 +23,7 @@ import { defaultParamsOf, renderScene } from './render.ts'
 import type { Scene } from './render.ts'
 import { routeWire } from './routing.ts'
 import type { RouteEnd } from './routing.ts'
-import { canvasHooks, canvasMode, canvasRuntime } from './runtime.ts'
+import { canvasHooks, canvasMode, canvasRuntime, useCanvasPress } from './runtime.ts'
 import { nodeWidth, nodeWires, pinMarks } from './netMarks.ts'
 import type { PinMarks } from './netMarks.ts'
 import {
@@ -44,6 +44,7 @@ import {
   toggleWatch,
 } from './session.ts'
 import { linksBetweenParts, linksFromPin, pinNear, useTapConnect, wireBetween } from './tapConnect.ts'
+import { useFindMarks } from './find.ts'
 import type { Link } from './tapConnect.ts'
 import { useSim } from './simStore.ts'
 import { useEditor } from './store.ts'
@@ -276,6 +277,8 @@ export class CanvasController {
       }),
       // A pin chosen by a tap is ringed until the second tap.
       useTapConnect.subscribe(() => this.requestDraw()),
+      // The parts the search found are ringed while it is open.
+      useFindMarks.subscribe(() => this.requestDraw()),
       // The simulator moved: wires and lamps may show new values.
       useSim.subscribe((state, previous) => {
         if (
@@ -438,8 +441,15 @@ export class CanvasController {
       guides: mode.kind === 'move' ? this.guides : undefined,
       cone: useSim.getState().coneShown ? this.coneOf(doc, state.selection) : undefined,
       heat: useSim.getState().heatShown ? heatOfParts() : undefined,
+      found: this.foundIn(state.active),
       gates: state.gateStyle,
     })
+  }
+
+  /** The parts the open search found in this circuit, if it found any here. */
+  private foundIn(circuit: string): ReadonlySet<string> | undefined {
+    const marks = useFindMarks.getState()
+    return marks.circuit === circuit && marks.parts.size > 0 ? marks.parts : undefined
   }
 
   /**
@@ -875,6 +885,7 @@ export class CanvasController {
   private readonly onPointerDown = (event: PointerEvent): void => {
     this.canvas.focus()
     this.probe(null)
+    useCanvasPress.setState({ pressing: true })
     if (event.pointerType === 'touch') {
       // The first finger down: no other is on the glass, whatever was missed of the ones before.
       if (event.isPrimary) this.forgetTouches()
@@ -1141,6 +1152,7 @@ export class CanvasController {
       this.canvas.releasePointerCapture(event.pointerId)
     }
     const touch = this.touches.delete(event.pointerId)
+    if (this.touches.size === 0) useCanvasPress.setState({ pressing: false })
     this.endLongPress()
     if (this.mode.kind === 'pinch') {
       // The finger that stays down does nothing more: lifting it is not a tap.
@@ -1217,6 +1229,7 @@ export class CanvasController {
 
   private readonly onPointerCancel = (event: PointerEvent): void => {
     this.touches.delete(event.pointerId)
+    if (this.touches.size === 0) useCanvasPress.setState({ pressing: false })
     this.endLongPress()
     if (this.mode.kind === 'hold') holdButton(this.mode.id, false)
     this.finish()

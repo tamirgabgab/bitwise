@@ -587,6 +587,15 @@ export function listCommands(): Command[] {
       run: () => canvasRuntime.current?.zoomToSelection(),
     },
     {
+      id: 'view.find',
+      group: t('View'),
+      ...titled(msg('Find in the project')),
+      detail: t('Find parts by name, type or label, in every circuit'),
+      shortcut: 'Ctrl+F',
+      keywords: 'search look for locate where name label part',
+      run: () => chrome.openFind(),
+    },
+    {
       id: 'view.fit',
       group: t('View'),
       ...titled(msg('Fit the circuit to the screen')),

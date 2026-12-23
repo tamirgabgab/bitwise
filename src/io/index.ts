@@ -53,6 +53,7 @@ export {
   listLocal,
   loadLocal,
   readLocal,
+  pinLocal,
   renameLocal,
   restoreLocal,
   saveLocal,

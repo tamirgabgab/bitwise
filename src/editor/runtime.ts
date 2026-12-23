@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import type { Point } from './geometry.ts'
 
 /** What the rest of the app may ask of the canvas that is on screen. */
@@ -28,6 +29,13 @@ export interface CanvasRuntime {
  * moves and zooms its view and works switches and buttons, and edits nothing.
  */
 export const canvasMode: { readOnly: boolean } = { readOnly: false }
+
+/**
+ * Whether a pointer or a finger is down on the canvas: what it does there
+ * (a drag, a box, a pan) is not finished, so the floating bar of the
+ * selection (`SelectionBar.tsx`) keeps out of the way until it is.
+ */
+export const useCanvasPress = create<{ readonly pressing: boolean }>()(() => ({ pressing: false }))
 
 /** Set while a canvas is mounted. */
 export const canvasRuntime: { current: CanvasRuntime | null } = { current: null }

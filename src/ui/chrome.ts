@@ -79,6 +79,10 @@ interface ChromeState {
   readonly assemblerPart: string | null
   /** The use of a named circuit being looked into: part ids from the open circuit inwards. */
   readonly insidePath: readonly string[]
+  /** The search bar over the canvas (`FindBar.tsx`): open, what it looks for, and each ask to focus it. Not kept. */
+  readonly finding: boolean
+  readonly findQuery: string
+  readonly findAsked: number
 
   openCommands(query?: string): void
   openQuickAdd(at: Point | null): void
@@ -92,6 +96,10 @@ interface ChromeState {
   openExpression(): void
   /** Opens the window that builds a circuit from a table, with `text` in it. */
   openTable(text?: string): void
+  /** Opens the search bar over the canvas, or takes it to its field again. */
+  openFind(): void
+  closeFind(): void
+  setFindQuery(query: string): void
   /** Opens the window that builds circuits from Verilog text. */
   openVerilog(): void
   /** The window with every part, to search and add one. */
@@ -206,6 +214,9 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   tableText: '',
   assemblerPart: null,
   insidePath: [],
+  finding: false,
+  findQuery: '',
+  findAsked: 0,
   ...load(),
 
   openCommands(query = '') {
@@ -237,6 +248,15 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   openTable(text = '') {
     set({ overlay: 'table', tableText: text })
+  },
+  openFind() {
+    set((state) => ({ finding: true, findAsked: state.findAsked + 1 }))
+  },
+  closeFind() {
+    set({ finding: false })
+  },
+  setFindQuery(query) {
+    set({ findQuery: query })
   },
   openVerilog() {
     set({ overlay: 'verilog' })
@@ -336,13 +356,20 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export function listenForChromeKeys(): () => void {
   const onKey = (event: KeyboardEvent): void => {
-    const { overlay, openCommands, openQuickAdd, openShortcuts, closeOverlay } =
+    const { overlay, openCommands, openQuickAdd, openShortcuts, closeOverlay, openFind } =
       useChrome.getState()
     const command = event.ctrlKey || event.metaKey
     if (command && !event.altKey && !event.shiftKey && event.code === 'KeyK') {
       event.preventDefault()
       if (overlay === 'commands') closeOverlay()
       else openCommands()
+      return
+    }
+    // The browser's own search is left to the windows, which the canvas is under.
+    if (command && !event.altKey && !event.shiftKey && event.code === 'KeyF') {
+      if (document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      openFind()
       return
     }
     // Shift and the slash key: the question mark, on any layout. The slash

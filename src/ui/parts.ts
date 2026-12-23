@@ -280,6 +280,11 @@ export function partName(type: string): string {
   return Object.hasOwn(NAMES, type) ? t(NAMES[type]) : englishName(type)
 }
 
+/** What a part is called, for the search in a project: in the open language and in English. */
+export function partTypeWords(part: { readonly type: string }): readonly string[] {
+  return [partName(part.type), englishName(part.type)]
+}
+
 /** What a part does, in one line in the language of the interface. */
 export function partHint(type: string, radix: number): string {
   const hint = englishHint(type, radix)

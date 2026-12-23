@@ -412,6 +412,14 @@
     gap: 8px 12px;
   }
 
+  /* Pinned projects first, then the others, each under a quiet heading of its own. */
+  .dialog .home-page .home-subhead {
+    margin: 14px 0 8px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
   .home-count {
     margin-inline-start: 4px;
     color: var(--text-muted);

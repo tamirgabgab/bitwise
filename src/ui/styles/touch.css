@@ -95,5 +95,9 @@
     .memory-word {
       min-height: 40px;
     }
+
+    .find-input {
+      height: 40px;
+    }
   }
 }

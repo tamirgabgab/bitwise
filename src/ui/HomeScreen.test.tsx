@@ -13,7 +13,7 @@ afterEach(() => {
   useStorage.setState({ ok: true, library: { open: null, projects: [], trash: [] } })
 })
 
-function home(projects: readonly { id: string; name: string; saved: number }[] = []) {
+function home(projects: readonly { id: string; name: string; saved: number; pinned?: true }[] = []) {
   useStorage.setState({ ok: true, library: { open: null, projects, trash: [] } })
   render(<HomeScreen />)
   act(() => useChrome.getState().openHome())
@@ -37,6 +37,25 @@ describe('the home screen', () => {
       .getAllByRole('listitem')
       .map((item) => item.querySelector('.home-name')?.textContent)
     expect(names).toEqual(['Counter', 'Adder'])
+  })
+
+  it('lists pinned projects first, under a heading of their own, found like the rest', () => {
+    home([
+      { id: 'p1', name: 'Adder', saved: 1000, pinned: true },
+      { id: 'p2', name: 'Counter', saved: 2000 },
+      { id: 'p3', name: 'Clock', saved: 3000 },
+    ])
+    const list = (name: string) =>
+      within(screen.getByRole('list', { name }))
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('.home-name')?.textContent)
+    expect(list('Pinned 1')).toEqual(['Adder'])
+    expect(list('Other projects 2')).toEqual(['Clock', 'Counter'])
+    expect(screen.getByRole('button', { name: 'Unpin Adder' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Pin Counter' }).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find' }), { target: { value: 'c' } })
+    expect(screen.queryByRole('list', { name: /Pinned/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Other projects/ })).toBeNull()
   })
 
   it('finds a project by name, orders by name, and clears a search that finds nothing', () => {

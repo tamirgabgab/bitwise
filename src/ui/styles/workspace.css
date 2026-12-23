@@ -293,6 +293,87 @@
     transform: scaleX(var(--inline-sign, 1));
   }
 
+  /* ---- Finding parts in the project (FindBar.tsx) ---- */
+
+  .find-bar {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    /* Over the meter board, which shares the corner. */
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    max-width: calc(100% - 16px);
+    padding-block: 3px;
+    padding-inline: 8px 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+    color: var(--text-muted);
+  }
+
+  .find-input {
+    width: 200px;
+    min-width: 0;
+    height: 28px;
+    padding-inline: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+
+  .find-input:focus {
+    outline: none;
+  }
+
+  /* The bar has its own close button. */
+  .find-input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .find-bar:focus-within {
+    box-shadow: var(--shadow-float), 0 0 0 2px var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .find-status {
+    padding-inline: 4px 6px;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* ---- The floating bar over the selected parts (SelectionBar.tsx) ---- */
+
+  /* Placed by the script in the canvas's own pixels, which run left to right in every language. */
+  .selection-bar {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+    animation: selection-bar-in 120ms ease-out;
+  }
+
+  @keyframes selection-bar-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .selection-bar {
+      animation: none;
+    }
+  }
+
   /* ---- Connecting by taps: what the second tap will do (TapConnectBar.tsx) ---- */
 
   .tap-connect {

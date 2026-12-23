@@ -477,6 +477,7 @@ const MORE_COMMANDS = [
   'view.zoom-in',
   'view.zoom-out',
   'view.fit',
+  'view.find',
   'view.light',
   'view.dark',
   'help.shortcuts',

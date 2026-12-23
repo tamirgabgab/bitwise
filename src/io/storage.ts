@@ -31,6 +31,8 @@ export interface StoredProject {
   readonly name: string
   /** When it was last written, in milliseconds since 1970. */
   readonly saved: number
+  /** Set on a project the user pinned: the home screen keeps it at the top. */
+  readonly pinned?: true
 }
 
 /** A project in the trash: deleted, but kept until the trash is emptied. */
@@ -74,15 +76,18 @@ function parseIndex(text: string): Library {
       if (fine) seen.add(item.id as string)
       return fine
     })
+  const pin = (item: Record<string, unknown>): { pinned?: true } => (item.pinned === true ? { pinned: true } : {})
   const projects: StoredProject[] = entries(data.projects).map((item) => ({
     id: item.id as string,
     name: item.name as string,
     saved: item.saved as number,
+    ...pin(item),
   }))
   const trash: TrashedProject[] = entries(data.trash).map((item) => ({
     id: item.id as string,
     name: item.name as string,
     saved: item.saved as number,
+    ...pin(item),
     deleted: typeof item.deleted === 'number' ? item.deleted : (item.saved as number),
   }))
   const open = projects.some((project) => project.id === data.open) ? (data.open as string) : null
@@ -311,6 +316,18 @@ export function renameLocal(id: string, name: string): boolean {
   }))
 }
 
+/** Pins a project to the top of the home screen, or takes the pin away. */
+export function pinLocal(id: string, pinned: boolean): boolean {
+  return update((library) => ({
+    ...library,
+    projects: library.projects.map((project) => {
+      if (project.id !== id) return project
+      const { pinned: _was, ...rest } = project
+      return pinned ? { ...rest, pinned: true } : rest
+    }),
+  }))
+}
+
 /** Copies a project under a new name, without opening it. Returns the copy's id. */
 export function duplicateLocal(id: string, name: string): string | null {
   const text = readLocal(id)
@@ -389,7 +406,8 @@ export function restoreLocal(id: string, passing?: string): string | null {
     )
     return {
       ...library,
-      projects: [...library.projects, { id: item.id, name, saved: item.saved }],
+      // A pin comes back with it.
+      projects: [...library.projects, { id: item.id, name, saved: item.saved, ...(item.pinned ? { pinned: true as const } : {}) }],
       trash: library.trash.filter((project) => project !== item),
     }
   })
