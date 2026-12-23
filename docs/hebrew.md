@@ -144,9 +144,10 @@ only.
 - **parts:** parts and their properties: `src/ui/` `parts`, `Palette`,
   `paletteModel`, `PartPicker`, `Inspector`, `PartInspector`,
   `NoteInspector`, `SubInspector`, `WireInspector`, `ArrangePanel`,
+  `SelectionFields`, `partFields`,
   `ChipLookPanel`, `inspectorFields`, `netColorNames`, `Stepper`,
   `InspectorSheet`,
-  `TapConnectBar`, `PartMenu`, `GateTable`, `TableEditor`, `MemoryEditor`,
+  `TapConnectBar`, `PartMenu`, `replacing`, `GateTable`, `TableEditor`, `MemoryEditor`,
   `memoryWords`, `TruthTablePanel`, `tableAnswers`, `MachineSummary`,
   `wholeNumber`, `probeText`, `ProbeBubble`, `placing`, `swatch`,
   `ValueLegend`; and `src/core`.

@@ -47,6 +47,10 @@ export const panels: Dictionary = {
   'The browser did not let the app copy the code.': 'הדפדפן לא איפשר לאפליקציה להעתיק את הקוד.',
   'Copied the code to embed “{name}”. Paste it into a web page.':
     'הקוד להטמעת “{name}” הועתק. הדביקו אותו בדף אינטרנט.',
+  'This browser does not let the page put a picture on the clipboard. Export it as a PNG picture instead.':
+    'הדפדפן הזה לא מרשה לעמוד לשים תמונה בלוח. אפשר לייצא אותה כתמונת PNG במקום.',
+  'Copied a picture of the selection.': 'תמונה של הבחירה הועתקה.',
+  'Copied a picture of the circuit.': 'תמונה של המעגל הועתקה.',
   'This browser could not draw the picture. Try the SVG picture instead.':
     'הדפדפן הזה לא הצליח לצייר את התמונה. אפשר לנסות את תמונת ה-SVG במקום.',
   // The list view and buses opened to their digits (TimingList.tsx, TimingPanel.tsx).
@@ -243,6 +247,11 @@ export const panels: Dictionary = {
   'Back to the canvas': 'חזרה לקנבס',
   'Back to the canvas (Esc)': 'חזרה לקנבס (Esc)',
   'Projects in this browser': 'פרויקטים בדפדפן הזה',
+  Find: 'חיפוש',
+  Order: 'סדר',
+  'Saved last first': 'נשמרו לאחרונה תחילה',
+  'By name': 'לפי שם',
+  'No project’s name holds “{query}”.': 'אין פרויקט ששמו מכיל את "{query}".',
   'Nothing is kept yet. The project you have open is added here as soon as you change it.':
     'עדיין לא נשמר כאן כלום. הפרויקט הפתוח נוסף לכאן ברגע שמשנים אותו.',
   'Open now': 'פתוח עכשיו',

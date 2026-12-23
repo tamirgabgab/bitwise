@@ -5,6 +5,7 @@ import {
   isSwitchKey,
   resizeFrame,
   sameTerminal,
+  selectionDoc,
   terminalEnd,
   withFrameContents,
 } from './document.ts'
@@ -293,7 +294,7 @@ export class CanvasController {
       zoomToSelection: () => this.zoomToSelection(),
       size: () => ({ width: this.width, height: this.height }),
       svg: () => this.picture(circuitSvg),
-      png: () => this.picture(circuitPng),
+      png: (selection = false) => this.picture(circuitPng, selection),
     }
     this.cleanups.push(() => {
       canvasRuntime.current = null
@@ -432,14 +433,16 @@ export class CanvasController {
    */
   private picture<T>(
     draw: (doc: CircuitDoc, theme: CanvasTheme, style: ValueStyle, live: LiveValues, gates: GateStyle) => T,
+    selection = false,
   ): T {
     const state = useEditor.getState()
     const theme = readCanvasTheme(document.documentElement)
+    const doc = selection && state.selection.size > 0 ? selectionDoc(state.doc, state.selection) : state.doc
     return draw(
-      state.doc,
+      doc,
       theme,
       makeValueStyle(state.settings, theme),
-      readLiveValues(state.doc, currentBridge()),
+      readLiveValues(doc, currentBridge()),
       state.gateStyle,
     )
   }

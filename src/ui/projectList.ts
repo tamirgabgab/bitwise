@@ -33,3 +33,28 @@ function dateLocale(): string | undefined {
 export function latestFirst(projects: readonly StoredProject[]): StoredProject[] {
   return [...projects].sort((a, b) => b.saved - a.saved)
 }
+
+/** How the home screen orders the projects: the one saved last first, or by name. */
+export type ProjectOrder = 'saved' | 'name'
+
+/**
+ * The projects the home screen lists: those whose name holds every word of
+ * the query, in either case, in the order chosen. Names are compared the way
+ * the open language sorts them, numbers by their value ("Adder 2" before
+ * "Adder 10").
+ */
+export function arrangeProjects(
+  projects: readonly StoredProject[],
+  query: string,
+  order: ProjectOrder,
+): StoredProject[] {
+  const locale = dateLocale()
+  const words = query.toLocaleLowerCase(locale).split(/\s+/).filter(Boolean)
+  const found = projects.filter((project) => {
+    const name = project.name.toLocaleLowerCase(locale)
+    return words.every((word) => name.includes(word))
+  })
+  if (order === 'saved') return latestFirst(found)
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
+  return found.sort((a, b) => collator.compare(a.name, b.name) || b.saved - a.saved)
+}

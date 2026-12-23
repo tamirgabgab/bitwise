@@ -41,6 +41,8 @@ import {
   setComponentMachine,
   setComponentProgram,
   setComponentParams,
+  setPartsDelay,
+  setPartsParams,
   setComponentText,
   withinBounds,
 } from './document.ts'
@@ -56,6 +58,7 @@ import { extractCircuit } from './extract.ts'
 import { changeStep, cleanNote, insertStep, removeStep } from './steps.ts'
 import { placementParams } from './placement.ts'
 import { applySplice, moveAndSplice, spliceTarget } from './splice.ts'
+import { replacePart as replaceInDoc } from './replace.ts'
 import type { InputValue, Step } from './steps.ts'
 import { samePoint } from './geometry.ts'
 import { docBounds } from './hitTest.ts'
@@ -260,6 +263,16 @@ export interface EditorState {
   unbendWire(wireId: string): void
   /** Changes parameters of one part, such as its number of inputs. */
   setParams(id: string, changes: Readonly<Record<string, number>>): void
+  /**
+   * Makes part `id` another type in place (`replacePart`), as one edit.
+   * Gives how many wires had no pin to stay on, or undefined when nothing
+   * changed.
+   */
+  replacePart(id: string, type: string): number | undefined
+  /** Changes the same parameters of several parts as one edit (`setPartsParams`). */
+  setParamsOf(ids: Iterable<string>, changes: Readonly<Record<string, number>>): void
+  /** Gives several parts the same delay as one edit. */
+  setDelayOf(ids: Iterable<string>, delay: number): void
   /** Names a part. A blank label takes the name away. */
   setLabel(id: string, label: string): void
   /** Changes what a text label says, or the title of a frame. */
@@ -679,6 +692,21 @@ export const useEditor = create<EditorState>()((set, get) => {
 
     setParams(id, changes) {
       commit(setComponentParams(get().doc, id, changes))
+    },
+
+    setParamsOf(ids, changes) {
+      commit(setPartsParams(get().doc, ids, changes))
+    },
+
+    setDelayOf(ids, delay) {
+      commit(setPartsDelay(get().doc, ids, delay))
+    },
+
+    replacePart(id, type) {
+      const done = replaceInDoc(get().doc, id, type, get().settings.radix)
+      if (!done) return undefined
+      commit(done.doc, [id])
+      return get().doc.components[id]?.type === type ? done.dropped : undefined
     },
 
     setLabel(id, label) {

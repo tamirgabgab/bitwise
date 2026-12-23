@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { canvasRuntime } from '../editor/index.ts'
 import type { Point } from '../editor/index.ts'
 import { withRecent } from './paletteModel.ts'
+import type { ProjectOrder } from './projectList.ts'
 import { LATEST_RELEASE } from './whatsNew.ts'
 
 /*
@@ -54,6 +55,8 @@ interface ChromeState {
   readonly tourDone: boolean
   /** The release whose notes were shown last, or null when none were. */
   readonly seenRelease: string | null
+  /** How the home screen orders the projects. */
+  readonly projectOrder: ProjectOrder
   /**
    * Presentation mode: the chrome is hidden, the canvas fills the screen and
    * the pointer is a laser. Not kept from one visit to the next.
@@ -101,11 +104,12 @@ interface ChromeState {
   toggleSection(id: string): void
   noteUsed(type: string): void
   setTimingHeight(height: number | null): void
+  setProjectOrder(order: ProjectOrder): void
 }
 
 const KEY = 'cedar-logic.chrome'
 
-type Kept = Pick<ChromeState, 'collapsed' | 'recent' | 'timingHeight' | 'tourDone' | 'seenRelease'>
+type Kept = Pick<ChromeState, 'collapsed' | 'recent' | 'timingHeight' | 'tourDone' | 'seenRelease' | 'projectOrder'>
 
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 32) : []
@@ -123,19 +127,20 @@ function load(): Kept {
         timingHeight: typeof height === 'number' && height > 0 ? height : null,
         tourDone: data.tourDone === true,
         seenRelease: typeof data.seenRelease === 'string' ? data.seenRelease.slice(0, 32) : null,
+        projectOrder: data.projectOrder === 'name' ? 'name' : 'saved',
       }
     }
   } catch {
     // Storage can be unavailable or hold something else; start fresh.
   }
-  return { collapsed: [], recent: [], timingHeight: null, tourDone: false, seenRelease: null }
+  return { collapsed: [], recent: [], timingHeight: null, tourDone: false, seenRelease: null, projectOrder: 'saved' }
 }
 
-function save({ collapsed, recent, timingHeight, tourDone, seenRelease }: Kept): void {
+function save({ collapsed, recent, timingHeight, tourDone, seenRelease, projectOrder }: Kept): void {
   try {
     globalThis.localStorage?.setItem(
       KEY,
-      JSON.stringify({ collapsed, recent, timingHeight, tourDone, seenRelease }),
+      JSON.stringify({ collapsed, recent, timingHeight, tourDone, seenRelease, projectOrder }),
     )
   } catch {
     // Not being able to remember the palette is harmless.
@@ -243,6 +248,10 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   setTimingHeight(timingHeight) {
     set({ timingHeight })
+    save(get())
+  },
+  setProjectOrder(projectOrder) {
+    set({ projectOrder })
     save(get())
   },
 }))

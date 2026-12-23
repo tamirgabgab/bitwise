@@ -30,6 +30,9 @@ import {
   flipComponents,
   setComponentLabel,
   setComponentParams,
+  setPartsDelay,
+  setPartsParams,
+  selectionDoc,
   terminalEnd,
 } from './document.ts'
 import type { CircuitDoc, SubRef, Terminal, WireEnd } from './document.ts'
@@ -527,5 +530,54 @@ describe('withinBounds', () => {
       Array.from({ length: MAX_ITEMS }, (_, index) => [`j${index}`, { id: `j${index}`, pos: { x: 0, y: 0 } }]),
     )
     expect(withinBounds({ ...doc, junctions })).toBe(false)
+  })
+})
+
+describe('setPartsParams and setPartsDelay', () => {
+  /** A switch, an AND, an OR and a text label. */
+  function parts(): CircuitDoc {
+    let doc = emptyDoc()
+    doc = addComponent(doc, 'input', { x: 0, y: 0 }).doc
+    doc = addComponent(doc, 'and', { x: 8, y: 0 }).doc
+    doc = addComponent(doc, 'or', { x: 8, y: 6 }).doc
+    return addText(doc, { x: 0, y: 8 }, 'Note').doc
+  }
+
+  it('gives each part the changes it has a parameter for', () => {
+    const before = parts()
+    const doc = setPartsParams(before, ['c1', 'c2', 'c3', 'c4'], { width: 4, inputs: 3 })
+    expect(doc.components.c1.params).toMatchObject({ width: 4 })
+    expect(doc.components.c1.params).not.toHaveProperty('inputs')
+    expect(doc.components.c2.params).toMatchObject({ width: 4, inputs: 3 })
+    expect(doc.components.c3.params).toMatchObject({ width: 4, inputs: 3 })
+    expect(doc.components.c4).toBe(before.components.c4)
+  })
+
+  it('skips a value out of a part\'s range instead of throwing', () => {
+    const before = parts()
+    expect(setPartsParams(before, ['c2'], { inputs: 999 })).toBe(before)
+    expect(setPartsParams(before, ['c2', 'c9'], { inputs: 2 })).toBe(before)
+  })
+
+  it('gives several parts one delay', () => {
+    const doc = setPartsDelay(parts(), ['c2', 'c3'], 5)
+    expect(doc.components.c2.delay).toBe(5)
+    expect(doc.components.c3.delay).toBe(5)
+    expect(setPartsDelay(doc, ['c2'], 0)).toBe(doc)
+  })
+})
+
+describe('selectionDoc', () => {
+  it('keeps the chosen items and the wires between them, under their ids', () => {
+    let doc = emptyDoc()
+    doc = addComponent(doc, 'input', { x: 0, y: 0 }).doc
+    doc = addComponent(doc, 'not', { x: 6, y: 0 }).doc
+    doc = addComponent(doc, 'output', { x: 12, y: 0 }).doc
+    doc = addWire(doc, { kind: 'pin', component: 'c1', port: 'out' }, { kind: 'pin', component: 'c2', port: 'in' })!.doc
+    doc = addWire(doc, { kind: 'pin', component: 'c2', port: 'out' }, { kind: 'pin', component: 'c3', port: 'in' })!.doc
+    const part = selectionDoc(doc, ['c1', 'c2'])
+    expect(Object.keys(part.components)).toEqual(['c1', 'c2'])
+    expect(Object.values(part.wires).map((wire) => wire.to)).toEqual([{ kind: 'pin', component: 'c2', port: 'in' }])
+    expect(part.nextId).toBe(doc.nextId)
   })
 })

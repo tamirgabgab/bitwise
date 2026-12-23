@@ -1,8 +1,12 @@
+import { useId } from 'react'
 import { builtinComponents } from '../core/index.ts'
-import { MAX_DELAY, takesKey, useEditor, valueText } from '../editor/index.ts'
-import type { DocComponent, ProjectSettings } from '../editor/index.ts'
-import { msg, t } from '../i18n/index.ts'
+import { MAX_DELAY, takesKey, useEditor } from '../editor/index.ts'
+import type { DocComponent } from '../editor/index.ts'
+import { t } from '../i18n/index.ts'
+import { replacementsFor } from './paletteModel.ts'
+import { CHOICES, FIELDS, SELECT_LABELS } from './partFields.ts'
 import { partHint, partName } from './parts.ts'
+import { replacePartWith } from './replacing.ts'
 import { TableEditor } from './TableEditor.tsx'
 import { MemoryEditor } from './MemoryEditor.tsx'
 import { MachineSummary } from './MachineSummary.tsx'
@@ -19,123 +23,28 @@ import {
 } from './inspectorFields.tsx'
 import { Stepper } from './Stepper.tsx'
 
-interface Field {
-  /** The parameter this field changes. */
-  readonly param: string
-  /** In English; shown through `t`. */
-  readonly label: string
-  /** The lowest and highest value at the current radix. */
-  range(radix: number, limits: { min: number; max: number }): [number, number]
-  /** How the current value is written. */
-  show(value: number, settings: ProjectSettings): string
-  /**
-   * The value can be typed as a decimal number. Not for a digit of the
-   * radix, which is written in the radix's own way (A, +1, ...).
-   */
-  readonly typed?: false
-}
-
-const asValue = (value: number, settings: ProjectSettings): string => valueText(value, settings)
-const digitRange = (radix: number): [number, number] => [0, radix - 1]
-
-/** The parameters the inspector lets the user change, by parameter name. */
-const FIELDS: readonly Field[] = [
-  {
-    param: 'inputs',
-    label: msg('Inputs'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  {
-    param: 'outputs',
-    label: msg('Outputs'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  {
-    param: 'select',
-    label: msg('Select digits'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  { param: 'value', label: msg('Value'), range: digitRange, show: asValue, typed: false },
-  { param: 'match', label: msg('Matches'), range: digitRange, show: asValue, typed: false },
-  {
-    param: 'by',
-    label: msg('Adds'),
-    range: (radix) => [1, Math.max(1, radix - 1)],
-    show: String,
-  },
-  {
-    param: 'digits',
-    label: msg('Digits'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  {
-    param: 'half',
-    label: msg('Ticks per half'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  {
-    param: 'ticks',
-    label: msg('Ticks per value'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  {
-    param: 'bits',
-    label: msg('Bits'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  {
-    param: 'address',
-    label: msg('Address digits'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  {
-    param: 'width',
-    label: msg('Width (digits)'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  {
-    param: 'each',
-    label: msg('Digits per branch'),
-    range: (_radix, limits) => [limits.min, limits.max],
-    show: String,
-  },
-  { param: 'to', label: msg('Width out'), range: (_radix, limits) => [limits.min, limits.max], show: String },
-  { param: 'rows', label: msg('Rows'), range: (_radix, limits) => [limits.min, limits.max], show: String },
-  { param: 'cols', label: msg('Columns'), range: (_radix, limits) => [limits.min, limits.max], show: String },
-  { param: 'seed', label: msg('Seed'), range: (_radix, limits) => [limits.min, limits.max], show: String },
-]
-
-/** What the select digits steer, where it is not a choice among ways. */
-const SELECT_LABELS: Readonly<Record<string, string>> = {
-  alu: msg('Operation digits'),
-  shifter: msg('Amount digits'),
-}
-
-/** Parameters that pick one of a few ways of working, by parameter name. */
-const CHOICES: readonly { param: string; label: string; options: readonly string[] }[] = [
-  { param: 'left', label: msg('Direction'), options: [msg('Down (right)'), msg('Up (left)')] },
-  { param: 'rotate', label: msg('Brings in'), options: [msg('Zeros'), msg('The digits pushed out')] },
-  { param: 'up', label: msg('Pulls to'), options: [msg('0 (down)'), msg('The top value (up)')] },
-  { param: 'sign', label: msg('Fills with'), options: [msg('Zeros'), msg('The sign')] },
-  { param: 'priority', label: msg('Two inputs on'), options: [msg('Give X'), msg('The highest wins')] },
-  {
-    param: 'color',
-    label: msg('Light'),
-    options: [msg('The color of its value'), msg('Red'), msg('Green'), msg('Yellow'), msg('Blue'), msg('White')],
-  },
-]
-
 /** The parts whose name becomes a pin when the circuit is used as a part. */
 const NAMED: readonly string[] = ['input', 'output']
+
+/** The type of a part, to make it another of its family in place. */
+function TypeField({ id, type }: { id: string; type: string }) {
+  const settings = useEditor((state) => state.settings)
+  const field = useId()
+  const others = replacementsFor(type, settings)
+  if (others.length === 0) return null
+  return (
+    <div className="field">
+      <label htmlFor={field}>{t('Type')}</label>
+      <select id={field} value={type} onChange={(event) => replacePartWith(id, event.target.value)}>
+        {[type, ...others].map((each) => (
+          <option key={each} value={each}>
+            {partName(each)}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
 
 /** A built-in part: its name, its numbers and choices, its delay and its contents. */
 export function PartInspector({ component, active }: { component: DocComponent; active: string }) {
@@ -167,6 +76,7 @@ export function PartInspector({ component, active }: { component: DocComponent; 
         label={component.label ?? ''}
       />
       {named && <p className="note">{t('Shown on the pin when this circuit is used as a part.')}</p>}
+      <TypeField key={`${active}:${component.id}:type`} id={component.id} type={component.type} />
       {keyed && (
         <KeyField key={`${active}:${component.id}`} id={component.id} code={component.key} />
       )}

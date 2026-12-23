@@ -523,6 +523,39 @@ export function setComponentParams(
 }
 
 /**
+ * Changes the same parameters of several parts at once, as the inspector
+ * does for a selection. Each part takes only the changes it has a parameter
+ * for, inside that parameter's range; a state machine, whose parameters come
+ * from its machine, and any part that is not built in are left alone.
+ */
+export function setPartsParams(
+  doc: CircuitDoc,
+  ids: Iterable<string>,
+  changes: Readonly<Record<string, number>>,
+): CircuitDoc {
+  let next = doc
+  for (const id of ids) {
+    const component = Object.hasOwn(next.components, id) ? next.components[id] : undefined
+    if (!component || component.machine || !builtinComponents.has(component.type)) continue
+    const specs = builtinComponents.get(component.type).params
+    const own: Record<string, number> = {}
+    for (const [name, value] of Object.entries(changes)) {
+      if (!Object.hasOwn(specs, name)) continue
+      if (Number.isInteger(value) && value >= specs[name].min && value <= specs[name].max) own[name] = value
+    }
+    if (Object.keys(own).length > 0) next = setComponentParams(next, id, own)
+  }
+  return next
+}
+
+/** Gives several parts the same delay; a delay out of range changes nothing. */
+export function setPartsDelay(doc: CircuitDoc, ids: Iterable<string>, delay: number): CircuitDoc {
+  let next = doc
+  for (const id of ids) next = setComponentDelay(next, id, delay)
+  return next
+}
+
+/**
  * Gives a state machine part a new machine, and the parameters that run it.
  * Wires on pins it no longer has go. A machine that makes no sense is ignored.
  */
@@ -796,6 +829,20 @@ export function copyItems(doc: CircuitDoc, ids: Iterable<string>): Fragment {
     (wire) => included(wire.from) && included(wire.to),
   )
   return { components, junctions, wires }
+}
+
+/**
+ * The drawing cut down to the listed items, as `copyItems` takes them,
+ * under the same ids: what a picture of the selection shows.
+ */
+export function selectionDoc(doc: CircuitDoc, ids: Iterable<string>): CircuitDoc {
+  const { components, junctions, wires } = copyItems(doc, ids)
+  return {
+    ...doc,
+    components: Object.fromEntries(components.map((item) => [item.id, item])),
+    junctions: Object.fromEntries(junctions.map((item) => [item.id, item])),
+    wires: Object.fromEntries(wires.map((item) => [item.id, item])),
+  }
 }
 
 /** Adds a copied fragment under fresh ids, shifted by `offset`. */

@@ -1,4 +1,5 @@
 import { findPreset, sandboxGates } from '../core/index.ts'
+import { replaceable } from '../editor/index.ts'
 import { msg, t } from '../i18n/index.ts'
 import { partWords } from './parts.ts'
 
@@ -48,6 +49,19 @@ export function paletteSections(settings: PaletteSettings): PaletteSection[] {
     types: [...(settings.sandbox ? sandboxGates(settings.radix) : (preset?.gates ?? [])), 'table'],
   }
   return [gates, ...FIXED_SECTIONS]
+}
+
+/**
+ * The types a part of type `type` can be made in place ("Replace with"):
+ * the others of its palette section, or for a gate the gates the palette
+ * offers now. Only parts with pins of their own; empty when there are none.
+ */
+export function replacementsFor(type: string, settings: PaletteSettings): string[] {
+  if (!replaceable(type)) return []
+  const sections = paletteSections(settings)
+  const gate = type === 'table' || sandboxGates(settings.radix).includes(type)
+  const family = gate ? sections[0] : sections.find((section) => section.types.includes(type))
+  return (family?.types ?? []).filter((other) => other !== type && replaceable(other))
 }
 
 /** The words of a search, in lower case. */

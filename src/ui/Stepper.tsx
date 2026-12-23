@@ -14,6 +14,11 @@ interface StepperProps {
   onSet(next: number): void
   /** The value written in the radix's own way; such a value is not typed. */
   shown?: string
+  /**
+   * The parts it stands for hold different values: the field is empty and
+   * any value set is given to all, even one equal to `value`.
+   */
+  mixed?: boolean
 }
 
 /**
@@ -22,7 +27,7 @@ interface StepperProps {
  * when the field is left, and one outside the range is refused with a note
  * that names the range.
  */
-export function Stepper({ label, title, value, min, max, onSet, shown }: StepperProps) {
+export function Stepper({ label, title, value, min, max, onSet, shown, mixed = false }: StepperProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const noteId = useId()
@@ -31,7 +36,7 @@ export function Stepper({ label, title, value, min, max, onSet, shown }: Stepper
     setError(null)
     // A value left over from a larger radix can sit above the range.
     const clamped = Math.min(max, Math.max(min, next))
-    if (clamped !== value) onSet(clamped)
+    if (mixed || clamped !== value) onSet(clamped)
   }
   /** Takes what was typed. Returns whether it was taken. */
   const commit = (): boolean => {
@@ -74,7 +79,8 @@ export function Stepper({ label, title, value, min, max, onSet, shown }: Stepper
             inputMode="numeric"
             autoComplete="off"
             spellCheck={false}
-            value={draft ?? String(value)}
+            value={draft ?? (mixed ? '' : String(value))}
+            placeholder={mixed ? t('Mixed') : undefined}
             onFocus={(event) => event.target.select()}
             onChange={(event) => {
               const text = event.target.value
@@ -100,7 +106,7 @@ export function Stepper({ label, title, value, min, max, onSet, shown }: Stepper
           />
         ) : (
           <output className="stepper-value" aria-live="polite">
-            {shown}
+            {mixed ? '—' : shown}
           </output>
         )}
         <button

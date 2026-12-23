@@ -338,4 +338,24 @@
   .inspector .arrange + .button {
     margin-top: 4px;
   }
+
+  /* The numbers every selected part shares, above the buttons that line them up. */
+  .selection-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .selection-fields .note {
+    margin: 0;
+  }
+
+  .selection-fields .field + .field,
+  .selection-fields .field + .stepper,
+  .selection-fields .stepper + .field {
+    margin-top: 0;
+  }
 }

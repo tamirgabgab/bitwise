@@ -116,6 +116,7 @@ export function describeEdit(before: CircuitDoc, after: CircuitDoc, nameOf: Part
   }
   if (edited.length === 1 && moved.length === 0) {
     const { before: a, after: b } = edited[0]
+    if (a.type !== b.type) return t('Replace {old} with {new}', { old: nameOf(a), new: nameOf(b) })
     if (a.size !== b.size) return t('Resize {part}', { part: nameOf(b) })
     if (a.machine !== b.machine) return t('Edit the machine of {part}', { part: nameOf(b) })
     if (a.text !== b.text) {

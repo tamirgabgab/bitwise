@@ -18,6 +18,7 @@ import {
 } from './document.ts'
 import type { CircuitDoc, Terminal } from './document.ts'
 import { describeEdit } from './editNames.ts'
+import { replacePart } from './replace.ts'
 
 const pin = (component: string, port: string): Terminal => ({ kind: 'pin', component, port })
 const nameOf = (part: { type: string }): string => part.type.toUpperCase()
@@ -74,6 +75,11 @@ describe('describeEdit', () => {
     expect(name(doc, setComponentLabel(doc, 'c1', 'A'))).toBe('Rename INPUT')
     // Fewer inputs drop the wire on the input that went away: still a change of the part.
     expect(name(doc, setComponentParams(doc, 'c2', { inputs: 3 }))).toBe('Change AND')
+  })
+
+  it('names a part made another type', () => {
+    const doc = start()
+    expect(name(doc, replacePart(doc, 'c2', 'or', 2)!.doc)).toBe('Replace AND with OR')
   })
 
   it('names a part put into a wire', () => {

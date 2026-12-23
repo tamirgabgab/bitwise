@@ -333,6 +333,34 @@ export async function exportCircuitPng(): Promise<void> {
 }
 
 /**
+ * Puts a PNG picture on the clipboard: of the selection when something is
+ * selected, else of the whole open circuit. Says so when the browser keeps
+ * pictures off the clipboard.
+ */
+export async function copyCircuitPicture(): Promise<void> {
+  const runtime = canvasRuntime.current
+  if (!runtime) return
+  const selected = useEditor.getState().selection.size > 0
+  const refused = t('This browser does not let the page put a picture on the clipboard. Export it as a PNG picture instead.')
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+    toast(refused)
+    return
+  }
+  // The picture is handed over as a promise, so the clipboard is asked
+  // within the click, as Safari requires.
+  const png = runtime.png(true).then((blob) => {
+    if (!blob) throw new Error('No picture')
+    return blob
+  })
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
+    toast(selected ? t('Copied a picture of the selection.') : t('Copied a picture of the circuit.'))
+  } catch {
+    toast(refused)
+  }
+}
+
+/**
  * Prints the open circuit: a picture of it alone on the page, the chrome
  * left out (`.print-sheet` in `styles/embed.css`).
  */

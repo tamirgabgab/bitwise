@@ -7,6 +7,7 @@ import {
   matchesQuery,
   paletteSections,
   recentIn,
+  replacementsFor,
   searchSections,
   withRecent,
 } from './paletteModel.ts'
@@ -34,6 +35,29 @@ describe('paletteSections', () => {
     for (const type of types) {
       if (!isAnnotation(type) && type !== NET_TYPE) expect(builtinComponents.has(type)).toBe(true)
     }
+  })
+})
+
+describe('replacementsFor', () => {
+  it('offers the other gates the palette shows for a gate', () => {
+    const others = replacementsFor('and', CLASSIC)
+    expect(others).toContain('or')
+    expect(others).toContain('table')
+    expect(others).not.toContain('and')
+    expect(others).not.toContain('dff')
+  })
+
+  it('offers the other parts of its section, never notes or labels', () => {
+    expect(replacementsFor('dff', CLASSIC)).toEqual(expect.arrayContaining(['jkff', 'tff', 'sr']))
+    expect(replacementsFor('dff', CLASSIC)).not.toContain('dff')
+    expect(replacementsFor('adder', CLASSIC)).toContain('subtractor')
+    expect(replacementsFor('text', CLASSIC)).toEqual([])
+    expect(replacementsFor('net', CLASSIC)).toEqual([])
+    expect(replacementsFor('circuit', CLASSIC)).toEqual([])
+  })
+
+  it('counts a gate of the sandbox outside the kit as a gate', () => {
+    expect(replacementsFor('mul', { radix: 3, preset: 'kleene', sandbox: false })).toContain('table')
   })
 })
 

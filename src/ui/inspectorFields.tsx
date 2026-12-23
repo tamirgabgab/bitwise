@@ -24,12 +24,23 @@ export function ChoiceField(props: {
   options: readonly string[]
   value: number
   onSet(next: number): void
+  /** The parts it stands for differ: nothing is chosen until one is picked. */
+  mixed?: boolean
 }) {
   const id = useId()
   return (
     <div className="field">
       <label htmlFor={id}>{t(props.label)}</label>
-      <select id={id} value={props.value} onChange={(event) => props.onSet(Number(event.target.value))}>
+      <select
+        id={id}
+        value={props.mixed ? '' : props.value}
+        onChange={(event) => event.target.value !== '' && props.onSet(Number(event.target.value))}
+      >
+        {props.mixed && (
+          <option value="" disabled>
+            {t('Mixed')}
+          </option>
+        )}
         {props.options.map((option, index) => (
           <option key={option} value={index}>
             {t(option)}

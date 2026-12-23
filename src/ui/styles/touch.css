@@ -44,6 +44,11 @@
       height: 40px;
     }
 
+    .home-find input,
+    .home-order select {
+      height: 40px;
+    }
+
     .statusbar {
       height: 40px;
     }

@@ -14,8 +14,11 @@ export interface CanvasRuntime {
   size(): { width: number; height: number }
   /** The open circuit as an SVG picture, in the colors on screen. */
   svg(): string
-  /** The same picture as a PNG file, or null when the browser cannot make one. */
-  png(): Promise<Blob | null>
+  /**
+   * The same picture as a PNG file, or null when the browser cannot make
+   * one. With `selection`, only the selected items, when there are any.
+   */
+  png(selection?: boolean): Promise<Blob | null>
   /** Fits the view to the selection, or to the whole circuit when nothing is selected. */
   zoomToSelection(): void
 }

@@ -20,11 +20,13 @@ import { useChrome } from './chrome.ts'
 import { putOpenCircuitInLibrary } from './circuitLibrary.ts'
 import { chooseLanguage } from './language.ts'
 import { startPresenting } from './presentation.ts'
-import { matchRank, matchesQuery, paletteSections } from './paletteModel.ts'
+import { matchRank, matchesQuery, paletteSections, replacementsFor } from './paletteModel.ts'
 import { partHint, partName } from './parts.ts'
+import { replacePartWith } from './replacing.ts'
 import {
   copyShareLink,
   exportCircuitSvg,
+  copyCircuitPicture,
   exportCircuitPng,
   openLogisimFile,
   copyEmbedCode,
@@ -217,6 +219,15 @@ export function listCommands(): Command[] {
       keywords: 'image download raster bitmap screenshot',
       disabled: !hasParts,
       run: () => void exportCircuitPng(),
+    },
+    {
+      id: 'file.copy-picture',
+      group: t('File'),
+      ...titled(hasSelection ? msg('Copy a picture of the selection') : msg('Copy a picture of the circuit')),
+      detail: t('A PNG picture on the clipboard, to paste into a document or a chat'),
+      keywords: 'clipboard image png screenshot paste snapshot',
+      disabled: !hasParts,
+      run: () => void copyCircuitPicture(),
     },
     {
       id: 'file.print',
@@ -547,6 +558,21 @@ export function listCommands(): Command[] {
       run: () => editor.setGateStyle(editor.gateStyle === 'iec' ? 'ansi' : 'iec'),
     },
   ]
+
+  // One part chosen: the types it can be made in place.
+  const [only] = editor.selection.size === 1 ? editor.selection : []
+  const chosen = only !== undefined && Object.hasOwn(editor.doc.components, only) ? editor.doc.components[only] : undefined
+  if (chosen) {
+    for (const type of replacementsFor(chosen.type, editor.settings)) {
+      commands.push({
+        id: `replace.${type}`,
+        group: t('Edit'),
+        ...titled(msg('Replace {old} with {new}'), { old: partName(chosen.type), new: partName(type) }),
+        keywords: `${type} change swap type turn into`,
+        run: () => replacePartWith(chosen.id, type),
+      })
+    }
+  }
 
   for (const section of paletteSections(editor.settings)) {
     for (const type of section.types) {

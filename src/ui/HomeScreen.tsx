@@ -16,7 +16,7 @@ import {
   useStorage,
 } from './persistence.ts'
 import { NameInput } from './NameInput.tsx'
-import { latestFirst, savedWhen } from './projectList.ts'
+import { arrangeProjects, savedWhen } from './projectList.ts'
 import { Thumbnail } from './Thumbnail.tsx'
 import { useModal } from './useModal.ts'
 
@@ -42,7 +42,11 @@ function HomeBox({ close }: { close: () => void }) {
     close()
     void action()
   }
-  const projects = latestFirst(library.projects)
+  const order = useChrome((state) => state.projectOrder)
+  const [query, setQuery] = useState('')
+  const projects = arrangeProjects(library.projects, query, order)
+  // Finding and ordering are worth it only when there are a few.
+  const many = library.projects.length > 1
 
   return (
     <div className="home-page">
@@ -78,13 +82,53 @@ function HomeBox({ close }: { close: () => void }) {
       </header>
 
       <section aria-labelledby="home-projects">
-        <h2 id="home-projects">
-          {t('Projects in this browser')} <span className="home-count">{projects.length}</span>
-        </h2>
-        {projects.length === 0 ? (
+        <div className="home-section-head">
+          <h2 id="home-projects">
+            {t('Projects in this browser')} <span className="home-count">{library.projects.length}</span>
+          </h2>
+          {many && (
+            <div className="home-filter">
+              <label className="home-find">
+                <span>{t('Find')}</span>
+                <input
+                  type="search"
+                  value={query}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    // Esc empties the field first; a second one closes the screen.
+                    if (event.code === 'Escape' && query !== '') {
+                      event.preventDefault()
+                      setQuery('')
+                    }
+                  }}
+                />
+              </label>
+              <label className="home-order">
+                <span>{t('Order')}</span>
+                <select
+                  value={order}
+                  onChange={(event) => useChrome.getState().setProjectOrder(event.target.value === 'name' ? 'name' : 'saved')}
+                >
+                  <option value="saved">{t('Saved last first')}</option>
+                  <option value="name">{t('By name')}</option>
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
+        {library.projects.length === 0 ? (
           <p className="home-note">
             {t('Nothing is kept yet. The project you have open is added here as soon as you change it.')}
           </p>
+        ) : projects.length === 0 ? (
+          <div className="home-none">
+            <p className="home-note">{t('No project’s name holds “{query}”.', { query: query.trim() })}</p>
+            <button type="button" className="button" onClick={() => setQuery('')}>
+              {t('Clear the search')}
+            </button>
+          </div>
         ) : (
           <ul className="home-grid">
             {projects.map((project) => {

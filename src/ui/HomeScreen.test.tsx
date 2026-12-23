@@ -9,6 +9,7 @@ import { useStorage } from './persistence.ts'
 
 afterEach(() => {
   act(() => useChrome.getState().closeOverlay())
+  useChrome.getState().setProjectOrder('saved')
   useStorage.setState({ ok: true, library: { open: null, projects: [] } })
 })
 
@@ -36,6 +37,29 @@ describe('the home screen', () => {
       .getAllByRole('listitem')
       .map((item) => item.querySelector('.home-name')?.textContent)
     expect(names).toEqual(['Counter', 'Adder'])
+  })
+
+  it('finds a project by name, orders by name, and clears a search that finds nothing', () => {
+    home([
+      { id: 'p1', name: 'Ripple adder', saved: 3000 },
+      { id: 'p2', name: 'Counter', saved: 2000 },
+      { id: 'p3', name: 'Adder', saved: 1000 },
+    ])
+    const projects = screen.getByRole('region', { name: /Projects in this browser/ })
+    const names = (): (string | null | undefined)[] =>
+      within(projects)
+        .queryAllByRole('listitem')
+        .map((item) => item.querySelector('.home-name')?.textContent)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Order' }), { target: { value: 'name' } })
+    expect(names()).toEqual(['Adder', 'Counter', 'Ripple adder'])
+    expect(useChrome.getState().projectOrder).toBe('name')
+    const find = screen.getByRole('searchbox', { name: 'Find' })
+    fireEvent.change(find, { target: { value: 'ADD' } })
+    expect(names()).toEqual(['Adder', 'Ripple adder'])
+    fireEvent.change(find, { target: { value: 'clock' } })
+    expect(names()).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }))
+    expect(names()).toHaveLength(3)
   })
 
   it('asks in place before a project is deleted, and keeps it on no', () => {

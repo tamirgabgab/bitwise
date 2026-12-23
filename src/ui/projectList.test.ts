@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latestFirst, savedWhen } from './projectList.ts'
+import { arrangeProjects, latestFirst, savedWhen } from './projectList.ts'
 
 describe('savedWhen', () => {
   const now = Date.UTC(2026, 10, 17, 12)
@@ -26,5 +26,25 @@ describe('latestFirst', () => {
     ]
     expect(latestFirst(list).map((project) => project.id)).toEqual(['b', 'c', 'a'])
     expect(list[0].id).toBe('a')
+  })
+})
+
+describe('arrangeProjects', () => {
+  const list = [
+    { id: 'a', name: 'Adder 10', saved: 1 },
+    { id: 'b', name: 'adder 2', saved: 3 },
+    { id: 'c', name: 'Counter', saved: 2 },
+    { id: 'd', name: 'Ripple adder', saved: 4 },
+  ]
+
+  it('keeps the projects whose name holds every word, in either case', () => {
+    expect(arrangeProjects(list, 'ADDER', 'saved').map((project) => project.id)).toEqual(['d', 'b', 'a'])
+    expect(arrangeProjects(list, 'adder 1', 'saved').map((project) => project.id)).toEqual(['a'])
+    expect(arrangeProjects(list, '  ', 'saved')).toHaveLength(4)
+    expect(arrangeProjects(list, 'clock', 'saved')).toEqual([])
+  })
+
+  it('orders by name, numbers by their value', () => {
+    expect(arrangeProjects(list, '', 'name').map((project) => project.id)).toEqual(['b', 'a', 'c', 'd'])
   })
 })

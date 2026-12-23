@@ -297,6 +297,65 @@
     font-weight: 600;
   }
 
+  /* The heading of the projects, with the field that finds one and the order beside it. */
+  .home-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 20px 0 10px;
+  }
+
+  .dialog .home-section-head h2 {
+    margin: 0;
+  }
+
+  .home-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .home-find,
+  .home-order {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+  }
+
+  .home-find input,
+  .home-order select {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: var(--text);
+    font: inherit;
+  }
+
+  .home-find input {
+    width: 180px;
+  }
+
+  /* The browser's own clear button is blue; the chrome keeps to ink. */
+  .home-find input::-webkit-search-cancel-button {
+    filter: grayscale(1);
+  }
+
+  .home-order select {
+    padding: 0 4px;
+  }
+
+  .home-none {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
   .home-count {
     margin-inline-start: 4px;
     color: var(--text-muted);

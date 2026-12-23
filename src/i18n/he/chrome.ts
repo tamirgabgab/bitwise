@@ -18,6 +18,11 @@ export const chrome: Dictionary = {
     'מסגרת שמציגה את המעגל, מריצה אותו ומפעילה את המתגים שלו, ולא עורכת דבר',
   // A PNG picture and printing (Toolbar.tsx, commands.ts, desktop.ts).
   'Export this circuit as a PNG picture': 'ייצוא המעגל כתמונת PNG',
+  'Copy a picture': 'העתקה כתמונה',
+  'Of the selection, or of the whole circuit': 'של הבחירה, או של המעגל כולו',
+  'Copy a picture of the selection': 'העתקת תמונה של הבחירה',
+  'Copy a picture of the circuit': 'העתקת תמונה של המעגל',
+  'A PNG picture on the clipboard, to paste into a document or a chat': 'תמונת PNG בלוח, להדבקה במסמך או בצ׳אט',
   'Print this circuit': 'הדפסת המעגל',
   'PNG picture': 'תמונת PNG',
   // The heat map (src/ui/StatusBar.tsx, commands.ts).

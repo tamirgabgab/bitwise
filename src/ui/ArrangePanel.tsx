@@ -13,6 +13,7 @@ import {
 import { msg, t } from '../i18n/index.ts'
 import { InspectorSheet } from './InspectorSheet.tsx'
 import { ConeCheck } from './inspectorFields.tsx'
+import { SelectionFields } from './SelectionFields.tsx'
 
 const ALIGNMENTS: readonly {
   readonly edge: AlignEdge
@@ -42,6 +43,7 @@ export function ArrangePanel() {
 
   return (
     <InspectorSheet label={t('Selected parts')} title={parts === 1 ? t('1 part') : t('{count} parts', { count: parts })}>
+      <SelectionFields />
       <div className="arrange" role="group" aria-label={t('Line up')}>
         {ALIGNMENTS.map(({ edge, label, icon: AlignIcon }) => (
           <button

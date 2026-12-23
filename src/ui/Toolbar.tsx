@@ -46,6 +46,7 @@ import { Keys } from './Keys.tsx'
 import {
   copyShareLink,
   exportCircuitSvg,
+  copyCircuitPicture,
   exportCircuitPng,
   openLogisimFile,
   copyEmbedCode,
@@ -319,6 +320,11 @@ function FileMenu() {
           <MenuRow name={t('Copy code to embed this project in a web page')} onPick={pick(() => void copyEmbedCode())} />
           <MenuRow name={t('Export this circuit as an SVG picture')} onPick={pick(exportCircuitSvg)} />
           <MenuRow name={t('Export this circuit as a PNG picture')} onPick={pick(() => void exportCircuitPng())} />
+          <MenuRow
+            name={t('Copy a picture')}
+            summary={t('Of the selection, or of the whole circuit')}
+            onPick={pick(() => void copyCircuitPicture())}
+          />
           <MenuRow name={t('Print this circuit')} shortcut="Ctrl+P" onPick={pick(printCircuit)} />
           <MenuRow
             name={t('Export this circuit as Verilog')}
