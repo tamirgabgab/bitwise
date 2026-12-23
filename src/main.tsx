@@ -15,6 +15,8 @@ import { startOffline } from './ui/offline.ts'
 import { openLinkInAddress, startPersistence } from './ui/persistence.ts'
 import { watchLibraryUpdates } from './ui/circuitLibrary.ts'
 import { watchSteps } from './ui/stepNotes.ts'
+import { connectSystemClipboard } from './ui/systemClipboard.ts'
+import { watchErrors } from './ui/appInfo.ts'
 import { Root } from './ui/Root.tsx'
 import { EmbedView } from './ui/EmbedView.tsx'
 import { isEmbedAddress, startEmbed } from './ui/embed.ts'
@@ -23,6 +25,8 @@ import { isEmbedAddress, startEmbed } from './ui/embed.ts'
 // they redraw when it arrives.
 for (const weight of [500, 600]) void document.fonts.load(`${weight} 12px "IBM Plex Mono"`)
 
+// The last errors the page meets go into a bug report's details (the settings).
+watchErrors()
 // The built site opens without a network; the desktop app has its files with it.
 if (import.meta.env.PROD && import.meta.env.MODE !== 'desktop') startOffline()
 // The desktop app saves and opens real files, and opens the file it was started with.
@@ -52,6 +56,8 @@ void speak(preferredLanguage())
     watchLibraryUpdates()
     // Each undo and redo says what it took back or did again.
     watchSteps()
+    // A copy goes on the system's clipboard too, and a paste from another tab comes in.
+    connectSystemClipboard()
     // A share link opens as a new project, now and whenever one is pasted into the address.
     void openLinkInAddress()
     window.addEventListener('hashchange', () => void openLinkInAddress())

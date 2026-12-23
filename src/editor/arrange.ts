@@ -29,8 +29,9 @@ function boxes(doc: CircuitDoc, ids: Iterable<string>): Boxed[] {
 function shift(doc: CircuitDoc, moves: ReadonlyMap<string, readonly [number, number]>): CircuitDoc {
   let components = doc.components
   for (const [id, [dx, dy]] of moves) {
-    if (dx === 0 && dy === 0) continue
     const component = doc.components[id]
+    // A locked part keeps its place; the others line up with it.
+    if ((dx === 0 && dy === 0) || component.locked) continue
     if (components === doc.components) components = { ...components }
     ;(components as Record<string, DocComponent>)[id] = {
       ...component,

@@ -167,6 +167,12 @@ export const panels: Dictionary = {
   'For every project in this browser. A picture keeps the plain look.':
     'לכל הפרויקטים בדפדפן הזה. תמונה נשמרת תמיד במראה הפשוט.',
   'Logic settings': 'הגדרות לוגיקה',
+  'About': 'אודות',
+  'Bitwise version {version}': 'גרסה {version} של Bitwise',
+  'What is new': 'מה חדש',
+  'The version, the browser, the settings and the latest errors, and nothing of your projects': 'הגרסה, הדפדפן, ההגדרות והשגיאות האחרונות, ושום דבר מהפרויקטים שלך',
+  'Copy details for a bug report': 'העתקת פרטים לדיווח על תקלה',
+  'Copied the details. Paste them into your report.': 'הפרטים הועתקו. אפשר להדביק אותם בדיווח.',
   'Close settings': 'סגירת ההגדרות',
   'Close settings (Esc)': 'סגירת ההגדרות (Esc)',
 

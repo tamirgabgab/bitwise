@@ -16,6 +16,8 @@ import {
 import type { DocComponent, TruthTable } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { portLabel } from './probeText.ts'
+import { copyGridForSheet, copyGridMarkdown } from './truthTableText.ts'
+import type { Grid } from './truthTableText.ts'
 
 /** What the inputs of `part` carry right now, column by column. */
 function inputsNow(part: DocComponent, ports: readonly string[]): Signal[] {
@@ -63,6 +65,14 @@ export function TruthTablePanel({ part }: { part: DocComponent }) {
   if (!table) return null
   const name = (column: { name: string }): string =>
     part.type === SUB_TYPE ? column.name : portLabel(column.name)
+  // The table as text, names first, as it is taken out of the app.
+  const grid = (): Grid =>
+    table.kind === 'table'
+      ? [
+          [...table.inputs, ...table.outputs].map(name),
+          ...table.rows.map((row) => [...row.inputs, ...row.outputs].map((signal) => signalText(signal, settings))),
+        ]
+      : []
 
   return (
     <section className="truth-table" aria-label={t('Truth table')}>
@@ -107,6 +117,26 @@ export function TruthTablePanel({ part }: { part: DocComponent }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {table.kind === 'table' && (
+        <div className="truth-copy">
+          <button
+            type="button"
+            className="button"
+            title={t('Copy the table to paste into a spreadsheet')}
+            onClick={() => void copyGridForSheet(grid())}
+          >
+            {t('Copy for a spreadsheet')}
+          </button>
+          <button
+            type="button"
+            className="button"
+            title={t('Copy the table as Markdown, for notes and reports')}
+            onClick={() => void copyGridMarkdown(grid())}
+          >
+            {t('Copy as Markdown')}
+          </button>
         </div>
       )}
       {table.kind === 'table' && <TableLogic table={table} names={table.inputs.map(name)} outNames={table.outputs.map(name)} live={live} />}

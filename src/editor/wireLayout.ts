@@ -87,6 +87,61 @@ interface Layout {
   readonly paths: ReadonlyMap<string, Path>
   readonly branches: readonly Branch[]
   readonly branchPoints: readonly Point[]
+  readonly hops: ReadonlyMap<string, readonly Point[]>
+}
+
+interface Placed {
+  readonly id: string
+  readonly net: string | undefined
+  readonly path: Path
+}
+
+/**
+ * Where a wire hops over another: every point where a level stretch of it
+ * crosses an upright stretch of a wire of another net, away from the ends
+ * of both. Wires of one net are one node, so they never hop. The upright
+ * stretches are sorted by their place across, so each level one looks only
+ * at those it spans.
+ */
+function findHops(placed: readonly Placed[]): Map<string, Point[]> {
+  const upright: { readonly x: number; readonly y0: number; readonly y1: number; readonly net: string | undefined }[] = []
+  for (const { net, path } of placed) {
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1]
+      const b = path[i]
+      if (a.x === b.x && a.y !== b.y) upright.push({ x: a.x, y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y), net })
+    }
+  }
+  upright.sort((a, b) => a.x - b.x)
+  const hops = new Map<string, Point[]>()
+  for (const { id, net, path } of placed) {
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1]
+      const b = path[i]
+      if (a.y !== b.y || a.x === b.x) continue
+      const x0 = Math.min(a.x, b.x)
+      const x1 = Math.max(a.x, b.x)
+      // The first upright stretch past the left end.
+      let low = 0
+      let high = upright.length
+      while (low < high) {
+        const middle = (low + high) >> 1
+        if (upright[middle].x <= x0) low = middle + 1
+        else high = middle
+      }
+      for (let k = low; k < upright.length && upright[k].x < x1; k++) {
+        const other = upright[k]
+        if (net !== undefined && other.net === net) continue
+        if (other.y0 < a.y && a.y < other.y1) {
+          const list = hops.get(id)
+          const hop = { x: other.x, y: a.y }
+          if (!list) hops.set(id, [hop])
+          else if (!list.some((seen) => samePoint(seen, hop))) list.push(hop)
+        }
+      }
+    }
+  }
+  return hops
 }
 
 /**
@@ -94,9 +149,7 @@ interface Layout {
  * wires start on the same pin: every corner of one that sits on another,
  * other than at that wire's ends.
  */
-function findBranches(
-  placed: readonly { readonly net: string | undefined; readonly path: Path }[],
-): Branch[] {
+function findBranches(placed: readonly Placed[]): Branch[] {
   const branches = new Map<string, Branch>()
   for (const a of placed) {
     for (const b of placed) {
@@ -174,7 +227,7 @@ function layoutOf(doc: CircuitDoc): Layout {
   // Only drawn connections: wires of two label groups must not touch.
   const nets = terminalNets(doc, false)
   const cells = partCells(doc)
-  const placed: { readonly net: string | undefined; readonly path: Path }[] = []
+  const placed: Placed[] = []
   // What the wires placed so far do at each grid point, net by net.
   const marks = new Map<number, { readonly net: string | undefined; readonly mark: WireMark }[]>()
   const paths = new Map<string, Path>()
@@ -205,7 +258,7 @@ function layoutOf(doc: CircuitDoc): Layout {
     // With no way around in reach, the natural route is as good as any.
     path ??= candidates.find(isClear) ?? candidates[0]
 
-    placed.push({ net, path })
+    placed.push({ id: wire.id, net, path })
     paths.set(wire.id, path)
     walk(path, (x, y, mark) => {
       const list = marks.get(at(x, y))
@@ -214,7 +267,12 @@ function layoutOf(doc: CircuitDoc): Layout {
     })
   }
   const branches = findBranches(placed)
-  const layout: Layout = { paths, branches, branchPoints: branches.map((branch) => branch.pos) }
+  const layout: Layout = {
+    paths,
+    branches,
+    branchPoints: branches.map((branch) => branch.pos),
+    hops: findHops(placed),
+  }
   cache.set(doc, layout)
   return layout
 }
@@ -232,6 +290,14 @@ export function branchPoints(doc: CircuitDoc): readonly Point[] {
 /** The same dots as `branchPoints`, each with the net it belongs to. */
 export function wireBranches(doc: CircuitDoc): readonly Branch[] {
   return layoutOf(doc).branches
+}
+
+/**
+ * Where each wire hops over a wire of another net, by wire id: only the
+ * level wire of a crossing hops, and a wire that crosses nothing has no entry.
+ */
+export function wireHops(doc: CircuitDoc): ReadonlyMap<string, readonly Point[]> {
+  return layoutOf(doc).hops
 }
 
 /**

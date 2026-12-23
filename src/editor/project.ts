@@ -97,6 +97,8 @@ export interface ComponentData {
   readonly rotation: number
   /** Set on a part seen in a mirror. */
   readonly flip?: boolean
+  /** Set on a part locked in place. */
+  readonly locked?: boolean
   readonly label?: string
   /** The keyboard key that works a switch or a push button. */
   readonly key?: string
@@ -169,6 +171,7 @@ function docToData(doc: CircuitDoc): Pick<CircuitData, 'nextId' | 'components' |
       pos: component.pos,
       rotation: component.rotation,
       ...(component.flip ? { flip: true } : {}),
+      ...(component.locked ? { locked: true } : {}),
       ...(component.label ? { label: component.label } : {}),
       ...(component.key ? { key: component.key } : {}),
       ...(component.sub ? { circuit: component.sub.circuit } : {}),
@@ -267,7 +270,7 @@ function componentOf(data: ComponentData): DocComponent | undefined {
   const label = typeof data.label === 'string' ? data.label.trim().slice(0, MAX_LABEL) : ''
   const named = label === '' ? {} : { label }
   const keyed = takesKey(data.type) && isSwitchKey(data.key) ? { key: data.key } : {}
-  const flipped = data.flip === true ? { flip: true } : {}
+  const flipped = { ...(data.flip === true ? { flip: true } : {}), ...(data.locked === true ? { locked: true } : {}) }
 
   if (data.type === SUB_TYPE) {
     if (!isSafeId(data.circuit)) return undefined

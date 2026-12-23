@@ -13,6 +13,12 @@ const TICK_BUDGET = 2000
 /** How many ticks pass between two looks at the clock while a budget is kept. */
 const CLOCK_EVERY = 16
 
+/** The most ticks one press of Run ticks may ask for. */
+export const MAX_RUN_TICKS = 100000
+
+/** How many milliseconds of work one press of Run ticks may take before it stops short. */
+const RUN_BUDGET = 1500
+
 /** The most ticks a step to the next clock edge may take before giving up. */
 const EDGE_BUDGET = 2500
 
@@ -90,6 +96,24 @@ export class SimRunner {
   step(): void {
     this.carry = 0
     this.tick()
+  }
+
+  /**
+   * Moves a paused circuit on by `count` ticks, at most `MAX_RUN_TICKS`:
+   * fewer when it comes to rest, meets a breakpoint, or would take longer
+   * than `RUN_BUDGET`. Returns how many ticks it moved.
+   */
+  stepTicks(count: number): number {
+    this.carry = 0
+    const goal = Math.min(Math.max(Math.floor(count), 0), MAX_RUN_TICKS)
+    const deadline = performance.now() + RUN_BUDGET
+    let done = 0
+    while (done < goal && this.sim.pendingEvents > 0) {
+      done++
+      if (this.tick()) break
+      if (done % CLOCK_EVERY === 0 && performance.now() > deadline) break
+    }
+    return done
   }
 
   /**

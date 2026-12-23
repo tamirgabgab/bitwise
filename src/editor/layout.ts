@@ -348,8 +348,10 @@ export function autoLayout(doc: CircuitDoc): CircuitDoc {
   const junctions: Record<string, DocJunction> = { ...doc.junctions }
   const moved = new Set<string>()
   units.forEach((unit, index) => {
-    const dx = Math.round(left[column[index]] - unit.bounds.x0)
-    const dy = Math.round(top.get(index)! - unit.bounds.y0)
+    // A block that holds a locked part stays where it is.
+    const fixed = unit.ids.some((id) => doc.components[id]?.locked)
+    const dx = fixed ? 0 : Math.round(left[column[index]] - unit.bounds.x0)
+    const dy = fixed ? 0 : Math.round(top.get(index)! - unit.bounds.y0)
     for (const id of unit.ids) {
       moved.add(id)
       const part = doc.components[id]

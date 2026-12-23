@@ -11,6 +11,7 @@ import {
   glideToFit,
   glideZoom,
   restartSimulation,
+  runTicks,
   stepBack,
   stepSimulation,
   stepToClockEdge,
@@ -25,6 +26,7 @@ import { startPresenting } from './presentation.ts'
 import { matchRank, matchesQuery, paletteSections, replacementsFor } from './paletteModel.ts'
 import { partHint, partName } from './parts.ts'
 import { replacePartWith } from './replacing.ts'
+import { copyToSystem, pasteAnywhere } from './systemClipboard.ts'
 import { UI_SIZES } from './uiSize.ts'
 import { canKeepFile, stopKeepingFile, useKeptFile } from './keptFile.ts'
 import {
@@ -110,6 +112,8 @@ export function listCommands(): Command[] {
   const sim = useSim.getState()
   const chrome = useChrome.getState()
   const hasSelection = editor.selection.size > 0
+  const selectedParts = [...editor.selection].flatMap((id) => editor.doc.components[id] ?? [])
+  const allLocked = selectedParts.length > 0 && selectedParts.every((part) => part.locked)
   const keptFile = useKeptFile.getState().name
   const hasParts = Object.keys(editor.doc.components).length > 0
   const zoom = editor.view.zoom
@@ -339,9 +343,12 @@ export function listCommands(): Command[] {
       ...titled(msg('Copy the selection')),
       shortcut: 'Ctrl+C',
       disabled: !hasSelection,
-      run: editor.copy,
+      run: () => {
+        editor.copy()
+        copyToSystem()
+      },
     },
-    { id: 'edit.paste', group: t('Edit'), ...titled(msg('Paste')), shortcut: 'Ctrl+V', run: editor.paste },
+    { id: 'edit.paste', group: t('Edit'), ...titled(msg('Paste')), shortcut: 'Ctrl+V', run: () => void pasteAnywhere() },
     {
       id: 'edit.flip',
       group: t('Edit'),
@@ -359,6 +366,14 @@ export function listCommands(): Command[] {
       keywords: 'copy clone again',
       disabled: !hasSelection,
       run: () => editor.duplicateSelection(2, 2),
+    },
+    {
+      id: 'edit.lock',
+      group: t('Edit'),
+      ...(allLocked ? titled(msg('Unlock the selection')) : titled(msg('Lock the selection in place'))),
+      keywords: 'pin fix freeze hold',
+      disabled: selectedParts.length === 0,
+      run: () => editor.lockSelection(!allLocked),
     },
     {
       id: 'edit.rotate',
@@ -459,6 +474,15 @@ export function listCommands(): Command[] {
       ...titled(msg('Step to the next rising edge of the clock')),
       disabled: sim.running || sim.clocks === 0,
       run: stepToClockEdge,
+    },
+    {
+      id: 'sim.ticks',
+      group: t('Simulation'),
+      ...titled(msg('Run {count} ticks'), { count: chrome.runCount }),
+      detail: t('Moves the paused circuit on and stops, sooner if it comes to rest'),
+      keywords: 'step many fast forward advance',
+      disabled: sim.running,
+      run: () => runTicks(chrome.runCount),
     },
     {
       id: 'sim.restart',
@@ -648,6 +672,17 @@ export function listCommands(): Command[] {
         run: () => placeAtCenter(type),
       })
     }
+  }
+
+  const back = editor.trail.at(-1)
+  if (back && back.to === editor.active && back.from in editor.circuits) {
+    commands.push({
+      id: 'circuit.back',
+      group: t('Circuits'),
+      ...titled(msg('Back to {name}'), { name: editor.circuits[back.from].name }),
+      keywords: 'return parent up previous',
+      run: editor.goBack,
+    })
   }
 
   for (const id of editor.order) {

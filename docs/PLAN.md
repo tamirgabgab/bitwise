@@ -540,6 +540,28 @@ The owner took the recommended three of a new list of suggestions.
 
 Status: done.
 
+## Phase JJ: reading a drawing, named circuits and running
+
+The owner chose ten items from a list in four areas and answered four
+guiding questions.
+
+- **Reading a drawing.** A level wire hops over an upright wire of another
+  net where they cross, on the screen and in pictures. A part's menu
+  selects every part of its type, and locks the part in place: it does not
+  move, turn or flip, and it can still be deleted.
+- **Named circuits.** Opening a circuit from one of its uses leaves a way
+  back, a bar over the canvas; the inspector of a use lists every circuit
+  that uses it. Ctrl+C also writes the selection to the system's
+  clipboard, so it pastes in another tab or project with the named
+  circuits it uses.
+- **Running and copying out.** Run ticks in the transport moves a paused
+  circuit on by a number of ticks and stops; the truth table copies out
+  for a spreadsheet or as Markdown.
+- **About the app.** The settings show the version, open What's new, and
+  copy the details a bug report needs, with nothing of the projects.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

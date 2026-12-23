@@ -12,6 +12,7 @@ import { TapConnectBar } from './TapConnectBar.tsx'
 import { PartMenu } from './PartMenu.tsx'
 import { WireMenu } from './WireMenu.tsx'
 import { ChallengeBar } from './ChallengeBar.tsx'
+import { BackBar } from './BackBar.tsx'
 
 export function CanvasView() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -39,6 +40,7 @@ export function CanvasView() {
         aria-description={description}
       />
       <TapConnectBar />
+      <BackBar />
       <PartMenu />
       <WireMenu />
       <ChallengeBar />

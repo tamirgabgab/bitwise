@@ -141,8 +141,11 @@ export const editor: Dictionary = {
   '{where}: the challenge is not a name this app could give one.': '{where}: האתגר אינו שם שהאפליקציה הייתה נותנת.',
   '{what} has a color that is not from 1 to {most}.': '{what} עם צבע שאינו בין 1 ל-{most}.',
   'Flip {part}': 'היפוך {part}',
+  'Lock {part}': 'נעילת {part}',
+  'Unlock {part}': 'שחרור הנעילה של {part}',
   // Test tables (src/editor/testTable.ts, src/io/projectFile.ts).
   '{what} has a flip that is not true or false.': '{what} עם היפוך שאינו אמת או שקר.',
+  '{what} has a lock that is not true or false.': '{what} עם נעילה שאינה אמת או שקר.',
   'The circuit does not settle here: some of its wires keep changing. A running clock never settles; give the clock a switch instead, or use C.':
     'המעגל לא מתייצב כאן: חלק מהחוטים ממשיכים להשתנות. שעון שרץ לעולם לא מתייצב; כדאי לשים מתג במקום השעון, או להשתמש ב-C.',
   'No switch or output is called “{name}”.': 'אין מתג או יציאה בשם “{name}”.',

@@ -25,6 +25,7 @@ export type HostCommand =
   | { readonly type: 'step'; readonly heat: boolean }
   | { readonly type: 'back' }
   | { readonly type: 'edge'; readonly clocks: readonly PinRef[]; readonly heat: boolean }
+  | { readonly type: 'ticks'; readonly count: number; readonly heat: boolean }
   | { readonly type: 'restart' }
   | { readonly type: 'nudge' }
   | { readonly type: 'clear-heat' }
@@ -161,6 +162,10 @@ export class LiveHostServer {
       case 'edge':
         host.heatOn = command.heat
         this.touch(engine, host.stepToEdge(command.clocks))
+        break
+      case 'ticks':
+        host.heatOn = command.heat
+        this.touch(engine, host.stepTicks(command.count))
         break
       case 'restart':
         this.touch(engine, host.restart())

@@ -140,7 +140,7 @@ only.
   `CommandPalette`, `Keys`, `chrome`, `toasts`, `ToastHost`, `dialogs`,
   `DialogHost`, `presentation`, `LaserPointer`, `Tour`, `tour`,
   `CanvasView`, `Minimap`, `NameInput`, `useModal`, `panelSize`, `icons`,
-  `language`, `whatsNew`, `WhatsNewDialog`, `uiSize`, `stepNotes`.
+  `language`, `whatsNew`, `WhatsNewDialog`, `uiSize`, `stepNotes`, `BackBar`.
 - **parts:** parts and their properties: `src/ui/` `parts`, `Palette`,
   `paletteModel`, `PartPicker`, `Inspector`, `PartInspector`,
   `NoteInspector`, `SubInspector`, `WireInspector`, `ArrangePanel`,
@@ -148,10 +148,10 @@ only.
   `ChipLookPanel`, `inspectorFields`, `netColorNames`, `Stepper`,
   `InspectorSheet`,
   `TapConnectBar`, `PartMenu`, `WireMenu`, `ContextMenu`, `replacing`, `GateTable`, `TableEditor`, `MemoryEditor`,
-  `memoryWords`, `TruthTablePanel`, `tableAnswers`, `MachineSummary`,
+  `memoryWords`, `TruthTablePanel`, `truthTableText`, `tableAnswers`, `MachineSummary`,
   `wholeNumber`, `probeText`, `ProbeBubble`, `placing`, `swatch`,
   `ValueLegend`; and `src/core`.
-- **panels:** panels and windows in `src/ui`: `SettingsPanel`,
+- **panels:** panels and windows in `src/ui`: `SettingsPanel`, `appInfo`,
   `TimingPanel`, `TimingList`, `EmbedView`, `embed`, `InsideDialog`, `LibraryDialog`, `circuitLibrary`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
   `HomeScreen`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,
   `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`, `AssemblerDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeText`, `challengeProgress`,

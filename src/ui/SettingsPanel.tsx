@@ -11,11 +11,13 @@ import { CANVAS_LOOKS, useEditor, valueText } from '../editor/index.ts'
 import type { CanvasLook, GateStyle } from '../editor/index.ts'
 import { LANGUAGES, language, t } from '../i18n/index.ts'
 import type { Language } from '../i18n/index.ts'
+import { APP_VERSION, reportDetails } from './appInfo.ts'
 import { ask } from './dialogs.ts'
 import { useChrome } from './chrome.ts'
 import { chooseLanguage } from './language.ts'
 import { CloseIcon, ZoomInIcon, ZoomOutIcon } from './icons.tsx'
 import { hasOwnColors, swatchStyle, usesClassicColors } from './swatch.ts'
+import { toast } from './toasts.ts'
 import { UI_SIZES } from './uiSize.ts'
 import type { UiSize } from './uiSize.ts'
 
@@ -377,6 +379,38 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       <KitSection />
       <ColorSection />
       <LookSection />
+      <AboutSection />
     </div>
+  )
+}
+
+/** Which version this is, what it brought, and the details a bug report needs. */
+function AboutSection() {
+  const copyDetails = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(reportDetails())
+      toast(t('Copied the details. Paste them into your report.'))
+    } catch {
+      toast(t('This browser does not let the page write to the clipboard.'))
+    }
+  }
+  return (
+    <section className="about">
+      <h3>{t('About')}</h3>
+      <p className="note">{t('Bitwise version {version}', { version: APP_VERSION })}</p>
+      <div className="about-actions">
+        <button type="button" className="button" onClick={() => useChrome.getState().openNews()}>
+          {t('What is new')}
+        </button>
+        <button
+          type="button"
+          className="button"
+          title={t('The version, the browser, the settings and the latest errors, and nothing of your projects')}
+          onClick={() => void copyDetails()}
+        >
+          {t('Copy details for a bug report')}
+        </button>
+      </div>
+    </section>
   )
 }

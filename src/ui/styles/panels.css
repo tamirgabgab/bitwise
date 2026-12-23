@@ -414,4 +414,11 @@
     background: var(--accent-soft);
     color: var(--text);
   }
+
+  /* The version and the details of a bug report, at the end of the settings (SettingsPanel.tsx). */
+  .about-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
 }

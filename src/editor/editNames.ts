@@ -114,6 +114,13 @@ export function describeEdit(before: CircuitDoc, after: CircuitDoc, nameOf: Part
       ? t('Move {part}', { part: nameOf(moved[0].after) })
       : t('Move {count} items', { count: items })
   }
+  const locking = edited.filter(({ before: a, after: b }) => !a.locked !== !b.locked)
+  if (locking.length > 0 && locking.length === components.changed.length) {
+    const list = locking.map(({ after: part }) => part)
+    return list[0].locked
+      ? t('Lock {part}', { part: parts(list, nameOf) })
+      : t('Unlock {part}', { part: parts(list, nameOf) })
+  }
   if (edited.length === 1 && moved.length === 0) {
     const { before: a, after: b } = edited[0]
     if (a.type !== b.type) return t('Replace {old} with {new}', { old: nameOf(a), new: nameOf(b) })

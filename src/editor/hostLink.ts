@@ -32,6 +32,8 @@ export interface HostLink {
   step(heat: boolean): void
   stepBack(): void
   stepToEdge(clocks: readonly PinRef[], heat: boolean): void
+  /** Moves a paused circuit on by `count` ticks (`SimRunner.stepTicks`). */
+  stepTicks(count: number, heat: boolean): void
   /** What follows the simulator being started over, which the page does first. */
   restart(): void
   nudge(): void
@@ -76,6 +78,10 @@ export function localLink(host: SimHost, onReport: Reporter): HostLink {
     stepToEdge(clocks, heat) {
       host.heatOn = heat
       onReport(host.stepToEdge(clocks))
+    },
+    stepTicks(count, heat) {
+      host.heatOn = heat
+      onReport(host.stepTicks(count))
     },
     restart: () => onReport(host.restart()),
     nudge: () => host.nudge(),
@@ -227,6 +233,7 @@ export class LiveWorker {
       step: (heat) => post({ type: 'step', heat }),
       stepBack: () => post({ type: 'back' }),
       stepToEdge: (clocks, heat) => post({ type: 'edge', clocks, heat }),
+      stepTicks: (count, heat) => post({ type: 'ticks', count, heat }),
       restart() {
         remote.heat.clear()
         post({ type: 'restart' })

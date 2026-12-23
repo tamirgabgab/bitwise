@@ -198,6 +198,53 @@
     color: var(--text-muted);
   }
 
+  /* Taking the truth table out (TruthTablePanel.tsx). */
+  .truth-copy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block-start: 8px;
+  }
+
+  /* Where a named circuit is used (SubInspector.tsx). */
+  .used-in-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .used-in-link {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 28px;
+    padding-inline: 8px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .used-in-link:hover {
+    background: var(--hover);
+  }
+
+  .used-in-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .used-in-count {
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
   .table-editor-scroll {
     max-width: 100%;
     overflow-x: auto;

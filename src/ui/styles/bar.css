@@ -172,6 +172,29 @@
     box-shadow: inset 0 0 0 1px var(--accent);
   }
 
+  /* How many ticks to run, and the button that runs them. */
+  .run-ticks {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .run-ticks-count {
+    width: 7ch;
+    height: 30px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .run-ticks-count[aria-invalid='true'] {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
   .transport .speed {
     height: 30px;
     margin: 0;
@@ -199,6 +222,7 @@
 
     .topbar .transport .tool,
     .topbar .run,
+    .topbar .run-ticks-count,
     .topbar .transport .speed {
       height: 40px;
     }

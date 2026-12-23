@@ -145,7 +145,7 @@ describe('a project through the file format', () => {
     expect(() => parseProject(text.replace('"hex"', '"octal"'))).toThrow(/written in a way/)
   })
 
-  it('reads a flipped part, a net color and a test table back, and refuses a color out of range', () => {
+  it('reads a flipped and locked part, a net color and a test table back, and refuses a color out of range', () => {
     const data = EXAMPLES[0].build()
     const [first, ...rest] = data.circuits
     const [wire, ...others] = first.wires
@@ -155,7 +155,7 @@ describe('a project through the file format', () => {
       circuits: [
         {
           ...first,
-          components: [{ ...part, flip: true }, ...parts],
+          components: [{ ...part, flip: true, locked: true }, ...parts],
           wires: [{ ...wire, color: 4 }, ...others],
           tests: 'a | b\n0 | -\n',
           challenge: 'half-adder',
@@ -167,6 +167,8 @@ describe('a project through the file format', () => {
     expect(parseProject(text)).toEqual(marked)
     const loaded = fromProjectData(parseProject(text))
     expect(loaded.circuits[first.id].doc.components[part.id].flip).toBe(true)
+    expect(loaded.circuits[first.id].doc.components[part.id].locked).toBe(true)
+    expect(() => parseProject(text.replace('"locked":true', '"locked":1'))).toThrow(/lock/)
     expect(loaded.circuits[first.id].doc.wires[wire.id].color).toBe(4)
     expect(loaded.circuits[first.id].tests).toBe('a | b\n0 | -\n')
     expect(loaded.circuits[first.id].challenge).toBe('half-adder')

@@ -140,6 +140,24 @@ describe('SimRunner with a clock', () => {
     expect(q()).toBe('0')
   })
 
+  it('runs a number of ticks and stops there', () => {
+    const { sim } = toggler()
+    const runner = new SimRunner(sim)
+    expect(runner.stepTicks(25)).toBe(25)
+    expect(sim.time).toBe(25)
+    expect(runner.stepTicks(-3)).toBe(0)
+    expect(sim.time).toBe(25)
+  })
+
+  it('stops a run of ticks where the circuit comes to rest', () => {
+    const { sim } = chain(3)
+    const runner = new SimRunner(sim)
+    const done = runner.stepTicks(1000)
+    expect(done).toBeLessThan(1000)
+    expect(sim.pendingEvents).toBe(0)
+    expect(sim.time).toBe(done)
+  })
+
   it('gives up when no clock ever rises', () => {
     const { sim } = chain(3)
     const runner = new SimRunner(sim)

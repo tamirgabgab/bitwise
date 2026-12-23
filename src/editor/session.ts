@@ -810,6 +810,12 @@ export function stepToClockEdge(): void {
   host.stepToEdge(bridge.clockPins(), heatOn())
 }
 
+/** Moves a paused simulation on by `count` ticks, or until it comes to rest or meets a breakpoint. */
+export function runTicks(count: number): void {
+  useSim.setState({ breakHit: null })
+  current().host.stepTicks(count, heatOn())
+}
+
 /** Starts the circuit over from time 0, as if switched off and on. */
 export function restartSimulation(): void {
   const { bridge, host } = current()

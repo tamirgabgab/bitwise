@@ -42,4 +42,12 @@ export const canvasHooks: {
   renamePart: ((part: string) => void) | null
   /** Opens the menu of a wire at a point of the window: a right-click or a long press on it. */
   wireMenu: ((wire: string, clientX: number, clientY: number) => void) | null
-} = { editMachine: null, partMenu: null, renamePart: null, wireMenu: null }
+  /** The selection was just copied: put it on the system's clipboard too. */
+  copied: (() => void) | null
+  /**
+   * Text pasted from the system's clipboard. True when it held parts from
+   * another tab or project and they were pasted; otherwise the canvas pastes
+   * its own clipboard.
+   */
+  pasteText: ((text: string) => boolean) | null
+} = { editMachine: null, partMenu: null, renamePart: null, wireMenu: null, copied: null, pasteText: null }

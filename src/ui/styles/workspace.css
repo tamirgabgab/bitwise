@@ -213,6 +213,29 @@
     min-width: 0;
   }
 
+  /* ---- The way back to the circuit the open one was opened from (BackBar.tsx) ---- */
+
+  .back-bar {
+    position: absolute;
+    top: 8px;
+    inset-inline-start: 8px;
+    z-index: 3;
+  }
+
+  .back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding-inline: 6px 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  /* The arrow points back the way the page reads. */
+  .back-button svg {
+    transform: scaleX(var(--inline-sign, 1));
+  }
+
   /* ---- Connecting by taps: what the second tap will do (TapConnectBar.tsx) ---- */
 
   .tap-connect {

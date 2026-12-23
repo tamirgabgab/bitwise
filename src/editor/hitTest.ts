@@ -47,7 +47,9 @@ function onFrameGrip(box: Rect, p: Point): boolean {
 /** The selected frame whose lower right corner is under `p`, if there is one. */
 export function frameHandleAt(doc: CircuitDoc, selection: ReadonlySet<string>, p: Point): string | undefined {
   for (const id of selection) {
-    const bounds = doc.components[id]?.type === FRAME_TYPE ? componentBounds(doc, id) : undefined
+    // A locked frame keeps its size as well as its place.
+    const frame = doc.components[id]
+    const bounds = frame?.type === FRAME_TYPE && !frame.locked ? componentBounds(doc, id) : undefined
     if (bounds && distance(p, { x: bounds.x1, y: bounds.y1 }) <= HANDLE_REACH) return id
   }
   return undefined

@@ -237,6 +237,7 @@ export class CanvasController {
       this.pointerAt = null
     })
     this.listen(window, 'keydown', this.onKeyDown)
+    this.listen(window, 'paste', this.onPaste)
     this.listen(window, 'keyup', this.onKeyUp)
     this.listen(window, 'blur', releaseKeys)
 
@@ -1262,7 +1263,7 @@ export class CanvasController {
     const hit = hitTest(state.doc, this.toWorld(event))
     if (hit?.kind !== 'component') return
     const part = state.doc.components[hit.id]
-    if (part?.sub) state.selectCircuit(part.sub.circuit)
+    if (part?.sub) state.enterCircuit(part.id)
     else if (part?.machine) canvasHooks.editMachine?.(part.id)
     else if (part && !isPokeable(part.type)) canvasHooks.renamePart?.(part.id)
   }
@@ -1294,6 +1295,18 @@ export class CanvasController {
 
   // ---- Keyboard ----
 
+  /** Ctrl+V reached the canvas, and the paste event that carries the clipboard has not come yet. */
+  private pastePending = false
+
+  /** Parts copied in another tab or project come in here; anything else pastes the canvas's own clipboard. */
+  private readonly onPaste = (event: ClipboardEvent): void => {
+    if (!this.pastePending) return
+    this.pastePending = false
+    event.preventDefault()
+    const text = event.clipboardData?.getData('text/plain') ?? ''
+    if (!(text !== '' && canvasHooks.pasteText?.(text))) useEditor.getState().paste()
+  }
+
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (isTypingTarget(event.target) || canvasMode.readOnly) return
     const tap = useTapConnect.getState()
@@ -1324,13 +1337,31 @@ export class CanvasController {
       return
     }
 
+    if (command && code === 'KeyV') {
+      // The browser hands the system's clipboard over in the paste event
+      // that follows, without asking for leave. Where none comes, paste our own.
+      this.pastePending = true
+      setTimeout(() => {
+        if (!this.pastePending) return
+        this.pastePending = false
+        useEditor.getState().paste()
+      }, 50)
+      return
+    }
+
     if (command) {
       const actions: Record<string, () => void> = {
         KeyZ: () => (event.shiftKey ? state.redo() : state.undo()),
         KeyY: () => state.redo(),
-        KeyC: () => state.copy(),
-        KeyX: () => state.cut(),
-        KeyV: () => state.paste(),
+        KeyC: () => {
+          state.copy()
+          canvasHooks.copied?.()
+        },
+        KeyX: () => {
+          state.copy()
+          canvasHooks.copied?.()
+          state.deleteSelection()
+        },
         KeyA: () => state.selectAll(),
         KeyG: () => void state.selectionToCircuit(),
         KeyD: () => state.duplicateSelection(2, 2),

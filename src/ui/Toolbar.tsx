@@ -5,8 +5,10 @@ import {
   EXAMPLES,
   MAX_ZOOM,
   MIN_ZOOM,
+  MAX_RUN_TICKS,
   SIM_SPEEDS,
   restartSimulation,
+  runTicks,
   stepBack,
   stepSimulation,
   stepToClockEdge,
@@ -18,6 +20,7 @@ import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { fitToScreen, listCommands, zoomAroundCenter } from './commands.ts'
 import { startPresenting } from './presentation.ts'
+import { readWholeNumber } from './wholeNumber.ts'
 import {
   BrandMark,
   ChevronIcon,
@@ -31,6 +34,7 @@ import {
   RedoIcon,
   RestartIcon,
   RotateIcon,
+  RunTicksIcon,
   SearchIcon,
   StepBackIcon,
   StepEdgeIcon,
@@ -92,6 +96,52 @@ function speedLabel(speed: SimSpeed): string {
   return speed === 1 ? t('1 tick/s') : t('{speed} ticks/s', { speed })
 }
 
+/**
+ * Moves a paused circuit on by a number of ticks at once: the number in the
+ * field, kept for the next visit, and the button that runs them.
+ */
+function RunTicks() {
+  const running = useSim((state) => state.running)
+  const count = useChrome((state) => state.runCount)
+  const [draft, setDraft] = useState<string | null>(null)
+  const read = readWholeNumber(draft ?? String(count), 1, MAX_RUN_TICKS)
+  const run = (): void => {
+    if (!read.ok || running) return
+    useChrome.getState().setRunCount(read.value)
+    setDraft(null)
+    runTicks(read.value)
+  }
+  return (
+    <span className="run-ticks">
+      <input
+        className="run-ticks-count"
+        type="text"
+        inputMode="numeric"
+        aria-label={t('Ticks to run')}
+        aria-invalid={!read.ok}
+        title={read.ok ? t('Ticks to run') : read.message}
+        value={draft ?? String(count)}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => {
+          if (read.ok) useChrome.getState().setRunCount(read.value)
+          setDraft(null)
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') run()
+          else if (event.key === 'Escape') setDraft(null)
+        }}
+      />
+      <ToolButton
+        label={read.ok ? t('Run {count} ticks', { count: read.value }) : read.message}
+        disabled={running || !read.ok}
+        onClick={run}
+      >
+        <RunTicksIcon />
+      </ToolButton>
+    </span>
+  )
+}
+
 function SimControls() {
   const running = useSim((state) => state.running)
   const speed = useSim((state) => state.speed)
@@ -135,6 +185,7 @@ function SimControls() {
       >
         <StepEdgeIcon />
       </ToolButton>
+      <RunTicks />
       <ToolButton label={t('Restart the circuit from time 0')} onClick={restartSimulation}>
         <RestartIcon />
       </ToolButton>
@@ -417,6 +468,7 @@ const MORE_COMMANDS = [
   'sim.back',
   'sim.step',
   'sim.edge',
+  'sim.ticks',
   'sim.restart',
   'view.timing',
   'view.steps',

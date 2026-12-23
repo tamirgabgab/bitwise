@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { addComponent, addWire, connectEnds, emptyDoc, moveItems, terminalEnd } from './document.ts'
+import { addComponent, addJunction, addWire, connectEnds, emptyDoc, moveItems, terminalEnd } from './document.ts'
 import type { CircuitDoc, DocWire, Terminal } from './document.ts'
 import type { Point } from './geometry.ts'
 import { routeWire } from './routing.ts'
-import { bendPoints, branchPoints, pathsClash, runAt, wirePath, wirePaths } from './wireLayout.ts'
+import { bendPoints, branchPoints, pathsClash, runAt, wireHops, wirePath, wirePaths } from './wireLayout.ts'
 
 const pin = (component: string, port: string): Terminal => ({ kind: 'pin', component, port })
 const points = (...flat: number[]): Point[] => {
@@ -128,6 +128,53 @@ describe('branchPoints', () => {
       { kind: 'wire', wire, pos: { x: 6, y: 0 } },
     )!
     expect(branchPoints(doc)).toEqual([])
+  })
+})
+
+describe('wireHops', () => {
+  const junction = (id: string): Terminal => ({ kind: 'junction', junction: id })
+
+  /** Straight wires between junctions, each pair of ends on its own net unless joined. */
+  function lines(...ends: [Point, Point][]): { doc: CircuitDoc; wires: string[] } {
+    let doc = emptyDoc()
+    const wires: string[] = []
+    for (const [a, b] of ends) {
+      const first = addJunction(doc, a)
+      const second = addJunction(first.doc, b)
+      const wire = addWire(second.doc, junction(first.id), junction(second.id))!
+      doc = wire.doc
+      wires.push(wire.id)
+    }
+    return { doc, wires }
+  }
+
+  it('lifts the level wire where it crosses an upright wire of another net', () => {
+    const { doc, wires } = lines([{ x: 0, y: 5 }, { x: 10, y: 5 }], [{ x: 5, y: 0 }, { x: 5, y: 10 }])
+    expect(wireHops(doc).get(wires[0])).toEqual([{ x: 5, y: 5 }])
+    expect(wireHops(doc).has(wires[1])).toBe(false)
+  })
+
+  it('hops over every upright wire in its way, whichever wire was drawn first', () => {
+    const { doc, wires } = lines(
+      [{ x: 3, y: 0 }, { x: 3, y: 10 }],
+      [{ x: 7, y: 0 }, { x: 7, y: 10 }],
+      [{ x: 10, y: 4 }, { x: 0, y: 4 }],
+    )
+    expect(wireHops(doc).get(wires[2])).toEqual(expect.arrayContaining([{ x: 3, y: 4 }, { x: 7, y: 4 }]))
+    expect(wireHops(doc).get(wires[2])).toHaveLength(2)
+  })
+
+  it('does not hop where wires only meet end to end, or miss each other', () => {
+    const { doc } = lines([{ x: 0, y: 5 }, { x: 10, y: 5 }], [{ x: 12, y: 0 }, { x: 12, y: 10 }], [{ x: 4, y: 6 }, { x: 4, y: 12 }])
+    expect(wireHops(doc).size).toBe(0)
+  })
+
+  it('never hops over a wire of its own net', () => {
+    let { doc } = lines([{ x: 0, y: 5 }, { x: 10, y: 5 }], [{ x: 5, y: 0 }, { x: 5, y: 10 }])
+    // Join the two nets with a third wire from end to end.
+    const ids = Object.keys(doc.junctions)
+    doc = addWire(doc, junction(ids[0]), junction(ids[2]))!.doc
+    expect([...wireHops(doc).values()].flat()).not.toContainEqual({ x: 5, y: 5 })
   })
 })
 

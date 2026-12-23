@@ -40,6 +40,8 @@ export interface DocComponent {
   readonly rotation: Rotation
   /** Set on a part seen in a mirror: its symbol is turned over left to right before it is rotated. */
   readonly flip?: boolean
+  /** Set on a part the user locked: it keeps its place and its turn until unlocked. */
+  readonly locked?: boolean
   /**
    * A name the user gave the part. On a switch or an output it is also the
    * name of the pin when the circuit is used as a part of another one.
@@ -728,9 +730,11 @@ export function moveItems(
   if (dx === 0 && dy === 0) return doc
   let components = doc.components
   let junctions = doc.junctions
-  for (const id of withFrameContents(doc, ids)) {
+  // A locked part stays put, and so does what lies inside a locked frame unless it is moved itself.
+  const free = [...ids].filter((id) => !doc.components[id]?.locked)
+  for (const id of withFrameContents(doc, free)) {
     const component = doc.components[id]
-    if (component) {
+    if (component && !component.locked) {
       if (components === doc.components) components = { ...components }
       ;(components as Record<string, DocComponent>)[id] = {
         ...component,
@@ -756,7 +760,7 @@ export function rotateComponents(doc: CircuitDoc, ids: Iterable<string>): Circui
   for (const id of ids) {
     const component = doc.components[id]
     // Writing stays upright, so turning it would only move its box; a frame stays square to the page.
-    if (!component || isAnnotation(component.type)) continue
+    if (!component || component.locked || isAnnotation(component.type)) continue
     if (components === doc.components) components = { ...components }
     ;(components as Record<string, DocComponent>)[id] = {
       ...component,
@@ -771,10 +775,23 @@ export function flipComponents(doc: CircuitDoc, ids: Iterable<string>): CircuitD
   let components = doc.components
   for (const id of ids) {
     const component = doc.components[id]
-    if (!component || isAnnotation(component.type)) continue
+    if (!component || component.locked || isAnnotation(component.type)) continue
     if (components === doc.components) components = { ...components }
     const { flip, ...rest } = component
     ;(components as Record<string, DocComponent>)[id] = flip ? rest : { ...rest, flip: true }
+  }
+  return components === doc.components ? doc : { ...doc, components }
+}
+
+/** Locks the listed parts in place, or unlocks them. */
+export function setLocked(doc: CircuitDoc, ids: Iterable<string>, locked: boolean): CircuitDoc {
+  let components = doc.components
+  for (const id of ids) {
+    const component = doc.components[id]
+    if (!component || !component.locked === !locked) continue
+    if (components === doc.components) components = { ...components }
+    const { locked: _was, ...rest } = component
+    ;(components as Record<string, DocComponent>)[id] = locked ? { ...rest, locked: true } : rest
   }
   return components === doc.components ? doc : { ...doc, components }
 }

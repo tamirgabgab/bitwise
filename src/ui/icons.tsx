@@ -88,6 +88,13 @@ export const StepIcon = () => (
   </Icon>
 )
 
+/** Two steps and a bar: run on a number of ticks, then stop. */
+export const RunTicksIcon = () => (
+  <Icon>
+    <path d="M2.5 4v10l5.5-5ZM8.5 4v10l5.5-5ZM15.5 3.5v11" />
+  </Icon>
+)
+
 /** A rising edge with an arrow running up to it. */
 export const StepEdgeIcon = () => (
   <Icon>

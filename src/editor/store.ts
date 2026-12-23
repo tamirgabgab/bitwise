@@ -35,6 +35,7 @@ import {
   pasteFragment,
   resizeFrame,
   rotateComponents,
+  setLocked,
   setComponentDelay,
   setComponentKey,
   setComponentLabel,
@@ -70,6 +71,7 @@ import {
   MAX_FLAT_PARTS,
   canPlace,
   cleanCircuitName,
+  interfaceOf,
   largestFlat,
   reconcileAll,
   subRefOf,
@@ -199,6 +201,13 @@ export interface StepTaken {
   readonly to: CircuitDoc
 }
 
+/** A named circuit opened from one of its uses: where it was opened from, by which part. */
+export interface Entered {
+  readonly from: string
+  readonly part: string
+  readonly to: string
+}
+
 export interface EditorState {
   /** The drawing of the circuit that is open. */
   readonly doc: CircuitDoc
@@ -206,6 +215,16 @@ export interface EditorState {
   readonly future: readonly CircuitDoc[]
   /** The last undo or redo, a new object for each, so the chrome can say what it took back. */
   readonly lastStep?: StepTaken
+  /**
+   * Counts the times a move, turn or flip met a locked part among the
+   * selection, so the chrome can say why it stayed put.
+   */
+  readonly lockedTried: number
+  /**
+   * The named circuits opened from a use, one inside the other, so the open
+   * one can go back to where it was opened from (`goBack`). Not saved.
+   */
+  readonly trail: readonly Entered[]
   readonly selection: ReadonlySet<string>
   readonly view: View
   readonly clipboard: Fragment | null
@@ -267,6 +286,10 @@ export interface EditorState {
   rotateSelection(): void
   /** Turns the selected parts over left to right, or back. */
   flipSelection(): void
+  /** Locks the selected parts in place, or unlocks them, as one edit. */
+  lockSelection(locked: boolean): void
+  /** Selects every part of the same type as part `id`: for a named circuit, every use of that circuit. */
+  selectSameAs(id: string): void
   deleteSelection(): void
   /** Takes one wire away, whatever is selected. */
   disconnect(wireId: string): void
@@ -381,6 +404,10 @@ export interface EditorState {
   addCircuit(name?: string): string
   /** Opens another circuit of the project. */
   selectCircuit(id: string): void
+  /** Opens the named circuit that part `id` stands for, noting where it was opened from. */
+  enterCircuit(id: string): void
+  /** Goes back to the circuit the open one was opened from, with that use selected. */
+  goBack(): void
   /** Renames a circuit. A blank name is ignored. */
   renameCircuit(id: string, name: string): void
   /**
@@ -401,6 +428,13 @@ export interface EditorState {
     list: readonly Circuit[],
     top: string,
   ): { readonly circuit: string; readonly replaced: boolean } | { readonly problem: string }
+  /**
+   * Pastes parts copied in another tab or project (`cutForClipboard`): the
+   * circuits in `list` that `top` uses are matched to circuits of this
+   * project with the same name and pins, the others added; then the drawing
+   * of `top` is pasted like the clipboard. Why it cannot, or undefined.
+   */
+  pasteCircuits(list: readonly Circuit[], top: string): { readonly problem: string } | undefined
   /** Notes where circuits stand in the circuit library, by their ids; not part of undo. */
   markLibrary(marks: Readonly<Record<string, LibraryMark>>): void
   /**
@@ -423,6 +457,7 @@ type Data = Pick<
   | 'view'
   | 'clipboard'
   | 'pasteCount'
+  | 'lockedTried'
   | 'placing'
   | 'settings'
   | 'circuits'
@@ -434,6 +469,7 @@ type Data = Pick<
   | 'unframed'
   | 'stepsOpen'
   | 'stepIndex'
+  | 'trail'
 >
 
 /** The state for a freshly opened project, looking at it through `view`. */
@@ -453,6 +489,7 @@ function projectData(project: LoadedProject, view: View): Data {
     view: project.views[project.active] ?? view,
     clipboard: null,
     pasteCount: 0,
+    lockedTried: 0,
     placing: null,
     settings: project.settings,
     circuits: project.circuits,
@@ -463,6 +500,7 @@ function projectData(project: LoadedProject, view: View): Data {
     restoredInputs: project.inputs,
     stepsOpen: false,
     stepIndex: 0,
+    trail: [],
     unframed: new Set(
       project.order.filter(
         (id) => !project.views[id] && Object.keys(project.circuits[id].doc.components).length > 0,
@@ -470,6 +508,9 @@ function projectData(project: LoadedProject, view: View): Data {
     ),
   }
 }
+
+/** How many circuits deep the way back reaches. */
+const MAX_TRAIL = 16
 
 export const useEditor = create<EditorState>()((set, get) => {
   /**
@@ -484,6 +525,12 @@ export const useEditor = create<EditorState>()((set, get) => {
       [state.active]: { ...state.circuits[state.active], doc },
     })
     return { doc: circuits[state.active].doc, circuits }
+  }
+
+  /** Notes that the selection, about to move or turn, holds a locked part. */
+  const noteLocked = (): void => {
+    const { doc, selection, lockedTried } = get()
+    if ([...selection].some((id) => doc.components[id]?.locked)) set({ lockedTried: lockedTried + 1 })
   }
 
   /** Makes `doc` current and records the previous one for undo. */
@@ -606,6 +653,7 @@ export const useEditor = create<EditorState>()((set, get) => {
 
     moveSelection(dx, dy, splice) {
       const { doc, selection } = get()
+      noteLocked()
       commit(splice ? moveAndSplice(doc, selection, dx, dy) : moveItems(doc, selection, dx, dy))
     },
 
@@ -644,11 +692,13 @@ export const useEditor = create<EditorState>()((set, get) => {
 
     alignSelection(edge) {
       const { doc, selection } = get()
+      noteLocked()
       commit(alignItems(doc, selection, edge))
     },
 
     distributeSelection(axis) {
       const { doc, selection } = get()
+      noteLocked()
       commit(distributeItems(doc, selection, axis))
     },
 
@@ -673,12 +723,29 @@ export const useEditor = create<EditorState>()((set, get) => {
 
     rotateSelection() {
       const { doc, selection } = get()
+      noteLocked()
       commit(rotateComponents(doc, selection))
     },
 
     flipSelection() {
       const { doc, selection } = get()
+      noteLocked()
       commit(flipComponents(doc, selection))
+    },
+
+    lockSelection(locked) {
+      const { doc, selection } = get()
+      commit(setLocked(doc, selection, locked))
+    },
+
+    selectSameAs(id) {
+      const { doc } = get()
+      const model = doc.components[id]
+      if (!model) return
+      const same = Object.values(doc.components).filter(
+        (part) => part.type === model.type && part.sub?.circuit === model.sub?.circuit,
+      )
+      set({ selection: new Set(same.map((part) => part.id)) })
     },
 
     deleteSelection() {
@@ -1026,6 +1093,28 @@ export const useEditor = create<EditorState>()((set, get) => {
       })
     },
 
+    enterCircuit(id) {
+      const state = get()
+      const circuit = state.doc.components[id]?.sub?.circuit
+      if (!circuit || !(circuit in state.circuits) || circuit === state.active) return
+      // A trail that does not end where we are is from another walk: start again.
+      const kept = state.trail.at(-1)?.to === state.active ? state.trail : []
+      const trail = [...kept, { from: state.active, part: id, to: circuit }].slice(-MAX_TRAIL)
+      get().selectCircuit(circuit)
+      set({ trail })
+    },
+
+    goBack() {
+      const { trail, active, circuits } = get()
+      const last = trail.at(-1)
+      if (!last || last.to !== active || !(last.from in circuits)) return
+      get().selectCircuit(last.from)
+      set({
+        trail: trail.slice(0, -1),
+        selection: existingIds(get().doc, [last.part]),
+      })
+    },
+
     renameCircuit(id, name) {
       const state = get()
       const circuit = state.circuits[id]
@@ -1044,6 +1133,59 @@ export const useEditor = create<EditorState>()((set, get) => {
       const { look: _old, ...rest } = circuit
       const circuits = reconcileAll({ ...state.circuits, [id]: clean ? { ...rest, look: clean } : rest })
       set({ circuits, doc: circuits[state.active].doc })
+    },
+
+    pasteCircuits(list, top) {
+      const state = get()
+      const copy = list.find((circuit) => circuit.id === top)
+      if (!copy) return { problem: t('There is no circuit to add.') }
+      const own = Object.values(state.circuits)
+      const pinsOf = (circuit: Circuit): string => JSON.stringify(interfaceOf(circuit.doc))
+      const names = new Set(own.map((circuit) => circuit.name))
+      const idFor = new Map<string, string>()
+      const added: Circuit[] = []
+      let next = state.nextCircuit
+      // Each circuit comes before those that use it, so what it uses is matched first.
+      for (const circuit of list) {
+        if (circuit.id === top) continue
+        const same = own.find((mine) => mine.name === circuit.name && pinsOf(mine) === pinsOf(circuit))
+        if (same) {
+          idFor.set(circuit.id, same.id)
+          continue
+        }
+        idFor.set(circuit.id, `k${next++}`)
+        let name = circuit.name
+        for (let number = 2; names.has(name); number++) name = `${circuit.name} ${number}`
+        names.add(name)
+        added.push({ id: circuit.id, name, doc: circuit.doc, ...(circuit.look ? { look: circuit.look } : {}) })
+      }
+      if (state.order.length + added.length > MAX_CIRCUITS) {
+        return { problem: t('A project holds at most {most} circuits.', { most: MAX_CIRCUITS }) }
+      }
+      const remapped = remapCircuits([...added, copy], idFor)
+      const fresh = remapped.slice(0, -1)
+      const doc = remapped[remapped.length - 1].doc
+      const merged: Record<string, Circuit> = { ...state.circuits }
+      for (const circuit of fresh) merged[circuit.id] = circuit
+      const circuits = reconcileAll(merged)
+      if (!withinBounds(doc) || fresh.some((circuit) => !withinBounds(circuit.doc)) || largestFlat(circuits) > MAX_FLAT_PARTS) {
+        return { problem: t('These circuits are larger than a project can hold.') }
+      }
+      const ids = fresh.map((circuit) => circuit.id)
+      set({
+        circuits,
+        order: [...state.order, ...ids],
+        nextCircuit: next,
+        unframed: new Set([...state.unframed, ...ids]),
+        clipboard: {
+          components: Object.values(doc.components),
+          junctions: Object.values(doc.junctions),
+          wires: Object.values(doc.wires),
+        },
+        pasteCount: 0,
+      })
+      get().paste()
+      return undefined
     },
 
     takeFromLibrary(entry, version, list, top) {

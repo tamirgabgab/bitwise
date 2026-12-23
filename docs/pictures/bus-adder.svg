@@ -5,7 +5,7 @@
 <path d="M288 211.2L384 211.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M168 331.2L240 331.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M240 331.2L240 235.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M240 235.2L384 235.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M240 235.2L280.32 235.2L280.32 235.2A7.68 7.68 0 0 1 295.68 235.2L384 235.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M288 187.2L288 499.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M288 499.2L384 499.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M240 331.2L240 523.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>

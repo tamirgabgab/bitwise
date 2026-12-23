@@ -123,6 +123,7 @@ export {
   unpinMeter,
   unwatchRow,
   restartSimulation,
+  runTicks,
   setBreakpoint,
   setSwitch,
   stepBack,
@@ -160,11 +161,11 @@ export type { ScopeMarkers, ScopeView } from './scopeRender.ts'
 export { MAX_CIRCUIT_NAME, MAX_FLAT_PARTS, canPlace, interfaceOf, usersOf } from './subcircuit.ts'
 export type { LibraryMark } from './subcircuit.ts'
 export { behindLibrary, cutForLibrary, hasFromLibrary } from './library.ts'
-export { SIM_SPEEDS } from './simRunner.ts'
+export { MAX_RUN_TICKS, SIM_SPEEDS } from './simRunner.ts'
 export type { SimSpeed } from './simRunner.ts'
 export { useSim } from './simStore.ts'
 export { CANVAS_LOOKS, useEditor } from './store.ts'
-export type { CanvasLook, ProjectSettings, StepTaken, ThemeChoice } from './store.ts'
+export type { CanvasLook, Entered, ProjectSettings, StepTaken, ThemeChoice } from './store.ts'
 export type { GateStyle } from './symbols.ts'
 export {
   SAFE_PALETTE,
@@ -190,3 +191,6 @@ export { CHIP_SHAPES, DEFAULT_CHIP_WIDTH, MAX_CHIP_WIDTH, MIN_CHIP_WIDTH, PIN_SI
 export type { ChipLook, ChipShape, PinSide } from './chipLook.ts'
 export type { SubPin, SubRef } from './symbols.ts'
 export { fillTestsOffline, runTestsOffline } from './offline.ts'
+export { cutForClipboard } from './clipboardCut.ts'
+export type { ClipboardCut } from './clipboardCut.ts'
+export { escapeXml } from './svgContext.ts'

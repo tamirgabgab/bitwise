@@ -1,4 +1,4 @@
-import { useEditor } from '../editor/index.ts'
+import { useEditor, usersOf } from '../editor/index.ts'
 import type { DocComponent } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
@@ -25,7 +25,7 @@ export function SubInspector({ component }: { component: DocComponent }) {
         type="button"
         className="button"
         title={t('Open this circuit. Double-clicking the part does the same')}
-        onClick={() => useEditor.getState().selectCircuit(sub.circuit)}
+        onClick={() => useEditor.getState().enterCircuit(component.id)}
       >
         {t('Open circuit')}
       </button>
@@ -37,9 +37,54 @@ export function SubInspector({ component }: { component: DocComponent }) {
       >
         {t('Look inside')}
       </button>
+      <UsedIn circuit={sub.circuit} />
       <ChipLookPanel sub={sub} />
       <TruthTablePanel part={component} />
       <ConeCheck />
     </InspectorSheet>
+  )
+}
+
+/**
+ * Every circuit of the project that uses this one, each a button that opens
+ * it with those uses selected, so a change to the circuit can be checked
+ * where it is used.
+ */
+function UsedIn({ circuit }: { circuit: string }) {
+  const circuits = useEditor((state) => state.circuits)
+  const order = useEditor((state) => state.order)
+  const users = usersOf(circuits, circuit).sort((a, b) => order.indexOf(a) - order.indexOf(b))
+  const open = (user: string): void => {
+    const editor = useEditor.getState()
+    editor.selectCircuit(user)
+    const uses = Object.values(useEditor.getState().doc.components)
+      .filter((part) => part.sub?.circuit === circuit)
+      .map((part) => part.id)
+    useEditor.getState().setSelection(uses)
+  }
+  return (
+    <section className="used-in" aria-label={t('Used in')}>
+      <h3>{t('Used in')}</h3>
+      <ul className="used-in-list">
+        {users.map((user) => {
+          const count = Object.values(circuits[user].doc.components).filter(
+            (part) => part.sub?.circuit === circuit,
+          ).length
+          return (
+            <li key={user}>
+              <button
+                type="button"
+                className="used-in-link"
+                title={t('Open {name} with these uses selected', { name: circuits[user].name })}
+                onClick={() => open(user)}
+              >
+                <span className="used-in-name">{circuits[user].name}</span>
+                <span className="used-in-count">{count === 1 ? t('once') : t('{count} times', { count })}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

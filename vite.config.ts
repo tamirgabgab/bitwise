@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { createHash } from 'node:crypto'
-import { readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { CONTENT_SECURITY_POLICY, DESKTOP_CONTENT_SECURITY_POLICY } from './src/csp.ts'
 import { precached, serviceWorkerSource } from './src/serviceWorker.ts'
@@ -49,10 +49,15 @@ function serviceWorker(): Plugin {
 // The mode `desktop` builds the window of the desktop app (`src-tauri`): it
 // talks to its native side and keeps no service worker. The mode `e2e` is
 // the site for the end-to-end tests (`e2e/`).
+/** The version of the app, the same in package.json, tauri.conf.json and Cargo.toml. */
+const APP_VERSION = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version
+
 export default defineConfig(({ mode }) => ({
   // Relative paths, so the built site works under any folder, such as
   // /bitwise/ on GitHub Pages.
   base: './',
+  // The settings show the version, and a bug report carries it (`src/ui/appInfo.ts`).
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins:
     mode === 'desktop'
       ? [react(), contentSecurityPolicy(DESKTOP_CONTENT_SECURITY_POLICY)]

@@ -57,6 +57,8 @@ export interface FileComponent {
   readonly rotation: number
   /** Set on a part seen in a mirror: turned over left to right before it is rotated. */
   readonly flip?: boolean
+  /** Set on a part locked in place. */
+  readonly locked?: boolean
   readonly label?: string
   /** The keyboard key that works a switch or a push button, as a key code. */
   readonly key?: string
@@ -511,7 +513,8 @@ function componentOf(value: unknown, where: string, circuitIds: ReadonlySet<stri
   }
   const keyed = typeof key === 'string' ? { key } : {}
   if (value.flip !== undefined && typeof value.flip !== 'boolean') fail(t('{what} has a flip that is not true or false.', { what }))
-  const flipped = value.flip === true ? { flip: true } : {}
+  if (value.locked !== undefined && typeof value.locked !== 'boolean') fail(t('{what} has a lock that is not true or false.', { what }))
+  const flipped = { ...(value.flip === true ? { flip: true } : {}), ...(value.locked === true ? { locked: true } : {}) }
 
   if (value.type === CIRCUIT_PART) {
     if (typeof value.circuit !== 'string' || !circuitIds.has(value.circuit)) {

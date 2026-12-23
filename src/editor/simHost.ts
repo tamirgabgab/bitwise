@@ -230,6 +230,11 @@ export class SimHost {
     return this.report(true)
   }
 
+  stepTicks(count: number): HostReport {
+    this.runner.stepTicks(count)
+    return this.report(true)
+  }
+
   stepToEdge(clocks: readonly PinRef[]): HostReport {
     this.runner.stepToEdge(clocks)
     return this.report(true)

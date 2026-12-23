@@ -51,7 +51,8 @@ export function PartMenu() {
 
   if (!place) return null
   const editor = useEditor.getState()
-  const type = editor.doc.components[place.id]?.type ?? ''
+  const part = editor.doc.components[place.id]
+  const type = part?.type ?? ''
   const others = replacementsFor(type, editor.settings)
   const choices: readonly MenuRow[] = [
     { name: t('Back'), run: () => setChoosing(false), stay: true },
@@ -64,9 +65,16 @@ export function PartMenu() {
     { name: t('Rename'), run: () => renamePart(place.id) },
     { name: t('Connect'), run: () => useTapConnect.getState().arm({ kind: 'part', id: place.id }) },
     ...(others.length > 0 ? [{ name: t('Replace with…'), run: () => setChoosing(true), stay: true }] : []),
-    ...(editor.doc.components[place.id]?.type === SUB_TYPE
+    ...(type === SUB_TYPE
       ? [{ name: t('Look inside'), run: () => useChrome.getState().openInside([place.id]) }]
       : []),
+    {
+      name: t('Select every {name}', { name: part?.sub?.name ?? partName(type) }),
+      run: () => editor.selectSameAs(place.id),
+    },
+    part?.locked
+      ? { name: t('Unlock'), run: () => editor.lockSelection(false) }
+      : { name: t('Lock in place'), run: () => editor.lockSelection(true) },
     { name: t('Zoom to it'), keys: '.', run: () => canvasRuntime.current?.zoomToSelection() },
     { name: t('Copy a picture'), run: () => void copyCircuitPicture() },
     { name: t('Delete'), keys: 'Delete', run: editor.deleteSelection },

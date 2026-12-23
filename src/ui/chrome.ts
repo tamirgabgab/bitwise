@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { canvasRuntime } from '../editor/index.ts'
+import { MAX_RUN_TICKS, canvasRuntime } from '../editor/index.ts'
 import type { Point } from '../editor/index.ts'
 import { withRecent } from './paletteModel.ts'
 import type { ProjectOrder } from './projectList.ts'
@@ -53,6 +53,8 @@ interface ChromeState {
   readonly recent: readonly string[]
   /** The height the timing diagram was dragged to, or null for its own. */
   readonly timingHeight: number | null
+  /** How many ticks the Run ticks button of the transport moves a paused circuit on. */
+  readonly runCount: number
   /** True once the tour of a first visit has been shown. */
   readonly tourDone: boolean
   /** The release whose notes were shown last, or null when none were. */
@@ -108,15 +110,19 @@ interface ChromeState {
   toggleSection(id: string): void
   noteUsed(type: string): void
   setTimingHeight(height: number | null): void
+  setRunCount(count: number): void
   setProjectOrder(order: ProjectOrder): void
   setUiSize(size: UiSize): void
 }
 
 const KEY = 'cedar-logic.chrome'
 
+/** Ticks the Run ticks button moves on until the user picks another number. */
+export const DEFAULT_RUN_COUNT = 100
+
 type Kept = Pick<
   ChromeState,
-  'collapsed' | 'recent' | 'timingHeight' | 'tourDone' | 'seenRelease' | 'projectOrder' | 'uiSize'
+  'collapsed' | 'recent' | 'timingHeight' | 'runCount' | 'tourDone' | 'seenRelease' | 'projectOrder' | 'uiSize'
 >
 
 function strings(value: unknown): string[] {
@@ -129,10 +135,12 @@ function load(): Kept {
     if (stored) {
       const data = JSON.parse(stored) as Record<string, unknown>
       const height = data.timingHeight
+      const count = data.runCount
       return {
         collapsed: strings(data.collapsed),
         recent: strings(data.recent),
         timingHeight: typeof height === 'number' && height > 0 ? height : null,
+        runCount: Number.isInteger(count) && (count as number) >= 1 && (count as number) <= MAX_RUN_TICKS ? (count as number) : DEFAULT_RUN_COUNT,
         tourDone: data.tourDone === true,
         seenRelease: typeof data.seenRelease === 'string' ? data.seenRelease.slice(0, 32) : null,
         projectOrder: data.projectOrder === 'name' ? 'name' : 'saved',
@@ -146,6 +154,7 @@ function load(): Kept {
     collapsed: [],
     recent: [],
     timingHeight: null,
+    runCount: DEFAULT_RUN_COUNT,
     tourDone: false,
     seenRelease: null,
     projectOrder: 'saved',
@@ -153,11 +162,11 @@ function load(): Kept {
   }
 }
 
-function save({ collapsed, recent, timingHeight, tourDone, seenRelease, projectOrder, uiSize }: Kept): void {
+function save({ collapsed, recent, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize }: Kept): void {
   try {
     globalThis.localStorage?.setItem(
       KEY,
-      JSON.stringify({ collapsed, recent, timingHeight, tourDone, seenRelease, projectOrder, uiSize }),
+      JSON.stringify({ collapsed, recent, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize }),
     )
   } catch {
     // Not being able to remember the palette is harmless.
@@ -265,6 +274,10 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   setTimingHeight(timingHeight) {
     set({ timingHeight })
+    save(get())
+  },
+  setRunCount(runCount) {
+    set({ runCount })
     save(get())
   },
   setProjectOrder(projectOrder) {

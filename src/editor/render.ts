@@ -12,6 +12,7 @@ import { FRAME_TYPE, NET_TYPE, junctionDegrees, keyName, terminalKey } from './d
 import type { BusFormat, CircuitDoc, DocComponent, SubRef } from './document.ts'
 import { formatAt } from './busFormat.ts'
 import { wireColors } from './netColor.ts'
+import { placeRect } from './geometry.ts'
 import type { Point, Rect } from './geometry.ts'
 import type { LiveValues, WireValue } from './liveValues.ts'
 import { DEFAULT_FRAME, FRAME_SIZE, FRAME_TITLE, inStyle, leadEnd, symbolOf } from './symbols.ts'
@@ -24,7 +25,7 @@ import type { Guide } from './guides.ts'
 import type { PinMarks } from './netMarks.ts'
 import { UNIT } from './view.ts'
 import type { View } from './view.ts'
-import { wireBranches, wirePath } from './wireLayout.ts'
+import { wireBranches, wireHops, wirePath } from './wireLayout.ts'
 
 /** Everything one frame shows. */
 export interface Scene {
@@ -94,6 +95,11 @@ export const STROKE = 0.13
 const WIRE_STROKE = 0.14
 const PIN_DOT = 0.12
 const CORNER_RADIUS = 0.4
+/** How far a wire lifts over a wire of another net that it crosses. */
+const HOP_RADIUS = 0.32
+
+/** The least width of a locked part's padlock on the screen, in CSS pixels. */
+const LOCK_MIN_PX = 10
 const JUNCTION_DOT = 0.24
 /** How strongly a part or wire outside the cone of influence is drawn. */
 const FADED = 0.22
@@ -126,13 +132,18 @@ function drawGrid(
  * Traces a wire with rounded corners. A rounded corner reads as one wire
  * turning, where a sharp one next to another wire can look like a crossing.
  */
-function tracePath(ctx: CanvasRenderingContext2D, points: readonly Point[]): void {
+function tracePath(
+  ctx: CanvasRenderingContext2D,
+  points: readonly Point[],
+  hops?: readonly Point[],
+): void {
   ctx.beginPath()
   ctx.moveTo(points[0].x, points[0].y)
   for (let i = 1; i < points.length - 1; i++) {
     const before = points[i - 1]
     const corner = points[i]
     const after = points[i + 1]
+    if (hops) traceHops(ctx, before, corner, hops)
     const room = Math.min(
       Math.hypot(corner.x - before.x, corner.y - before.y),
       Math.hypot(after.x - corner.x, after.y - corner.y),
@@ -140,11 +151,37 @@ function tracePath(ctx: CanvasRenderingContext2D, points: readonly Point[]): voi
     ctx.arcTo(corner.x, corner.y, after.x, after.y, Math.min(CORNER_RADIUS, room / 2))
   }
   const last = points[points.length - 1]
+  if (hops && points.length > 1) traceHops(ctx, points[points.length - 2], last, hops)
   ctx.lineTo(last.x, last.y)
 }
 
-function strokeWire(ctx: CanvasRenderingContext2D, path: readonly Point[], look: WireLook): void {
-  tracePath(ctx, path)
+/**
+ * The hops on one level stretch of a wire, in the order the wire runs: up to
+ * each, then half a circle over it, so a crossing never reads as a joint.
+ */
+function traceHops(ctx: CanvasRenderingContext2D, from: Point, to: Point, hops: readonly Point[]): void {
+  if (from.y !== to.y || from.x === to.x) return
+  const way = Math.sign(to.x - from.x)
+  const low = Math.min(from.x, to.x)
+  const high = Math.max(from.x, to.x)
+  const here = hops
+    .filter((hop) => hop.y === from.y && hop.x > low && hop.x < high)
+    .sort((a, b) => (a.x - b.x) * way)
+  for (const hop of here) {
+    ctx.lineTo(hop.x - way * HOP_RADIUS, hop.y)
+    // Over the top whichever way it runs: clockwise from the left, against the clock from the right.
+    if (way > 0) ctx.arc(hop.x, hop.y, HOP_RADIUS, Math.PI, 2 * Math.PI)
+    else ctx.arc(hop.x, hop.y, HOP_RADIUS, 0, Math.PI, true)
+  }
+}
+
+function strokeWire(
+  ctx: CanvasRenderingContext2D,
+  path: readonly Point[],
+  look: WireLook,
+  hops?: readonly Point[],
+): void {
+  tracePath(ctx, path, hops)
   ctx.setLineDash(look.dash as number[])
   ctx.strokeStyle = look.color
   ctx.lineWidth = WIRE_STROKE * look.weight
@@ -162,16 +199,17 @@ function strokePulse(
   look: WireLook,
   pulse: WirePulse,
   theme: CanvasTheme,
+  hops?: readonly Point[],
 ): void {
   const fade = 1 - pulse.progress
   ctx.globalAlpha = 0.4 * fade
-  tracePath(ctx, path)
+  tracePath(ctx, path, hops)
   ctx.strokeStyle = look.color
   ctx.lineWidth = WIRE_STROKE * look.weight + 0.36
   ctx.stroke()
   if (pulse.direction !== 0) {
     ctx.globalAlpha = 0.85 * fade
-    tracePath(ctx, path)
+    tracePath(ctx, path, hops)
     ctx.setLineDash([0.22, 0.9])
     ctx.lineDashOffset = -pulse.direction * pulse.progress * 3.36
     ctx.strokeStyle = theme.background
@@ -576,6 +614,7 @@ function drawFrame(
   frame: DocComponent,
   selected: boolean,
   theme: CanvasTheme,
+  scale: number,
 ): void {
   const { x, y } = frame.pos
   const { x: w, y: h } = frame.size ?? FRAME_SIZE
@@ -599,7 +638,8 @@ function drawFrame(
   ctx.globalAlpha = alpha * 0.75
   drawText(ctx, frame.text ?? DEFAULT_FRAME, { x: x + 0.6, y: y + FRAME_TITLE / 2 }, 0.8, theme.ink, undefined, FONT, 'left')
   ctx.globalAlpha = alpha
-  if (selected) {
+  if (selected && frame.locked) drawLock(ctx, { x: x + w - 0.6, y: y + FRAME_TITLE / 2 }, theme, scale)
+  if (selected && !frame.locked) {
     const side = 0.6
     ctx.beginPath()
     ctx.rect(x + w - side / 2, y + h - side / 2, side, side)
@@ -609,6 +649,29 @@ function drawFrame(
     ctx.lineWidth = 0.08
     ctx.stroke()
   }
+}
+
+/**
+ * A small padlock at `at`, its middle: a selected part that is locked in
+ * place shows it, so a drag that moves nothing explains itself.
+ */
+function drawLock(ctx: CanvasRenderingContext2D, at: Point, theme: CanvasTheme, scale: number): void {
+  ctx.save()
+  // Never smaller on the screen than LOCK_MIN_PX, so a zoomed-out drawing still shows it.
+  const k = Math.max(1, LOCK_MIN_PX / (0.52 * scale))
+  ctx.translate(at.x, at.y)
+  ctx.scale(k, k)
+  ctx.translate(-at.x, -at.y)
+  ctx.beginPath()
+  ctx.arc(at.x, at.y - 0.12, 0.16, Math.PI, 2 * Math.PI)
+  ctx.strokeStyle = theme.accent
+  ctx.lineWidth = 0.08
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.roundRect(at.x - 0.26, at.y - 0.12, 0.52, 0.4, 0.06)
+  ctx.fillStyle = theme.accent
+  ctx.fill()
+  ctx.restore()
 }
 
 /** What a part's face shows before any simulation: only a constant has a value. */
@@ -647,11 +710,12 @@ export function renderScene(
 
   // Frames lie under everything else.
   for (const component of Object.values(doc.components)) {
-    if (component.type === FRAME_TYPE) drawFrame(ctx, component, selection.has(component.id), theme)
+    if (component.type === FRAME_TYPE) drawFrame(ctx, component, selection.has(component.id), theme, scale)
   }
 
   const wiredPins = new Set<string>()
   const colors = wireColors(doc)
+  const hops = wireHops(doc)
   // Where each bus gets its value written: beside its longest straight run.
   const busLabels = new Map<
     WireValue,
@@ -662,18 +726,19 @@ export function renderScene(
     wiredPins.add(terminalKey(wire.to))
     const path = wirePath(doc, wire)
     if (!path) continue
+    const hop = hops.get(wire.id)
     ctx.globalAlpha = scene.cone && !scene.cone.wires.has(wire.id) ? FADED : 1
     const value = live.at(wire.from)
     const look = wireLook(style, value)
     if (selection.has(wire.id) || scene.critical?.wires.has(wire.id) || scene.cone?.ahead.has(wire.id)) {
-      tracePath(ctx, path)
+      tracePath(ctx, path, hop)
       ctx.strokeStyle = theme.accentSoft
       ctx.lineWidth = selection.has(wire.id) ? 0.6 : 0.8
       ctx.stroke()
     } else if (scene.hoverWires?.has(wire.id)) {
       // The node under the pointer: a soft band wider than the wire, a bus's
       // too, and fainter than a selection, so the two never read alike.
-      tracePath(ctx, path)
+      tracePath(ctx, path, hop)
       ctx.save()
       ctx.globalAlpha *= 0.7
       ctx.strokeStyle = theme.accentSoft
@@ -683,7 +748,7 @@ export function renderScene(
     }
     if (scene.ghost?.onto === wire.id) {
       // The part carried in would go into this wire.
-      tracePath(ctx, path)
+      tracePath(ctx, path, hop)
       ctx.strokeStyle = theme.accentSoft
       ctx.lineWidth = 0.8
       ctx.stroke()
@@ -691,7 +756,7 @@ export function renderScene(
     const color = colors.get(wire.id)
     if (color) {
       // A color the user gave the net: a soft band under it, so the wire keeps the color of its value.
-      tracePath(ctx, path)
+      tracePath(ctx, path, hop)
       ctx.save()
       ctx.globalAlpha *= 0.35
       ctx.strokeStyle = theme.lamps[color - 1] ?? theme.accentSoft
@@ -701,9 +766,9 @@ export function renderScene(
       ctx.stroke()
       ctx.restore()
     }
-    strokeWire(ctx, path, look)
+    strokeWire(ctx, path, look, hop)
     const pulse = scene.pulse?.(wire.id)
-    if (pulse) strokePulse(ctx, path, look, pulse, theme)
+    if (pulse) strokePulse(ctx, path, look, pulse, theme, hop)
     if (value.signal.length > 1 && !value.mixed) {
       for (let i = 1; i < path.length; i++) {
         const from = path[i - 1]
@@ -830,6 +895,10 @@ export function renderScene(
         ? { color: theme.lamps[component.params.color - 1] ?? theme.signalHigh, top: live.radix - 1 }
         : undefined,
     )
+    if (selected && component.locked) {
+      const box = placeRect(symbol.bounds, component.pos, component.rotation, component.flip)
+      drawLock(ctx, { x: box.x1 + 0.2, y: box.y0 - 0.2 }, theme, scale)
+    }
 
     ctx.save()
     ctx.translate(component.pos.x, component.pos.y)

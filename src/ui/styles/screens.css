@@ -66,6 +66,7 @@
     }
 
     .transport > .tool,
+    .transport > .run-ticks,
     .panel-group,
     .zoom-group,
     .theme-group {

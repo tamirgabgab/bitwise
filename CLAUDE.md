@@ -261,8 +261,11 @@ keeps text files LF in the repository.
   crosses at the row edges, and a bus is a lane with crossed ends. This is
   the one bold place of the chrome; the top bar and the empty canvas stay
   quiet.
-- The simulation controls (run, steps, restart, speed) sit in one framed
-  strip, `.transport`. At 1040px and narrower the top bar folds what does
+- The simulation controls (run, steps, run ticks, restart, speed) sit in
+  one framed strip, `.transport`. Run ticks moves a paused circuit on by
+  the number in its field (`runCount` in `useChrome`) and stops sooner at
+  rest, at a breakpoint or past `RUN_BUDGET` ms (`runTicks` in `session.ts`,
+  `stepTicks` on `SimRunner` and both hosts, at most `MAX_RUN_TICKS`). At 1040px and narrower the top bar folds what does
   not fit into the More menu (`MoreMenu`, the commands in `MORE_COMMANDS`);
   a phone keeps only File, undo, redo, run and More. Under `pointer: coarse` every target is at least
   40px; those rules are the `touch` layer (`styles/touch.css`), the last, so they win.
@@ -276,7 +279,10 @@ keeps text files LF in the repository.
   channels of `routing.ts`; when all of them touch a part or another net,
   `mazeRoute.ts` searches the grid for a way around. Text labels are not
   obstacles. The search is bounded (`MARGIN`, `MAX_AREA`, `MAX_VISITS`), and
-  the layout runs for every drag preview, so keep it cheap.
+  the layout runs for every drag preview, so keep it cheap. Where a level
+  stretch crosses an upright one of another net, strictly inside both, the
+  level one hops over it (`wireHops` in `wireLayout.ts`, `HOP_RADIUS` in
+  `render.ts`), on the screen and in pictures alike.
 - A text label is a part of type `TEXT_TYPE` with a `text` field and no
   pins. `flatten.ts` skips it, so the simulator never sees it.
 - `arrange.ts` aligns and spreads parts; `extract.ts` turns a selection
@@ -382,6 +388,9 @@ keeps text files LF in the repository.
   level has a `radix` (2 when left out), and each radix is a track whose
   first level is open from the start; a level above radix 2 opens with
   every gate on the palette (`sandbox`) and allows only its `parts`.
+- The truth table in the inspector copies out for a spreadsheet (tabs, with
+  an HTML table beside them that keeps the digits as text) or as Markdown
+  (`truthTableText.ts`).
 - `truthTable.ts` gives the truth table of a part with no memory: a
   built-in part from its `evaluate`, a named circuit by running it once a
   row. At most `MAX_TRUTH_ROWS`; otherwise it gives a reason.
@@ -392,6 +401,30 @@ keeps text files LF in the repository.
   `SvgContext` has `scale` and sweeps its arcs the other way in a mirror. F
   flips (a switch the user gave F keeps it), Ctrl+D duplicates, `.` zooms
   to the selection (`zoomToSelection` on `canvasRuntime`).
+- A part can be locked in place (`locked` on `DocComponent`, saved in both
+  readers; `setLocked` in `document.ts`, from its menu or the command
+  search): moving, turning, flipping, aligning and the automatic layout
+  leave it where it is, a locked frame keeps its size, and it can still be
+  deleted. A try to move one counts up `lockedTried` in the store, and a
+  short message says why nothing moved. A selected locked part shows an
+  amber padlock (`drawLock`, never under `LOCK_MIN_PX` on the screen). Its
+  menu also selects every part of its type (`selectSameAs`; a named circuit
+  by the circuit it uses).
+- Opening a named circuit from one of its uses (`enterCircuit`, by a
+  double-click or the inspector) leaves a trail (`trail` in the store, at
+  most `MAX_TRAIL`, not saved); `BackBar.tsx` over the canvas goes back
+  (`goBack`) to the circuit it came from with that use selected, and
+  forgets the way once another circuit is opened by hand. The inspector of
+  a use lists every circuit that uses it (`usersOf`), each a button there.
+- Copying between tabs and projects: Ctrl+C (and the command) also writes
+  the selection to the system's clipboard as the text of a small project
+  file (`cutForClipboard` in `clipboardCut.ts`, `ui/systemClipboard.ts`).
+  Ctrl+V takes the clipboard from the paste event that follows the key;
+  text from another tab is a file from anyone, read with `parseProject`,
+  and goes in through `pasteCircuits` in the store: a named circuit with
+  the same name and pins is used, any other is added under a free name.
+  Text the tab wrote or took itself pastes the tab's own clipboard, so the
+  copies stagger.
 - A right-click or a long press on a part that does nothing else there opens
   its menu (`PartMenu.tsx`, through `canvasHooks.partMenu`), and on a wire
   the wire's menu (`WireMenu.tsx`, `canvasHooks.wireMenu`: the timing
@@ -668,6 +701,12 @@ keeps text files LF in the repository.
   in an SVG export, and never under `prefers-reduced-motion`.
 - The base calculator (`BaseCalculator.tsx`, `calculator.ts`) is an
   overlay; it starts at the project's radix.
+- The settings end with About (`appInfo.ts`): the version (`APP_VERSION`,
+  the build's `__APP_VERSION__`, a `define` in `vite.config.ts` read from
+  `package.json`), What's new, and a copy of the details for a bug report
+  (`reportDetails`: the version, the browser, the language, the screen, the
+  radix and kit, and the last errors `watchErrors` noted). Never anything
+  of the user's projects; the details stay in English.
 - A chip for a value gets its colors from `swatch.ts`, in the settings
   panel and in the legend alike.
 - Values (wire and probe readouts, digits and buses on the canvas, the

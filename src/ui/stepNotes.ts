@@ -16,13 +16,18 @@ export function stepNote(step: StepTaken): string {
 let shown: number | undefined
 
 /**
- * Says what each undo and redo took back or did again, in a short message.
- * One replaces the last, so holding the keys down leaves one message, not a pile.
+ * Says what each undo and redo took back or did again, in a short message,
+ * and why a locked part did not move. One replaces the last, so holding the
+ * keys down leaves one message, not a pile.
  */
 export function watchSteps(): () => void {
   return useEditor.subscribe((state, previous) => {
-    if (!state.lastStep || state.lastStep === previous.lastStep) return
+    let note: string | undefined
+    if (state.lastStep && state.lastStep !== previous.lastStep) note = stepNote(state.lastStep)
+    // A drag, an arrow key or a turn that met a locked part: say why it stayed.
+    else if (state.lockedTried > previous.lockedTried) note = t('A locked part stays in place. Unlock it from its menu.')
+    if (note === undefined) return
     if (shown !== undefined) dismissToast(shown)
-    shown = toast(stepNote(state.lastStep))
+    shown = toast(note)
   })
 }

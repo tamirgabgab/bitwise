@@ -28,6 +28,9 @@ export const parts: Dictionary = {
   Flip: 'היפוך',
   Duplicate: 'שכפול',
   'Zoom to it': 'התמקדות בו',
+  'Select every {name}': 'בחירת כל רכיבי {name}',
+  'Lock in place': 'נעילה במקום',
+  'Unlock': 'שחרור הנעילה',
   Type: 'סוג',
   'Every selected part': 'כל הרכיבים שנבחרו',
   'A value set here goes to every selected part that has it.': 'ערך שנקבע כאן עובר לכל רכיב נבחר שיש לו אותו.',
@@ -490,6 +493,10 @@ export const parts: Dictionary = {
   '{name} circuit': 'המעגל "{name}"',
   'Open this circuit. Double-clicking the part does the same': 'פתיחת המעגל הזה. לחיצה כפולה על הרכיב עושה אותו דבר',
   'Open circuit': 'פתיחת המעגל',
+  'Used in': 'בשימוש ב',
+  'Open {name} with these uses selected': 'פתיחת {name} כשהשימושים האלה בחורים',
+  'once': 'פעם אחת',
+  '{count} times': '{count} פעמים',
 
   // A table gate.
   'Answers by in0 and in1': 'תשובות לפי in0 ו-in1',
@@ -521,6 +528,13 @@ export const parts: Dictionary = {
 
   // Truth table, expression and Karnaugh map.
   'Truth table': 'טבלת אמת',
+  'Copy the table to paste into a spreadsheet': 'העתקת הטבלה להדבקה בגיליון אלקטרוני',
+  'Copy for a spreadsheet': 'העתקה לגיליון אלקטרוני',
+  'Copy the table as Markdown, for notes and reports': 'העתקת הטבלה כ-Markdown, לסיכומים ולדוחות',
+  'Copy as Markdown': 'העתקה כ-Markdown',
+  'This browser does not let the page write to the clipboard.': 'הדפדפן הזה לא מאפשר לדף לכתוב ללוח.',
+  'Copied the truth table for a spreadsheet.': 'טבלת האמת הועתקה לגיליון אלקטרוני.',
+  'Copied the truth table as Markdown.': 'טבלת האמת הועתקה כ-Markdown.',
   Expression: 'ביטוי',
   'Karnaugh map': 'מפת קרנו',
   'Karnaugh map of {output}': 'מפת קרנו של {output}',
