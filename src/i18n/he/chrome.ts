@@ -130,6 +130,29 @@ export const chrome: Dictionary = {
   'Open example: {name}': 'פתיחת דוגמה: {name}',
   'Show keyboard shortcuts': 'הצגת קיצורי המקשים',
   'Take the tour': 'יציאה לסיור',
+  'Show what is new': 'הצגת מה חדש',
+  // What a release brought (src/ui/whatsNew.ts, WhatsNewDialog.tsx).
+  'New in Bitwise {version}': 'חדש בגרסה {version} של Bitwise',
+  'Close what is new': 'סגירת מה חדש',
+  'An assembler for ROM and RAM': 'אסמבלר ל-ROM ול-RAM',
+  'Write a program with labels and comments, and the assembler turns each line into a word of the memory.':
+    'כתבו תוכנית עם תוויות והערות, והאסמבלר הופך כל שורה למילה בזיכרון.',
+  'Open the assembler lesson': 'פתיחת השיעור על האסמבלר',
+  'A new lesson works the clock of the small processor by hand. Both processors now jump.':
+    'שיעור חדש מפעיל ביד את השעון של המעבד הקטן. שני המעבדים קופצים עכשיו.',
+  'Open the processor lesson': 'פתיחת השיעור על המעבד',
+  'Challenges at radix 3': 'אתגרים בבסיס 3',
+  'A track of its own, with ternary gates and the fewest known for each level.':
+    'מסלול משלו, עם שערים טרנריים והמספר הקטן ביותר הידוע לכל שלב.',
+  'Memory files': 'קובצי זיכרון',
+  'Load the words of a ROM from a hex or Intel HEX file, save them back, and keep a program as .asm.':
+    'טענו את המילים של ROM מקובץ hex או Intel HEX, שמרו אותן בחזרה, ושמרו תוכנית כקובץ asm.',
+  'More of Logisim': 'יותר מ-Logisim',
+  'Files with circuits used inside others and with splitters now open.':
+    'קבצים עם מעגלים בתוך מעגלים אחרים ועם מפצלים נפתחים עכשיו.',
+  'Updates for the desktop app': 'עדכונים לאפליקציה למחשב',
+  'The desktop app finds a new version by itself and offers to install it.':
+    'האפליקציה למחשב מוצאת גרסה חדשה בעצמה ומציעה להתקין אותה.',
 
   // Toolbar.tsx
   'Full speed': 'מהירות מלאה',

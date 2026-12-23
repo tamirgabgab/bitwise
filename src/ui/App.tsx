@@ -17,6 +17,7 @@ import { TimingPanel } from './TimingPanel.tsx'
 import { ToastHost } from './ToastHost.tsx'
 import { Toolbar } from './Toolbar.tsx'
 import { Tour } from './Tour.tsx'
+import { hasNews } from './whatsNew.ts'
 import './App.css'
 
 const closeSettings = (): void => useChrome.getState().setSettingsOpen(false)
@@ -38,14 +39,15 @@ export function App() {
   }, [])
   useEffect(() => {
     // A first visit starts with the tour; every later one at the home
-    // screen. Neither when something else is open already, nor when the
+    // screen, or once after a new release at what it brought. Neither when something else is open already, nor when the
     // app is drawn again in another language.
     if (greeted) return
     greeted = true
-    const { tourDone, overlay, startTour, openHome } = useChrome.getState()
+    const { tourDone, seenRelease, overlay, startTour, openHome, openNews } = useChrome.getState()
     if (overlay !== null || document.querySelector('dialog[open]')) return
-    if (tourDone) openHome()
-    else startTour()
+    if (!tourDone) startTour()
+    else if (hasNews(seenRelease)) openNews()
+    else openHome()
   }, [])
 
   return (

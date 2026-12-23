@@ -140,7 +140,7 @@ only.
   `CommandPalette`, `Keys`, `chrome`, `toasts`, `ToastHost`, `dialogs`,
   `DialogHost`, `presentation`, `LaserPointer`, `Tour`, `tour`,
   `CanvasView`, `Minimap`, `NameInput`, `useModal`, `panelSize`, `icons`,
-  `language`.
+  `language`, `whatsNew`, `WhatsNewDialog`.
 - **parts:** parts and their properties: `src/ui/` `parts`, `Palette`,
   `paletteModel`, `PartPicker`, `Inspector`, `PartInspector`,
   `NoteInspector`, `SubInspector`, `WireInspector`, `ArrangePanel`,

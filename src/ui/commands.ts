@@ -642,6 +642,13 @@ export function listCommands(): Command[] {
     keywords: 'intro introduction guide welcome help start',
     run: chrome.startTour,
   })
+  commands.push({
+    id: 'help.news',
+    group: t('Help'),
+    ...titled(msg('Show what is new')),
+    keywords: 'news release changes changelog update version',
+    run: chrome.openNews,
+  })
   return commands
 }
 

@@ -10,6 +10,22 @@ test('a first visit starts with the tour, and a later one at the home screen', a
   await expect(page.getByRole('button', { name: 'Start a new project' })).toBeVisible()
 })
 
+test('a visitor back after a new release sees what it brought, once', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('e2e-started')) return
+    sessionStorage.setItem('e2e-started', '1')
+    localStorage.setItem('cedar-logic.chrome', JSON.stringify({ tourDone: true, seenRelease: '0.1.0' }))
+  })
+  await page.goto('/')
+  const news = page.getByRole('dialog', { name: /New in Bitwise/ })
+  await expect(news).toBeVisible()
+  await news.getByRole('button', { name: 'Go to the home screen' }).click()
+  await expect(page.getByRole('button', { name: 'Start a new project' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Start a new project' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: /New in Bitwise/ })).toHaveCount(0)
+})
+
 test('the built page carries its security policy and loads without an error', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

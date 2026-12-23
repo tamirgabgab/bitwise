@@ -33,6 +33,7 @@ const WINDOWS: readonly (readonly [Overlay, LazyExoticComponent<ComponentType>])
   ['inside', deferred(() => import('./InsideDialog.tsx'), 'InsideDialog')],
   ['library', deferred(() => import('./LibraryDialog.tsx'), 'LibraryDialog')],
   ['challenges', deferred(() => import('./ChallengesDialog.tsx'), 'ChallengesDialog')],
+  ['news', deferred(() => import('./WhatsNewDialog.tsx'), 'WhatsNewDialog')],
 ]
 
 export function LazyOverlays() {

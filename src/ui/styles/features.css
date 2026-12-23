@@ -601,6 +601,41 @@
     width: 480px;
   }
 
+  .news {
+    width: 460px;
+  }
+
+  .news-list {
+    display: grid;
+    gap: 14px;
+    max-height: min(64vh, 560px);
+    margin: 0;
+    padding: 14px 20px 4px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .news-item h3 {
+    margin: 0 0 2px;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+
+  .dialog .news-item p {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .news-item .link {
+    margin-top: 4px;
+    font-size: var(--text-sm);
+  }
+
+  .news .dialog-actions {
+    margin-top: 8px;
+    padding: 8px 20px 16px;
+  }
+
   .dialog p.describe-text {
     margin: 0;
     padding: 12px 20px;

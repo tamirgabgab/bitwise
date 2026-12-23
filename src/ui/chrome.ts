@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { canvasRuntime } from '../editor/index.ts'
 import type { Point } from '../editor/index.ts'
 import { withRecent } from './paletteModel.ts'
+import { LATEST_RELEASE } from './whatsNew.ts'
 
 /*
  * The state of the app's own chrome: which window is open over the app,
@@ -28,6 +29,7 @@ export type Overlay =
   | 'challenges'
   | 'inside'
   | 'library'
+  | 'news'
 
 interface ChromeState {
   readonly overlay: Overlay | null
@@ -50,6 +52,8 @@ interface ChromeState {
   readonly timingHeight: number | null
   /** True once the tour of a first visit has been shown. */
   readonly tourDone: boolean
+  /** The release whose notes were shown last, or null when none were. */
+  readonly seenRelease: string | null
   /**
    * Presentation mode: the chrome is hidden, the canvas fills the screen and
    * the pointer is a laser. Not kept from one visit to the next.
@@ -86,6 +90,8 @@ interface ChromeState {
   openAssembler(part: string): void
   openInside(path: readonly string[]): void
   openLibrary(): void
+  /** What the latest release brought; noted as seen. */
+  openNews(): void
   startTour(): void
   endTour(): void
   closeOverlay(): void
@@ -99,7 +105,7 @@ interface ChromeState {
 
 const KEY = 'cedar-logic.chrome'
 
-type Kept = Pick<ChromeState, 'collapsed' | 'recent' | 'timingHeight' | 'tourDone'>
+type Kept = Pick<ChromeState, 'collapsed' | 'recent' | 'timingHeight' | 'tourDone' | 'seenRelease'>
 
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 32) : []
@@ -116,19 +122,20 @@ function load(): Kept {
         recent: strings(data.recent),
         timingHeight: typeof height === 'number' && height > 0 ? height : null,
         tourDone: data.tourDone === true,
+        seenRelease: typeof data.seenRelease === 'string' ? data.seenRelease.slice(0, 32) : null,
       }
     }
   } catch {
     // Storage can be unavailable or hold something else; start fresh.
   }
-  return { collapsed: [], recent: [], timingHeight: null, tourDone: false }
+  return { collapsed: [], recent: [], timingHeight: null, tourDone: false, seenRelease: null }
 }
 
-function save({ collapsed, recent, timingHeight, tourDone }: Kept): void {
+function save({ collapsed, recent, timingHeight, tourDone, seenRelease }: Kept): void {
   try {
     globalThis.localStorage?.setItem(
       KEY,
-      JSON.stringify({ collapsed, recent, timingHeight, tourDone }),
+      JSON.stringify({ collapsed, recent, timingHeight, tourDone, seenRelease }),
     )
   } catch {
     // Not being able to remember the palette is harmless.
@@ -198,9 +205,14 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   openLibrary() {
     set({ overlay: 'library' })
   },
+  openNews() {
+    set({ overlay: 'news', seenRelease: LATEST_RELEASE })
+    save(get())
+  },
   startTour() {
-    // Seen once is enough: it does not come back by itself after this.
-    set({ overlay: 'tour', tourDone: true })
+    // Seen once is enough: it does not come back by itself after this. A
+    // first visit is all new, so the notes of this release are not shown.
+    set({ overlay: 'tour', tourDone: true, seenRelease: LATEST_RELEASE })
     save(get())
   },
   endTour() {

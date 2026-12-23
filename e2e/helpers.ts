@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
+import { LATEST_RELEASE } from '../src/ui/whatsNew.ts'
 
 declare global {
   interface Window {
@@ -19,14 +20,14 @@ export interface Point {
   readonly y: number
 }
 
-/** Opens the app as someone who has taken the tour, at the home screen. */
+/** Opens the app as someone who has taken the tour and seen what is new, at the home screen. */
 export async function visit(page: Page, path = '/'): Promise<void> {
-  await page.addInitScript(() => {
+  await page.addInitScript((seenRelease) => {
     // Once per page, so a reload keeps what the test did.
     if (sessionStorage.getItem('e2e-started')) return
     sessionStorage.setItem('e2e-started', '1')
-    localStorage.setItem('cedar-logic.chrome', JSON.stringify({ tourDone: true }))
-  })
+    localStorage.setItem('cedar-logic.chrome', JSON.stringify({ tourDone: true, seenRelease }))
+  }, LATEST_RELEASE)
   await page.goto(path)
 }
 
