@@ -10,6 +10,7 @@ import { problemName } from './parts.ts'
 import { ValueLegend } from './ValueLegend.tsx'
 import { TapConnectBar } from './TapConnectBar.tsx'
 import { CanvasMenu } from './CanvasMenu.tsx'
+import { InlineText } from './InlineText.tsx'
 import { PartMenu } from './PartMenu.tsx'
 import { WireMenu } from './WireMenu.tsx'
 import { ChallengeBar } from './ChallengeBar.tsx'
@@ -48,6 +49,7 @@ export function CanvasView() {
       <SelectionBar />
       <PartMenu />
       <CanvasMenu />
+      <InlineText />
       <WireMenu />
       <ChallengeBar />
       {isEmpty && !isPlacing && (

@@ -1,6 +1,7 @@
-import { NET_TYPE, useEditor } from '../editor/index.ts'
+import { useId } from 'react'
+import { NET_TYPE, textStyleOf, useEditor } from '../editor/index.ts'
 import type { DocComponent } from '../editor/index.ts'
-import { t } from '../i18n/index.ts'
+import { msg, t } from '../i18n/index.ts'
 import { InspectorSheet } from './InspectorSheet.tsx'
 import { ConeCheck, NameField } from './inspectorFields.tsx'
 
@@ -10,9 +11,14 @@ interface PanelProps {
   active: string
 }
 
-/** A text label: only its writing. */
+/** The sizes a text label can be written in, as `TEXT_SIZES` orders them. */
+const SIZE_NAMES = [msg('Small'), msg('Normal'), msg('Large'), msg('Heading')] as const
+
+/** A text label: its writing, its size and whether it is bold. */
 export function TextInspector({ component, active }: PanelProps) {
   const text = component.text ?? ''
+  const { size, bold } = textStyleOf(component.params)
+  const sizeId = useId()
   return (
     <InspectorSheet label={t('Text settings')} title={t('Text')}>
       <NameField
@@ -22,7 +28,29 @@ export function TextInspector({ component, active }: PanelProps) {
         label={text}
         writing
       />
-      <p className="note">{t('Writing on the canvas. It is not part of the circuit.')}</p>
+      <div className="field">
+        <label htmlFor={sizeId}>{t('Size')}</label>
+        <select
+          id={sizeId}
+          value={size}
+          onChange={(event) => useEditor.getState().setTextStyle(component.id, { size: Number(event.target.value) })}
+        >
+          {SIZE_NAMES.map((name, index) => (
+            <option key={index} value={index}>
+              {t(name)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={bold}
+          onChange={(event) => useEditor.getState().setTextStyle(component.id, { bold: event.target.checked })}
+        />
+        {t('Bold')}
+      </label>
+      <p className="note">{t('Writing on the canvas. It is not part of the circuit. Double-click it to write in place.')}</p>
     </InspectorSheet>
   )
 }

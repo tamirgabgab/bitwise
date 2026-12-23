@@ -49,6 +49,8 @@ export const canvasHooks: {
   partMenu: ((part: string, clientX: number, clientY: number) => void) | null
   /** Asks for a new name for a part: a double-click on it. */
   renamePart: ((part: string) => void) | null
+  /** Writes a text label in place, on the canvas: a double-click on it. */
+  editText: ((part: string) => void) | null
   /** Opens the menu of a wire at a point of the window: a right-click or a long press on it. */
   wireMenu: ((wire: string, clientX: number, clientY: number) => void) | null
   /** The selection was just copied: put it on the system's clipboard too. */
@@ -70,6 +72,7 @@ export const canvasHooks: {
   editMachine: null,
   partMenu: null,
   renamePart: null,
+  editText: null,
   wireMenu: null,
   copied: null,
   pasteText: null,

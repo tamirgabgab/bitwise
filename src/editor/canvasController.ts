@@ -51,7 +51,7 @@ import { useEditor } from './store.ts'
 import type { EditorState, Placing, ProjectSettings } from './store.ts'
 import { subRefOf } from './subcircuit.ts'
 import { circuitPng, circuitSvg } from './svgExport.ts'
-import { FRAME_SIZE, symbolOf } from './symbols.ts'
+import { FRAME_SIZE, TEXT_TYPE, symbolOf } from './symbols.ts'
 import { readCanvasTheme } from './theme.ts'
 import type { CanvasTheme } from './theme.ts'
 import type { GateStyle } from './symbols.ts'
@@ -67,6 +67,7 @@ import { WheelSteps, digitOfKey, typedBusValue } from './digitKeys.ts'
 import { alignGuides } from './guides.ts'
 import { placementParams } from './placement.ts'
 import { moveAndSplice, spliceTarget } from './splice.ts'
+import { touchingPins } from './pinTouch.ts'
 import type { Guide } from './guides.ts'
 
 /** How far the pointer must travel, in pixels, before a press is a drag. */
@@ -185,6 +186,8 @@ export class CanvasController {
   private previewDoc: CircuitDoc | null = null
   /** Where the parts being dragged line up with the others. */
   private guides: readonly Guide[] = []
+  /** Where a pin of the parts being carried lands on a pin it will join. */
+  private joins: readonly Point[] = []
   /** The part carried in from the palette, as last drawn, and what it was worked out for. */
   private ghost: { placing: Placing; doc: CircuitDoc; scene: Scene['ghost'] } | null = null
   /** The cone of influence last worked out, and what it was worked out for. */
@@ -446,6 +449,7 @@ export class CanvasController {
       critical: useSim.getState().criticalShown ? criticalMarks() : undefined,
       marks: breakpointMarks(doc),
       guides: mode.kind === 'move' ? this.guides : undefined,
+      joins: mode.kind === 'move' && !mode.copy ? this.joins : undefined,
       cone: useSim.getState().coneShown ? this.coneOf(doc, state.selection) : undefined,
       heat: useSim.getState().heatShown ? heatOfParts() : undefined,
       found: this.foundIn(state.active),
@@ -859,6 +863,7 @@ export class CanvasController {
     this.mode = { kind: 'idle' }
     this.previewDoc = null
     this.guides = []
+    this.joins = []
     this.setCursor()
     this.requestDraw()
   }
@@ -1083,10 +1088,14 @@ export class CanvasController {
         if (!mode.copy) {
           this.previewDoc = moveAndSplice(state.doc, state.selection, dx, dy)
           // What lies inside a frame moves with it and lines up with nothing of its own.
-          this.guides = alignGuides(this.previewDoc, withFrameContents(state.doc, state.selection))
+          const carried = withFrameContents(state.doc, state.selection)
+          this.guides = alignGuides(this.previewDoc, carried)
+          // Pins that would join once the parts are let go.
+          this.joins = touchingPins(this.previewDoc, carried).map((touch) => touch.at)
         } else if (dx === 0 && dy === 0) {
           this.previewDoc = null
           this.guides = []
+          this.joins = []
         } else {
           const copy = duplicateItems(state.doc, state.selection, { x: dx, y: dy })
           this.previewDoc = copy.doc
@@ -1329,6 +1338,7 @@ export class CanvasController {
     const part = state.doc.components[hit.id]
     if (part?.sub) state.enterCircuit(part.id)
     else if (part?.machine) canvasHooks.editMachine?.(part.id)
+    else if (part?.type === TEXT_TYPE && canvasHooks.editText) canvasHooks.editText(part.id)
     else if (part && !isPokeable(part.type)) canvasHooks.renamePart?.(part.id)
   }
 

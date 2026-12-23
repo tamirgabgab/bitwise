@@ -105,6 +105,13 @@ export function describeEdit(before: CircuitDoc, after: CircuitDoc, nameOf: Part
   if (turned.length > 0 && turned.length === components.changed.length) {
     return t('Rotate {part}', { part: parts(turned.map(({ after: part }) => part), nameOf) })
   }
+  if (moved.length > 0 && edited.length === 0 && wires.added.length > 0 && wires.removed.length === 0) {
+    // Pins carried onto pins they fit join (`pinTouch.ts`).
+    const items = moved.length + movedJunctions
+    return items === 1
+      ? t('Move {part} and connect it', { part: nameOf(moved[0].after) })
+      : t('Move {count} items and connect them', { count: items })
+  }
   if (moved.length > 0 && edited.length === 0) {
     // What lies inside a frame moves with it.
     const frames = moved.filter(({ after: part }) => part.type === FRAME_TYPE)

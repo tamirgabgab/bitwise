@@ -4,6 +4,7 @@ import type { Terminal, WireEnd } from './document.ts'
 import { toProjectData } from './project.ts'
 import type { ProjectData } from './project.ts'
 import { DEFAULT_SETTINGS, resetEditor, useEditor } from './store.ts'
+import { describeEdit } from './editNames.ts'
 import { verilogCircuits } from './verilogImport.ts'
 import { MIN_ZOOM } from './view.ts'
 
@@ -1013,5 +1014,39 @@ describe('circuits built from a text', () => {
     const again = read()
     expect(editor().addBuiltCircuits(again.circuits, again.top)).toBeUndefined()
     expect(editor().order.map((id) => editor().circuits[id].name).slice(-2)).toEqual(['half 2', 'pair 2'])
+  })
+})
+
+describe('pins that touch join', () => {
+  it('wires a pin dragged onto a pin it fits, in the same step', () => {
+    const editor = () => useEditor.getState()
+    editor().addComponent('not', { x: 0, y: 0 })
+    editor().addComponent('not', { x: 20, y: 0 })
+    const doc = editor().doc
+    const [first, second] = Object.keys(doc.components)
+    const out = terminalEnd(doc, { kind: 'pin', component: first, port: 'out' })!.pos
+    const into = terminalEnd(doc, { kind: 'pin', component: second, port: 'in' })!.pos
+    editor().setSelection([second])
+    editor().moveSelection(out.x - into.x, out.y - into.y, true)
+    const wires = Object.values(editor().doc.wires)
+    expect(wires).toHaveLength(1)
+    expect(describeEdit(doc, editor().doc, (part) => part.type.toUpperCase())).toBe('Move NOT and connect it')
+    // One undo takes back the move and the wire together.
+    editor().undo()
+    expect(Object.keys(editor().doc.wires)).toHaveLength(0)
+    expect(editor().doc.components[second].pos).toEqual({ x: 20, y: 0 })
+  })
+
+  it('leaves pins that only touch after a nudge by the keys alone', () => {
+    const editor = () => useEditor.getState()
+    editor().addComponent('not', { x: 0, y: 0 })
+    editor().addComponent('not', { x: 20, y: 0 })
+    const doc = editor().doc
+    const [first, second] = Object.keys(doc.components)
+    const out = terminalEnd(doc, { kind: 'pin', component: first, port: 'out' })!.pos
+    const into = terminalEnd(doc, { kind: 'pin', component: second, port: 'in' })!.pos
+    editor().setSelection([second])
+    editor().moveSelection(out.x - into.x, out.y - into.y)
+    expect(Object.keys(editor().doc.wires)).toHaveLength(0)
   })
 })

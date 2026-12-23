@@ -345,12 +345,13 @@
   /* ---- The interface size ----
      Every piece of the chrome is magnified by --ui-zoom; the canvases (the
      drawing, the overview map, the timing diagram, the laser) and the tour's
-     ring, which is placed on what it points at, keep their own size. A
+     ring, which is placed on what it points at, and a text label written in
+     place on the canvas (`InlineText.tsx`) keep their own size. A
      window or menu inside a piece is magnified with it. */
 
   .app > :not(.workspace, .timing, .tour),
   .workspace > :not(.canvas-wrap),
-  .canvas-wrap > :not(canvas),
+  .canvas-wrap > :not(canvas, .inline-text),
   .timing > :not(.timing-body),
   .tour-card {
     zoom: var(--ui-zoom);

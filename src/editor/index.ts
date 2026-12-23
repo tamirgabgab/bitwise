@@ -170,6 +170,7 @@ export { useSim } from './simStore.ts'
 export { CANVAS_LOOKS, useEditor } from './store.ts'
 export type { CanvasLook, Entered, ProjectSettings, StepTaken, ThemeChoice } from './store.ts'
 export type { GateStyle } from './symbols.ts'
+export { NORMAL_TEXT, TEXT_SIZES, textStyleOf } from './symbols.ts'
 export {
   SAFE_PALETTE,
   digitColor,
@@ -183,7 +184,7 @@ export {
 export type { ValueColors, ValueStyle } from './valueStyle.ts'
 export { readCanvasTheme } from './theme.ts'
 export type { CanvasTheme } from './theme.ts'
-export { MAX_ZOOM, MIN_ZOOM, centerOn, worldToScreen } from './view.ts'
+export { MAX_ZOOM, MIN_ZOOM, UNIT, centerOn, worldToScreen } from './view.ts'
 export { componentBounds } from './hitTest.ts'
 export { VIEW_MOTION_MS, glideToFit, glideZoom, moveView, viewAhead } from './viewMotion.ts'
 export { drawingProblems } from './problems.ts'

@@ -13,9 +13,12 @@ import {
   FRAME_TYPE,
   NET_PIN,
   NET_TYPE,
+  NORMAL_TEXT,
   SUB_TYPE,
+  TEXT_SIZES,
   TEXT_TYPE,
   symbolOf,
+  textStyleOf,
 } from './symbols.ts'
 import type { SubRef } from './symbols.ts'
 
@@ -480,6 +483,23 @@ export function setComponentText(doc: CircuitDoc, id: string, text: string): Cir
   if (!component || !isAnnotation(component.type) || clean === undefined) return doc
   if (clean === component.text) return doc
   return { ...doc, components: { ...doc.components, [id]: { ...component, text: clean } } }
+}
+
+/**
+ * Sets how a text label is written: its size (`TEXT_SIZES` index) and
+ * whether it is bold. The normal size and plain writing are left out of
+ * its parameters, as a label that says nothing has them.
+ */
+export function setTextStyle(doc: CircuitDoc, id: string, style: { size?: number; bold?: boolean }): CircuitDoc {
+  const component = doc.components[id]
+  if (!component || component.type !== TEXT_TYPE) return doc
+  const now = textStyleOf(component.params)
+  const size = style.size ?? now.size
+  const bold = style.bold ?? now.bold
+  if (!Number.isInteger(size) || size < 0 || size >= TEXT_SIZES.length) return doc
+  if (size === now.size && bold === now.bold) return doc
+  const params = { ...(size !== NORMAL_TEXT ? { size } : {}), ...(bold ? { bold: 1 } : {}) }
+  return { ...doc, components: { ...doc.components, [id]: { ...component, params } } }
 }
 
 /** Names a part, or takes its name away when `label` is blank. */

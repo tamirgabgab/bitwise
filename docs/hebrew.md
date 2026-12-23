@@ -141,7 +141,7 @@ only.
   `DialogHost`, `presentation`, `LaserPointer`, `Tour`, `tour`,
   `CanvasView`, `Minimap`, `NameInput`, `useModal`, `panelSize`, `icons`,
   `language`, `whatsNew`, `WhatsNewDialog`, `uiSize`, `stepNotes`, `BackBar`,
-  `FindBar`, `SelectionBar`.
+  `FindBar`, `SelectionBar`, `TabPreview`.
 - **parts:** parts and their properties: `src/ui/` `parts`, `Palette`,
   `paletteModel`, `PartPicker`, `Inspector`, `PartInspector`,
   `NoteInspector`, `SubInspector`, `WireInspector`, `ArrangePanel`,
@@ -151,7 +151,7 @@ only.
   `TapConnectBar`, `PartMenu`, `WireMenu`, `CanvasMenu`, `ContextMenu`, `replacing`, `GateTable`, `TableEditor`, `MemoryEditor`,
   `memoryWords`, `TruthTablePanel`, `truthTableText`, `tableAnswers`, `MachineSummary`,
   `wholeNumber`, `probeText`, `ProbeBubble`, `placing`, `swatch`,
-  `ValueLegend`; and `src/core`.
+  `ValueLegend`, `InlineText`; and `src/core`.
 - **panels:** panels and windows in `src/ui`: `SettingsPanel`, `appInfo`,
   `TimingPanel`, `TimingList`, `EmbedView`, `embed`, `InsideDialog`, `LibraryDialog`, `circuitLibrary`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
   `HomeScreen`, `HomeTrash`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,

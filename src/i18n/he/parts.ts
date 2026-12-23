@@ -337,7 +337,11 @@ export const parts: Dictionary = {
 
   // The inspector: text, frames, net labels and named circuits.
   'Text settings': 'הגדרות טקסט',
-  'Writing on the canvas. It is not part of the circuit.': 'כיתוב על הקנבס. הוא לא חלק מהמעגל.',
+  'Writing on the canvas. It is not part of the circuit. Double-click it to write in place.':
+    'כיתוב על הקנבס. הוא לא חלק מהמעגל. לחיצה כפולה עליו כותבת במקום.',
+  Size: 'גודל',
+  Bold: 'מודגש',
+  Heading: 'כותרת',
   'Frame settings': 'הגדרות מסגרת',
   Title: 'כותרת',
   'Not part of the circuit.': 'לא חלק מהמעגל.',

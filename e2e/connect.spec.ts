@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dropPart, newProject, onCanvas, pinAt, wires } from './helpers.ts'
+import { dropPart, newProject, onCanvas, partAt, pinAt, wires } from './helpers.ts'
 
 test('a click on a pin and a click on another connect them', async ({ page }) => {
   await newProject(page)
@@ -36,4 +36,23 @@ test('Esc lets go of a pin chosen by a click', async ({ page }) => {
   await expect(bar).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(bar).toBeHidden()
+})
+
+test('a part dragged until its pin meets another pin is wired to it, in one step back', async ({ page }) => {
+  await newProject(page)
+  const input = await dropPart(page, 'Input', await onCanvas(page, -160, 0))
+  const not = await dropPart(page, 'NOT', await onCanvas(page, 160, 80))
+  expect(await wires(page)).toEqual([])
+  const out = await pinAt(page, input, 'out')
+  const into = await pinAt(page, not, 'in')
+  const body = await partAt(page, not)
+  await page.keyboard.press('Escape')
+  await page.mouse.move(body.x, body.y)
+  await page.mouse.down()
+  await page.mouse.move(body.x + out.x - into.x, body.y + out.y - into.y, { steps: 10 })
+  await page.mouse.up()
+  await expect.poll(() => wires(page)).toEqual([[`${input}:out`, `${not}:in`]])
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => wires(page)).toEqual([])
+  await expect(page.locator('.toast').last()).toContainText('Undid: Move NOT and connect it')
 })

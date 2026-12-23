@@ -30,7 +30,7 @@ import {
 } from './document.ts'
 import type { CircuitDoc, DocComponent, DocJunction, DocWire, Terminal } from './document.ts'
 import type { Point, Rotation } from './geometry.ts'
-import { DEFAULT_FRAME, FRAME_SIZE } from './symbols.ts'
+import { DEFAULT_FRAME, FRAME_SIZE, NORMAL_TEXT, textStyleOf } from './symbols.ts'
 import {
   MAX_FLAT_PARTS,
   cleanCircuitName,
@@ -282,7 +282,10 @@ function componentOf(data: ComponentData): DocComponent | undefined {
   if (data.type === TEXT_TYPE) {
     const text = cleanText(data.text)
     if (text === undefined) return undefined
-    return { id: data.id, type: TEXT_TYPE, params: {}, delay: 1, pos, rotation: 0, text }
+    // Its size and boldness; anything else in its parameters is dropped.
+    const { size, bold } = textStyleOf(isObject(data.params) ? (data.params as Record<string, number>) : {})
+    const params = { ...(size !== NORMAL_TEXT ? { size } : {}), ...(bold ? { bold: 1 } : {}) }
+    return { id: data.id, type: TEXT_TYPE, params, delay: 1, pos, rotation: 0, text }
   }
   if (data.type === NET_TYPE) {
     const name = cleanNetName(data.label)

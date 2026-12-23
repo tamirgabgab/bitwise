@@ -57,6 +57,33 @@ describe('a project through the file format', () => {
     expect(parts.c901).toMatchObject({ type: 'net', label: 'CARRY', rotation: 2 })
   })
 
+  it('reads how a text label is written back, and refuses a setting it does not know', () => {
+    const data = EXAMPLES[0].build()
+    const [first, ...rest] = data.circuits
+    const heading = {
+      id: 'c900',
+      type: 'text',
+      params: { size: 3, bold: 1 },
+      delay: 1,
+      pos: { x: 0, y: -8 },
+      rotation: 0,
+      text: 'Adder',
+    }
+    const withText = { ...data, circuits: [{ ...first, nextId: 901, components: [...first.components, heading] }, ...rest] }
+    const text = serializeProject(withText)
+    expect(parseProject(text)).toEqual(withText)
+    const loaded = fromProjectData(parseProject(text))
+    expect(loaded.circuits[first.id].doc.components.c900.params).toEqual({ size: 3, bold: 1 })
+    expect(toProjectData(loaded)).toEqual(toProjectData(fromProjectData(withText)))
+    // A size past the largest, or a setting a label does not have, is refused, and cut by the editor.
+    for (const params of [{ size: 9 }, { color: 2 }] as Record<string, number>[]) {
+      const wrong = { ...withText, circuits: [{ ...first, nextId: 901, components: [...first.components, { ...heading, params }] }, ...rest] }
+      expect(() => parseProject(serializeProject(wrong))).toThrow(/text label/)
+      expect(fromProjectData(wrong).circuits[first.id].doc.components.c900.params).toEqual({})
+    }
+    expect(io.MAX_TEXT_SIZE).toBe(editor.TEXT_SIZES.length - 1)
+  })
+
   it('reads a state machine back, and makes its parameters again from the machine', () => {
     const data = EXAMPLES[0].build()
     const [first, ...rest] = data.circuits

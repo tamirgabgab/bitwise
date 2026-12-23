@@ -48,6 +48,8 @@ import {
   setPartsDelay,
   setPartsParams,
   setComponentText,
+  setTextStyle,
+  withFrameContents,
   withinBounds,
 } from './document.ts'
 import type { BusFormat, CircuitDoc, Fragment, Terminal, WireEnd } from './document.ts'
@@ -63,6 +65,7 @@ import { extractCircuit } from './extract.ts'
 import { changeStep, cleanNote, insertStep, removeStep } from './steps.ts'
 import { placementParams } from './placement.ts'
 import { applySplice, moveAndSplice, spliceTarget } from './splice.ts'
+import { joinTouching } from './pinTouch.ts'
 import { pinToMeet } from './tapConnect.ts'
 import { replacePart as replaceInDoc } from './replace.ts'
 import type { InputValue, Step } from './steps.ts'
@@ -329,6 +332,8 @@ export interface EditorState {
   setLabel(id: string, label: string): void
   /** Changes what a text label says, or the title of a frame. */
   setText(id: string, text: string): void
+  /** Sets the size (`TEXT_SIZES` index) of a text label and whether it is bold. */
+  setTextStyle(id: string, style: { size?: number; bold?: boolean }): void
   /** Gives a state machine part a new machine: one step of undo. */
   setMachine(id: string, machine: Machine): void
   /** Gives a ROM or a RAM a program and the words assembled from it, as one edit. */
@@ -661,7 +666,8 @@ export const useEditor = create<EditorState>()((set, get) => {
       const { doc, circuits, active } = get()
       const put = (added: { doc: CircuitDoc; id: string }): void => {
         const target = splice ? spliceTarget(doc, added.doc.components[added.id]) : undefined
-        commit((target && applySplice(added.doc, added.id, target)) ?? added.doc, [added.id])
+        const placed = (target && applySplice(added.doc, added.id, target)) ?? added.doc
+        commit(splice ? joinTouching(placed, new Set([added.id])) : placed, [added.id])
       }
       let spot = pos
       const taken = (p: Point) =>
@@ -674,9 +680,9 @@ export const useEditor = create<EditorState>()((set, get) => {
       }
       const added =
         type === TEXT_TYPE
-          ? addText(doc, spot)
+          ? addText(doc, spot, t('Text'))
           : type === FRAME_TYPE
-            ? addFrame(doc, spot)
+            ? addFrame(doc, spot, undefined, t('Frame'))
             : type === NET_TYPE
               ? addNetLabel(doc, spot, freeNetName(doc))
               : addComponent(doc, type, spot, {
@@ -726,7 +732,12 @@ export const useEditor = create<EditorState>()((set, get) => {
     moveSelection(dx, dy, splice) {
       const { doc, selection } = get()
       noteLocked()
-      commit(splice ? moveAndSplice(doc, selection, dx, dy) : moveItems(doc, selection, dx, dy))
+      if (!splice) {
+        commit(moveItems(doc, selection, dx, dy))
+        return
+      }
+      // A drag: a part goes into a wire it lands on, and pins that land on pins join.
+      commit(joinTouching(moveAndSplice(doc, selection, dx, dy), withFrameContents(doc, selection)))
     },
 
     bendWire(wireId, at, dx, dy) {
@@ -869,6 +880,10 @@ export const useEditor = create<EditorState>()((set, get) => {
 
     setText(id, text) {
       commit(setComponentText(get().doc, id, text))
+    },
+
+    setTextStyle(id, style) {
+      commit(setTextStyle(get().doc, id, style))
     },
 
     setMachine(id, machine) {

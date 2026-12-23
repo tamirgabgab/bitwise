@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addComponent, addText, addWire, emptyDoc } from './document.ts'
+import { addComponent, addText, addWire, emptyDoc, setTextStyle } from './document.ts'
 import type { CircuitDoc, Terminal } from './document.ts'
 import { readLiveValues } from './liveValues.ts'
 import { DEFAULT_SETTINGS } from './project.ts'
@@ -77,6 +77,19 @@ describe('circuitSvg', () => {
     const svg = picture(doc)
     expect(svg).toMatch(/direction="rtl"[^>]*>S הוא הסכום<\/text>/)
     expect(svg).not.toMatch(/direction="rtl"[^>]*>Turns A/)
+  })
+
+  it('writes a text label in its size, and a bold one heavier', () => {
+    const plain = addText(emptyDoc(), { x: 0, y: 0 }, 'Title').doc
+    const big = setTextStyle(plain, 'c1', { size: 3, bold: true })
+    const sizeOf = (svg: string): number => Number(/font-size="([\d.]+)"[^>]*>Title</.exec(svg)![1])
+    const plainSvg = picture(plain)
+    const bigSvg = picture(big)
+    expect(sizeOf(bigSvg)).toBeGreaterThan(sizeOf(plainSvg) * 1.5)
+    // Bold is the writing drawn once more as an outline of its own color.
+    const times = (svg: string): number => svg.split('>Title</text>').length - 1
+    expect(times(plainSvg)).toBe(1)
+    expect(times(bigSvg)).toBe(2)
   })
 
   it('draws gates in the style it is given', () => {

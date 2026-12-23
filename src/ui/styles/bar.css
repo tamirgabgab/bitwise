@@ -327,6 +327,67 @@
     background: var(--hover);
   }
 
+  /* ---- What a circuit holds, while the mouse rests on its tab (TabPreview.tsx) ----
+     Fixed, so the scrolling tab bar does not cut it; placed in the chrome's
+     own pixels under the tab. */
+  .tab-preview {
+    position: fixed;
+    z-index: 30;
+    display: grid;
+    gap: 2px;
+    width: 258px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+    pointer-events: none;
+    animation: tab-preview-in 120ms ease-out;
+  }
+
+  .tab-preview-picture {
+    display: block;
+    width: 240px;
+    height: 150px;
+    margin-block-end: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+  }
+
+  .tab-preview-empty {
+    display: grid;
+    place-items: center;
+    color: var(--text-faint);
+    font-size: var(--text-sm);
+  }
+
+  .tab-preview-name {
+    overflow: hidden;
+    font-weight: 600;
+    font-size: var(--text-md);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tab-preview-count {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  @keyframes tab-preview-in {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab-preview {
+      animation: none;
+    }
+  }
+
   /* A tab carried by the mouse to another place. */
   .tab-dragging .tab-name {
     background: var(--hover);

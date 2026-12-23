@@ -192,7 +192,11 @@ keeps text files LF in the repository.
   and look, not the challenge or the library entry, right after it), moves
   it a place (`moveCircuit`, named by the side of the screen), lists the
   circuits that use it and deletes it. The mouse drags a tab to another
-  place; a finger swipes the bar, so on a phone the menu moves it.
+  place; a finger swipes the bar, so on a phone the menu moves it. The
+  mouse resting on the tab of another circuit for `PREVIEW_DELAY` shows a
+  card under it (`TabPreview.tsx`): its picture (`projectSvg` with that
+  circuit open, kept per drawing), its name and its count of parts; never
+  for a finger, and gone on a press, a drag or a menu.
 - Looking inside one use of a named circuit (`inside.ts`, `InsideDialog.tsx`,
   from the inspector or the part menu): `flatten` lists the terminals inside
   a named circuit under their path (`c7/` before the key), and
@@ -298,7 +302,16 @@ keeps text files LF in the repository.
   level one hops over it (`wireHops` in `wireLayout.ts`, `HOP_RADIUS` in
   `render.ts`), on the screen and in pictures alike.
 - A text label is a part of type `TEXT_TYPE` with a `text` field and no
-  pins. `flatten.ts` skips it, so the simulator never sees it.
+  pins. `flatten.ts` skips it, so the simulator never sees it. Its `size`
+  (an index of `TEXT_SIZES`, `NORMAL_TEXT` when left out) and `bold` are
+  its only parameters, kept only when not the default (`setTextStyle`)
+  and checked by both readers (`textStyleParams`, `MAX_TEXT_SIZE`); bold
+  is drawn as the writing with an outline of its own color (`heavy` on the
+  `SymbolLabel`). The inspector chooses them. A double-click writes it in
+  place (`InlineText.tsx`, through `canvasHooks.editText`), in its own size
+  and outside the chrome's zoom: Enter or leaving keeps it as one edit, Esc
+  puts it back. A new text or frame starts with its word in the open
+  language.
 - `arrange.ts` aligns and spreads parts; `extract.ts` turns a selection
   into a named circuit (switches and outputs stay behind, and every wire
   that crosses the edge of the selection becomes a pin).
@@ -520,6 +533,14 @@ keeps text files LF in the repository.
 - A part with no wires that is dropped onto a wire, by a drag or from the
   palette, goes into it (`splice.ts`): the side with a driver goes to an
   input, an output takes the rest. Only a wire of the width of its pins.
+- Pins that meet after a drag are wired (`pinTouch.ts`): when moving parts
+  (or dropping one from the palette) leaves a pin of what moved on a pin of
+  a part that stayed, `joinTouching` adds the wire in the same edit, so one
+  undo takes both back ("Move {part} and connect it"). Only an input with
+  an output (or a net label on either side), of one width when both are
+  known, not already one node, and an input that has no wire yet; each pin
+  once. While the drag lasts the canvas rings each meeting in amber
+  (`touchingPins`, `joins` in the scene). A key nudge never joins.
 - A frame is a part of type `FRAME_TYPE` with a title (`text`) and a
   `size`; its `pos` is its top left corner. Like a text label it is not in
   the circuit and wires may pass it. Whatever lies wholly inside it moves

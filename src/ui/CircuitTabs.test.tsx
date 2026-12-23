@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import './domTesting.ts'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SUB_TYPE, useEditor } from '../editor/index.ts'
 import { CircuitTabs } from './CircuitTabs.tsx'
+import { PREVIEW_DELAY, circuitPicture } from './TabPreview.tsx'
 
 beforeEach(() => {
   const editor = useEditor.getState()
@@ -67,5 +68,56 @@ describe('the menu of a circuit tab', () => {
     const menu = screen.getByRole('menu', { name: 'Circuit Main' })
     expect(within(menu).queryByRole('menuitem', { name: 'Delete circuit' })).toBeNull()
     expect(within(menu).queryByRole('menuitem', { name: /Move/ })).toBeNull()
+  })
+})
+
+describe('the picture of a circuit on its tab', () => {
+  /** A pointer event of a given kind: jsdom has no PointerEvent, so the kind is set on a plain event. */
+  function enter(element: Element, pointerType: string): void {
+    const event = new MouseEvent('pointerover', { bubbles: true })
+    Object.defineProperty(event, 'pointerType', { value: pointerType })
+    act(() => {
+      element.dispatchEvent(event)
+    })
+  }
+
+  it('shows what a circuit holds once the mouse rests on its tab, and goes on leaving it', () => {
+    vi.useFakeTimers()
+    try {
+      const editor = useEditor.getState()
+      editor.selectCircuit('k2')
+      editor.addComponent('and', { x: 0, y: 0 })
+      editor.addComponent('or', { x: 6, y: 0 })
+      editor.selectCircuit('k1')
+      render(<CircuitTabs />)
+      const tab = screen.getByRole('button', { name: 'Half adder' })
+      enter(tab, 'mouse')
+      expect(document.querySelector('.tab-preview')).toBeNull()
+      act(() => vi.advanceTimersByTime(PREVIEW_DELAY))
+      const card = document.querySelector<HTMLElement>('.tab-preview')!
+      expect(card.textContent).toContain('Half adder')
+      expect(card.textContent).toContain('2 parts')
+      fireEvent.pointerLeave(tab)
+      expect(document.querySelector('.tab-preview')).toBeNull()
+      // A finger never shows it, nor the tab of the open circuit.
+      enter(tab, 'touch')
+      enter(screen.getByRole('button', { name: 'Main' }), 'mouse')
+      act(() => vi.advanceTimersByTime(PREVIEW_DELAY * 2))
+      expect(document.querySelector('.tab-preview')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('draws a circuit with parts, and nothing for an empty one', () => {
+    const editor = useEditor.getState()
+    editor.selectCircuit('k2')
+    editor.addComponent('and', { x: 0, y: 0 })
+    editor.selectCircuit('k1')
+    expect(circuitPicture('k2')).toMatch(/^data:image\/svg\+xml/)
+    // Drawn once for the same drawing.
+    expect(circuitPicture('k2')).toBe(circuitPicture('k2'))
+    expect(circuitPicture('k3')).toBeNull()
+    expect(circuitPicture('nothing')).toBeNull()
   })
 })

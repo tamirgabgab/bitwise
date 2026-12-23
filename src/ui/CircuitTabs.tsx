@@ -7,6 +7,7 @@ import type { MenuRow } from './ContextMenu.tsx'
 import { ask } from './dialogs.ts'
 import { CloseIcon, PlusIcon } from './icons.tsx'
 import { NameInput } from './NameInput.tsx'
+import { PREVIEW_DELAY, TabPreview } from './TabPreview.tsx'
 import { toast } from './toasts.ts'
 
 /** How far, in px, a mouse moves a tab before it is a drag and not a click. */
@@ -99,9 +100,37 @@ export function CircuitTabs() {
   const drag = useRef<TabDrag | null>(null)
   const press = useRef<number | undefined>(undefined)
   const bar = useRef<HTMLElement>(null)
+  // The picture of a circuit whose tab the mouse rests on (`TabPreview.tsx`).
+  const [preview, setPreview] = useState<{ id: string; under: DOMRect } | null>(null)
+  const resting = useRef<number | undefined>(undefined)
   const { selectCircuit, renameCircuit, addCircuit, moveCircuit } = useEditor.getState()
 
-  useEffect(() => () => window.clearTimeout(press.current), [])
+  useEffect(
+    () => () => {
+      window.clearTimeout(press.current)
+      window.clearTimeout(resting.current)
+    },
+    [],
+  )
+
+  const hidePreview = (): void => {
+    window.clearTimeout(resting.current)
+    setPreview(null)
+  }
+
+  /** The mouse came onto a tab: once it rests there, show what that circuit holds. */
+  const restOn = (event: ReactPointerEvent<HTMLButtonElement>, id: string): void => {
+    window.clearTimeout(resting.current)
+    if (event.pointerType !== 'mouse' || id === useEditor.getState().active) return
+    const tab = event.currentTarget
+    resting.current = window.setTimeout(() => {
+      if (drag.current || !tab.isConnected) return
+      setPreview({ id, under: tab.getBoundingClientRect() })
+    }, PREVIEW_DELAY)
+  }
+
+  // Opening a circuit, or its menu, puts the picture away.
+  useEffect(hidePreview, [active, menu])
 
   // The open tab stays in sight when there are more tabs than room.
   useEffect(() => {
@@ -171,6 +200,7 @@ export function CircuitTabs() {
   }
 
   const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string): void => {
+    hidePreview()
     if (event.pointerType === 'touch') {
       // A finger swipes the bar; one that rests opens the tab's menu.
       const { clientX, clientY } = event
@@ -287,6 +317,8 @@ export function CircuitTabs() {
                   openMenu(id, event.clientX, event.clientY)
                 }}
                 onPointerDown={(event) => onPointerDown(event, id)}
+                onPointerEnter={(event) => restOn(event, id)}
+                onPointerLeave={hidePreview}
                 onPointerMove={onPointerMove}
                 onPointerUp={endPress}
                 onPointerCancel={endPress}
@@ -320,6 +352,7 @@ export function CircuitTabs() {
       >
         <PlusIcon />
       </button>
+      {preview && preview.id !== active && !dragging && <TabPreview id={preview.id} under={preview.under} />}
       {menu && Object.hasOwn(circuits, menu.id) && (
         <ContextMenu
           x={menu.x}

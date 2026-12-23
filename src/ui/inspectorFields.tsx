@@ -69,6 +69,8 @@ interface NameFieldProps {
 export function NameField({ id, type, label, writing = false, caption }: NameFieldProps) {
   const [draft, setDraft] = useState(label)
   const latest = useRef(label)
+  // What the field showed when it opened: the name or writing as the drawing had it.
+  const shown = useRef(label)
   const fieldId = useId()
 
   const save = (text: string): void => {
@@ -89,10 +91,13 @@ export function NameField({ id, type, label, writing = false, caption }: NameFie
 
   // The canvas can take the selection away without the field losing focus
   // first. What was typed is kept, unless the part is no longer the same one.
+  // Nothing typed, nothing kept: the field also closes when the name changes
+  // elsewhere (an undo, writing on the canvas), and must not put the old one back.
   useEffect(() => {
     const { active, epoch } = useEditor.getState()
     return () => {
       const state = useEditor.getState()
+      if (latest.current === shown.current) return
       if (state.active !== active || state.epoch !== epoch) return
       if (state.doc.components[id]?.type !== type) return
       if (writing) state.setText(id, latest.current)

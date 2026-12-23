@@ -627,6 +627,21 @@ with them.
 
 Status: done.
 
+## Phase OO: pins that meet, writing on the canvas, a picture on a tab
+
+The owner asked for things to see and to use rather than to hear, chose
+three, and answered two guiding questions (the sounds stay, off).
+
+- **Pins that meet are wired.** A part dragged until one of its pins lies on
+  a fitting pin of another is joined to it by a wire, in the same step of
+  undo; the meeting is ringed in amber while the drag lasts.
+- **Writing on the canvas.** A text label comes in four sizes and in bold,
+  chosen in the inspector, and a double-click writes it in place.
+- **A picture on a tab.** The mouse resting on the tab of another circuit
+  shows what it holds and how many parts.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

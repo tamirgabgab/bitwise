@@ -81,6 +81,8 @@ export interface Scene {
   readonly found?: ReadonlySet<string>
   /** Writes the value of every wire of one digit beside it, as a bus's is. */
   readonly wireValues?: boolean
+  /** Where a pin of the parts being carried lands on a pin it will join when let go. */
+  readonly joins?: readonly Point[]
   /** Leave the grid out, as for a picture of the circuit. */
   readonly paper?: boolean
   /** How gates are drawn; ANSI shapes when left out. */
@@ -281,6 +283,7 @@ function drawText(
   halo?: string,
   family = FONT,
   align: CanvasTextAlign = 'center',
+  heavy = false,
 ): void {
   const matrix = ctx.getTransform()
   const scale = Math.hypot(matrix.a, matrix.b)
@@ -305,6 +308,13 @@ function drawText(
   }
   ctx.fillStyle = color
   ctx.fillText(text, x, baseline)
+  if (heavy) {
+    // Bold: the same writing traced once more in its own color, a little wider.
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = Math.max(0.6, pixels * 0.06)
+    ctx.strokeStyle = color
+    ctx.strokeText(text, x, baseline)
+  }
   ctx.restore()
 }
 
@@ -581,7 +591,8 @@ function drawPart(
     drawText(ctx, text, label.pos, text.length > 2 ? label.size * 0.82 : label.size, look.stroke)
   }
   for (const note of symbol.notes ?? []) {
-    drawText(ctx, note.text, note.inward ? insideEdge(ctx, note, note.inward) : note.pos, note.size, look.stroke)
+    const at = note.inward ? insideEdge(ctx, note, note.inward) : note.pos
+    drawText(ctx, note.text, at, note.size, look.stroke, undefined, FONT, 'center', note.heavy)
   }
   if (symbol.readout) {
     drawReadout(ctx, symbol.readout, number?.digits, number?.radix ?? 2, theme, number)
@@ -1011,6 +1022,17 @@ export function renderScene(
       ctx.arc(pin.x, pin.y, 0.3, 0, Math.PI * 2)
       ctx.stroke()
     }
+  }
+
+  for (const join of scene.joins ?? []) {
+    // Two pins that will join: a soft amber dot with a ring, as a pin a wire is about to reach.
+    ctx.beginPath()
+    ctx.arc(join.x, join.y, 0.42, 0, Math.PI * 2)
+    ctx.fillStyle = theme.accentSoft
+    ctx.fill()
+    ctx.strokeStyle = theme.accent
+    ctx.lineWidth = 0.09
+    ctx.stroke()
   }
 
   if (scene.highlight) {

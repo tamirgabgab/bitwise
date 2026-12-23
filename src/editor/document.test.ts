@@ -19,6 +19,7 @@ import {
   bendWire,
   duplicateItems,
   setComponentText,
+  setTextStyle,
   connectEnds,
   copyItems,
   deleteItems,
@@ -505,6 +506,19 @@ describe('a text label', () => {
     expect(renamed.components[added.id].text).toHaveLength(MAX_TEXT)
     expect(setComponentText(renamed, added.id, '   ')).toBe(renamed)
     expect(setComponentText(andCircuit(), 'c3', 'no')).toEqual(andCircuit())
+  })
+
+  it('is written in one of four sizes, bold or not, keeping only what is not the default', () => {
+    const added = addText(emptyDoc(), { x: 0, y: 0 }, 'Title')
+    const big = setTextStyle(added.doc, added.id, { size: 3, bold: true })
+    expect(big.components[added.id].params).toEqual({ size: 3, bold: 1 })
+    const box = (doc: CircuitDoc) => symbolOf(doc.components[added.id]).bounds
+    expect(box(big).x1 - box(big).x0).toBeGreaterThan(box(added.doc).x1 - box(added.doc).x0)
+    expect(setTextStyle(big, added.id, { size: 1, bold: false }).components[added.id].params).toEqual({})
+    // A size it does not have, the same style again, or a part that is not a text changes nothing.
+    expect(setTextStyle(added.doc, added.id, { size: 9 })).toBe(added.doc)
+    expect(setTextStyle(big, added.id, { bold: true })).toBe(big)
+    expect(setTextStyle(andCircuit(), 'c3', { size: 2 })).toEqual(andCircuit())
   })
 
   it('cannot be turned, named, delayed or given parameters', () => {

@@ -178,8 +178,22 @@ export const NET_PIN = 'net'
 /** Height of the name written on a net label. */
 const NET_SIZE = 0.72
 
-/** Height of the writing of a text label, in grid units. */
-const TEXT_SIZE = 0.95
+/**
+ * Heights of the writing of a text label, in grid units, by its `size`
+ * parameter: small, normal (the default), large and a heading.
+ */
+export const TEXT_SIZES = [0.7, 0.95, 1.4, 2] as const
+/** The size a text label has when it says none. */
+export const NORMAL_TEXT = 1
+
+/** The size of a text label, `TEXT_SIZES` index, and whether it is bold, from its parameters. */
+export function textStyleOf(params: Readonly<Record<string, number>>): { size: number; bold: boolean } {
+  const size = params.size
+  return {
+    size: Number.isInteger(size) && size >= 0 && size < TEXT_SIZES.length ? size : NORMAL_TEXT,
+    bold: params.bold === 1,
+  }
+}
 
 /** One pin of a named circuit, as a part that stands for it shows it. */
 export interface SubPin {
@@ -206,6 +220,8 @@ export interface SymbolLabel {
   readonly pos: Point
   /** Height of the writing, in grid units. */
   readonly size: number
+  /** Drawn heavier than the rest, as a bold text label is. */
+  readonly heavy?: boolean
   /**
    * Set for a pin's name inside a box: `pos` is then on the box's edge, and
    * this is the way into the box (a unit vector). The drawing pushes the
@@ -1452,12 +1468,14 @@ function chipSymbol(sub: SubRef): ComponentSymbol {
  * A text label: writing with no pins. The box is a guess at the width of the
  * writing, wide enough to select and drag it by.
  */
-function textSymbol(text: string): ComponentSymbol {
-  const half = Math.max(1, Math.ceil((text.length * TEXT_SIZE * 0.56) / 2 + 0.3))
+function textSymbol(text: string, size: number, bold: boolean): ComponentSymbol {
+  const height = TEXT_SIZES[size]
+  const half = Math.max(1, Math.ceil((text.length * height * (bold ? 0.6 : 0.56)) / 2 + 0.3))
+  const reach = Math.max(0.8, height * 0.75)
   return {
     pins: [],
-    notes: [{ text, pos: { x: 0, y: 0 }, size: TEXT_SIZE }],
-    bounds: { x0: 0 - half, y0: -0.8, x1: half, y1: 0.8 },
+    notes: [{ text, pos: { x: 0, y: 0 }, size: height, ...(bold ? { heavy: true } : {}) }],
+    bounds: { x0: 0 - half, y0: -reach, x1: half, y1: reach },
     draw() {},
   }
 }
@@ -1542,10 +1560,12 @@ export function symbolOf(part: {
   }
   if (part.type === TEXT_TYPE) {
     const text = part.text ?? DEFAULT_TEXT
-    let symbol = texts.get(text)
+    const { size, bold } = textStyleOf(part.params)
+    const key = `${size}${bold ? 'b' : ''}|${text}`
+    let symbol = texts.get(key)
     if (!symbol) {
-      symbol = textSymbol(text)
-      texts.set(text, symbol)
+      symbol = textSymbol(text, size, bold)
+      texts.set(key, symbol)
     }
     return symbol
   }

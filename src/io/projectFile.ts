@@ -167,6 +167,8 @@ export const MAX_INSTRUCTION_NAME = 12
 export const MAX_INSTRUCTION_CODE = 65535
 /** The most digits of a memory word, as in the core. */
 const MAX_PROGRAM_DIGITS = 8
+/** The largest `size` of a text label: 0 small, 1 normal (left out), 2 large, 3 a heading. */
+export const MAX_TEXT_SIZE = 3
 
 /**
  * Whether `id` can name a circuit, part, junction or wire: a letter and then
@@ -526,7 +528,7 @@ function componentOf(value: unknown, where: string, circuitIds: ReadonlySet<stri
     if (typeof value.text !== 'string' || value.text.trim() === '') {
       fail(t('{what} is a text label with nothing written on it.', { what }))
     }
-    return { id, type: TEXT_PART, params: {}, delay: 1, pos, rotation: 0, text: value.text }
+    return { id, type: TEXT_PART, params: textStyleParams(value.params, what), delay: 1, pos, rotation: 0, text: value.text }
   }
   if (value.type === NET_PART) {
     if (label === undefined) fail(t('{what} is a net label with no name.', { what }))
@@ -802,6 +804,30 @@ function checkNesting(circuits: readonly FileCircuit[]): void {
  * a message meant for the user, when the text is not a project this version
  * can open.
  */
+/**
+ * How a text label is written, from its parameters: `size` 0 to
+ * `MAX_TEXT_SIZE` and `bold` 1, each only when it is not the default.
+ */
+function textStyleParams(given: unknown, what: string): Record<string, number> {
+  if (given === undefined) return {}
+  if (typeof given !== 'object' || given === null || Array.isArray(given)) {
+    fail(t('{what} has parameters that are not numbers.', { what }))
+  }
+  const params = given as Record<string, unknown>
+  const style: Record<string, number> = {}
+  for (const key of Object.keys(params)) {
+    const value = params[key]
+    if (key === 'size' && Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_TEXT_SIZE) {
+      if (value !== 1) style.size = value as number
+    } else if (key === 'bold' && (value === 0 || value === 1)) {
+      if (value === 1) style.bold = 1
+    } else {
+      fail(t('{what} is a text label with the unknown setting "{name}".', { what, name: shown(key) }))
+    }
+  }
+  return style
+}
+
 export function parseProject(text: string): ProjectFile {
   if (text.length > MAX_FILE_LENGTH) {
     fail(t('The file is larger than {size} MB, more than a project can be.', { size: MAX_FILE_LENGTH / 1_000_000 }))

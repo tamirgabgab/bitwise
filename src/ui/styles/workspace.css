@@ -349,6 +349,25 @@
   /* ---- The floating bar over the selected parts (SelectionBar.tsx) ---- */
 
   /* Placed by the script in the canvas's own pixels, which run left to right in every language. */
+  /* ---- A text label written in place on the canvas (InlineText.tsx) ----
+     It lies over the label in the canvas's own pixels and size, so it is
+     not magnified with the chrome; its size and place come from the view. */
+  .inline-text {
+    position: absolute;
+    z-index: 3;
+    transform: translate(-50%, -50%);
+    min-width: 4ch;
+    padding: 0 0.25em;
+    border: none;
+    border-radius: var(--radius-control);
+    outline: 2px solid var(--accent);
+    background: var(--canvas-bg);
+    color: var(--ink);
+    font-family: inherit;
+    line-height: 1.25;
+    text-align: center;
+  }
+
   .selection-bar {
     position: absolute;
     z-index: 3;
