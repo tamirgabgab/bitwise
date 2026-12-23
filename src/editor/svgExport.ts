@@ -45,7 +45,7 @@ interface Picture {
  * `fit` the drawing is shrunk to that box at most, so writing too small to
  * read there is left out, and its lines are made heavier to stay seen.
  */
-function pictureOf(
+export function pictureOf(
   doc: CircuitDoc,
   style: ValueStyle,
   live: LiveValues,

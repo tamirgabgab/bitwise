@@ -172,6 +172,11 @@ keeps text files LF in the repository.
   canvas starts the selection box instead. A finger needs `TOUCH_SLOP`
   pixels before a press is a drag. The first finger down (`isPrimary`)
   forgets any finger the canvas never heard lift.
+- A drag that comes within `EDGE_ZONE` pixels of the canvas's edge (moving
+  parts, drawing a wire or a selection box, bending a wire, resizing a
+  frame) moves the view every frame while it rests there (`edgeScroll` in
+  `view.ts`), faster the nearer, and plays the pointer again so what is
+  dragged stays under it.
 - On the palette a finger swipes the strip (`touch-action: pan-x pan-y`)
   and a tap adds the part mid-canvas; it picks a part up only after resting
   on it for `PICK_UP` (`placing.ts`), and the click that follows adds nothing.
@@ -222,7 +227,10 @@ keeps text files LF in the repository.
   string of digits (`InputValue`), in steps and in the saved file.
 - A bus is drawn heavy and in the neutral wire color, with its value written
   beside the longest straight run of the net. Value colors are for wires of
-  one digit.
+  one digit. With `wireValues` (an app preference in `useEditor`,
+  `cedar-logic.wire-values`; the Values button of the status bar and the
+  command search) a wire of one digit has its value written too, smaller;
+  never one the simulator has no node for (`FLOATING` in `liveValues.ts`).
 - Larger parts are drawn by `blockSymbol` in `symbols.ts`: a titled box with
   inputs on the left, outputs on the right and steering pins underneath.
   `placement.ts` says what a part starts with: a choosing part gets one way
@@ -750,6 +758,14 @@ keeps text files LF in the repository.
 - `pulses.ts` notes which wires changed and which way a wire carries its
   value. `render.ts` draws the wave only when the scene has `pulse`: never
   in an SVG export, and never under `prefers-reduced-motion`.
+- Soft sounds (`sounds.ts`, made with Web Audio, no files) are off until
+  the user turns them on (`sounds` in `useChrome`, from the settings or the
+  command search; turning them on clicks once, which lets the page's audio
+  start): a click when the user works a switch or a push button
+  (`worked` in `useSim`, counted in `session.ts`), and a chime when a lamp
+  of the open circuit lights (`litLamps`), at most one each `CHIME_GAP`.
+  Lamps already lit when the sounds come on or another circuit opens ring
+  nothing.
 - The base calculator (`BaseCalculator.tsx`, `calculator.ts`) is an
   overlay; it starts at the project's radix.
 - The settings end with About (`appInfo.ts`): the version (`APP_VERSION`,

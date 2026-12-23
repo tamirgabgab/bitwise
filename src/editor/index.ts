@@ -132,13 +132,14 @@ export {
   stepSimulation,
   stepToClockEdge,
   switchValue,
+  litLamps,
 } from './session.ts'
 export type { MeterReading, NodeInfo, ProbedPin } from './session.ts'
 export type { TrailStep } from './trail.ts'
 export { busFormatName, busFormatsFor, busTextOf, formatAt, readBusValue } from './busFormat.ts'
 export type { BusFormat } from './document.ts'
 export type { PartReading, PinReading } from './simBridge.ts'
-export type { BreakHit, BreakWhen, BusValue } from './simStore.ts'
+export type { BreakHit, BreakWhen, BusValue, WorkKind, Worked } from './simStore.ts'
 export { GLITCH_TICKS, MAX_LIST_LINES, digitOf, findHazards, listLines } from './scope.ts'
 export type { Hazard, ListLine, ScopeSignal, ScopeValue, Span } from './scope.ts'
 export {

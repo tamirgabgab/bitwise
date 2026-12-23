@@ -145,3 +145,26 @@ export function viewBetween(from: View, to: View, t: number, width: number, heig
   const scale = UNIT * zoom
   return { zoom, panX: width / 2 - middle.x * scale, panY: height / 2 - middle.y * scale }
 }
+
+/** How near the edge of the canvas, in px, a drag starts to move the view. */
+export const EDGE_ZONE = 32
+/** How far the view moves in a frame, in px, with the pointer at or past the edge. */
+export const EDGE_SPEED = 14
+
+/**
+ * How far to move the view this frame while something is dragged with the
+ * pointer at `pointer` (in the canvas's own pixels, on a canvas `width` by
+ * `height`): toward the edge it is near, faster the nearer, at full speed
+ * at the edge or past it. Zero when it is near no edge. The view's pan
+ * grows by it, so the drawing moves away from the edge and what lay past
+ * it comes in.
+ */
+export function edgeScroll(pointer: Point, width: number, height: number): Point {
+  const along = (at: number, size: number): number => {
+    if (size <= EDGE_ZONE * 2) return 0
+    if (at < EDGE_ZONE) return Math.round(EDGE_SPEED * Math.min(1, (EDGE_ZONE - at) / EDGE_ZONE))
+    if (at > size - EDGE_ZONE) return -Math.round(EDGE_SPEED * Math.min(1, (at - (size - EDGE_ZONE)) / EDGE_ZONE))
+    return 0
+  }
+  return { x: along(pointer.x, width), y: along(pointer.y, height) }
+}

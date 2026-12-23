@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  EDGE_SPEED,
+  EDGE_ZONE,
+  edgeScroll,
   MAX_ZOOM,
   MIN_ZOOM,
   UNIT,
@@ -189,5 +192,18 @@ describe('a move between two views', () => {
     const half = screenToWorld(viewBetween(from, to, 0.5, 800, 600), 400, 300)
     expect(half.x).toBeCloseTo((a.x + b.x) / 2)
     expect(half.y).toBeCloseTo((a.y + b.y) / 2)
+  })
+})
+
+describe('edgeScroll', () => {
+  it('moves the view toward the edge a drag is near, faster the nearer, never inside', () => {
+    expect(edgeScroll({ x: 400, y: 300 }, 800, 600)).toEqual({ x: 0, y: 0 })
+    expect(edgeScroll({ x: 0, y: 300 }, 800, 600)).toEqual({ x: EDGE_SPEED, y: 0 })
+    expect(edgeScroll({ x: -50, y: 300 }, 800, 600)).toEqual({ x: EDGE_SPEED, y: 0 })
+    const half = edgeScroll({ x: 800 - EDGE_ZONE / 2, y: 300 }, 800, 600)
+    expect(half.x).toBe(-Math.round(EDGE_SPEED / 2))
+    expect(edgeScroll({ x: 400, y: 620 }, 800, 600)).toEqual({ x: 0, y: -EDGE_SPEED })
+    // A canvas too small for both zones keeps still.
+    expect(edgeScroll({ x: 2, y: 2 }, 50, 50)).toEqual({ x: 0, y: 0 })
   })
 })

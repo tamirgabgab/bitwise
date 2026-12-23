@@ -612,6 +612,21 @@ The owner chose four items and answered three guiding questions.
 
 Status: done.
 
+## Phase NN: the view follows a drag, values on wires, soft sounds
+
+The owner chose two items and answered two guiding questions; a third came
+with them.
+
+- **The view follows a drag.** Carrying parts, a wire or a selection box
+  to the edge of the canvas moves the view along.
+- **Values on every wire.** A button of the status bar, off by default and
+  kept by the browser, writes beside each wire of one digit what it
+  carries, as a bus has.
+- **Soft sounds.** A click for a switch or a button, a short chime when a
+  lamp lights; off until turned on in the settings.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

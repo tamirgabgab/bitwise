@@ -160,6 +160,9 @@ export const panels: Dictionary = {
   'Colors that every kind of color vision tells apart, with the top value drawn heavier':
     'צבעים שכל סוג של ראיית צבעים מבחין ביניהם, והערך העליון מצויר עבה יותר',
   'Colors safe for color blindness': 'צבעים בטוחים לעיוורון צבעים',
+  'Soft sounds': 'צלילים עדינים',
+  'A soft click for a switch or button, a short chime when a lamp lights':
+    'קליק עדין למתג או לכפתור, וצליל קצר כשנורה נדלקת',
   'Interface size': 'גודל הממשק',
   Look: 'מראה',
   'ANSI shapes': 'צורות ANSI',

@@ -17,6 +17,7 @@ import { watchLibraryUpdates } from './ui/circuitLibrary.ts'
 import { watchSteps } from './ui/stepNotes.ts'
 import { connectSystemClipboard } from './ui/systemClipboard.ts'
 import { watchErrors } from './ui/appInfo.ts'
+import { watchSounds } from './ui/sounds.ts'
 import { Root } from './ui/Root.tsx'
 import { EmbedView } from './ui/EmbedView.tsx'
 import { isEmbedAddress, startEmbed } from './ui/embed.ts'
@@ -56,6 +57,8 @@ void speak(preferredLanguage())
     watchLibraryUpdates()
     // Each undo and redo says what it took back or did again.
     watchSteps()
+    // Soft sounds for switches, buttons and lamps, once the user turns them on.
+    watchSounds()
     // A copy goes on the system's clipboard too, and a paste from another tab comes in.
     connectSystemClipboard()
     // A share link opens as a new project, now and whenever one is pasted into the address.

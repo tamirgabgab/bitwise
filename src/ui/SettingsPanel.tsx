@@ -18,6 +18,7 @@ import { chooseLanguage } from './language.ts'
 import { CloseIcon, ZoomInIcon, ZoomOutIcon } from './icons.tsx'
 import { hasOwnColors, swatchStyle, usesClassicColors } from './swatch.ts'
 import { toast } from './toasts.ts'
+import { turnSounds } from './sounds.ts'
 import { UI_SIZES } from './uiSize.ts'
 import type { UiSize } from './uiSize.ts'
 
@@ -235,6 +236,7 @@ function LookSection() {
   const gates = useEditor((state) => state.gateStyle)
   const colors = useEditor((state) => state.valueColors)
   const uiSize = useChrome((state) => state.uiSize)
+  const sounds = useChrome((state) => state.sounds)
   const { setCanvasLook, setGateStyle, setValueColors } = useEditor.getState()
 
   return (
@@ -272,6 +274,14 @@ function LookSection() {
           onChange={(event) => setValueColors(event.target.checked ? 'safe' : 'standard')}
         />
         {t('Colors safe for color blindness')}
+      </label>
+      <label className="check" title={t('A soft click for a switch or button, a short chime when a lamp lights')}>
+        <input
+          type="checkbox"
+          checked={sounds}
+          onChange={(event) => turnSounds(event.target.checked)}
+        />
+        {t('Soft sounds')}
       </label>
       <div className="field">
         <label htmlFor="interface-size">{t('Interface size')}</label>

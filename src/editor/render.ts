@@ -14,7 +14,7 @@ import { formatAt } from './busFormat.ts'
 import { wireColors } from './netColor.ts'
 import { placeRect } from './geometry.ts'
 import type { Point, Rect } from './geometry.ts'
-import type { LiveValues, WireValue } from './liveValues.ts'
+import { FLOATING, type LiveValues, type WireValue } from './liveValues.ts'
 import { DEFAULT_FRAME, FRAME_SIZE, FRAME_TITLE, inStyle, leadEnd, symbolOf } from './symbols.ts'
 import type { ComponentSymbol, GateStyle, PinGeometry, SymbolFace, SymbolLabel, SymbolReadout } from './symbols.ts'
 import type { CanvasTheme } from './theme.ts'
@@ -79,6 +79,8 @@ export interface Scene {
   readonly heat?: ReadonlyMap<string, number>
   /** The parts the search found, ringed softly while it is open. */
   readonly found?: ReadonlySet<string>
+  /** Writes the value of every wire of one digit beside it, as a bus's is. */
+  readonly wireValues?: boolean
   /** Leave the grid out, as for a picture of the circuit. */
   readonly paper?: boolean
   /** How gates are drawn; ANSI shapes when left out. */
@@ -719,6 +721,7 @@ export function renderScene(
   const colors = wireColors(doc)
   const hops = wireHops(doc)
   // Where each bus gets its value written: beside its longest straight run.
+  // With `wireValues`, every wire of one digit too.
   const busLabels = new Map<
     WireValue,
     { at: Point; length: number; level: boolean; format: BusFormat }
@@ -771,7 +774,9 @@ export function renderScene(
     strokeWire(ctx, path, look, hop)
     const pulse = scene.pulse?.(wire.id)
     if (pulse) strokePulse(ctx, path, look, pulse, theme, hop)
-    if (value.signal.length > 1 && !value.mixed) {
+    // A value object stands for one net; the shared floating one for none.
+    const labelled = value.signal.length > 1 || (scene.wireValues === true && value !== FLOATING)
+    if (labelled && !value.mixed) {
       for (let i = 1; i < path.length; i++) {
         const from = path[i - 1]
         const to = path[i]
@@ -943,10 +948,12 @@ export function renderScene(
 
   for (const [value, label] of busLabels) {
     const text = style.label(value.signal, label.format)
+    // A wire of one digit is written smaller than a bus, closer to its line.
+    const one = value.signal.length === 1
     const at = label.level
-      ? { x: label.at.x, y: label.at.y - 0.62 }
-      : { x: label.at.x + 0.5 + text.length * 0.19, y: label.at.y }
-    drawValue(ctx, text, at, 0.64, theme.ink, theme.background)
+      ? { x: label.at.x, y: label.at.y - (one ? 0.55 : 0.62) }
+      : { x: label.at.x + (one ? 0.45 : 0.5) + text.length * (one ? 0.17 : 0.19), y: label.at.y }
+    drawValue(ctx, text, at, one ? 0.56 : 0.64, theme.ink, theme.background)
   }
 
   for (const mark of scene.marks) {

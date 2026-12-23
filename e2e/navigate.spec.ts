@@ -118,3 +118,32 @@ test('a circuit tab has a menu that duplicates it, and the mouse drags a tab to 
   // The drag did not open the tab it carried.
   await expect(circuitTab(page, 'Main copy')).toHaveAttribute('aria-current', 'page')
 })
+
+test('a part carried to the edge of the canvas moves the view along', async ({ page }) => {
+  await newProject(page)
+  const or = await dropPart(page, 'OR', await onCanvas(page, -160))
+  const and = await dropPart(page, 'AND', await onCanvas(page, 80))
+  const still = await partAt(page, or)
+  const from = await partAt(page, and)
+  const box = (await page.locator('canvas.canvas').boundingBox())!
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 4, from.y, { steps: 10 })
+  // Resting at the edge, the view keeps moving: the part that stays put goes the other way.
+  await expect.poll(async () => (await partAt(page, or)).x, { timeout: 3000 }).toBeLessThan(still.x - 60)
+  await page.mouse.up()
+  // The carried part landed under the pointer, far past where the view first ended.
+  const landed = await partAt(page, and)
+  expect(landed.x).toBeGreaterThan(box.x + box.width - 80)
+})
+
+test('the status bar writes the value beside every wire, and remembers it', async ({ page }) => {
+  await newProject(page)
+  await dropPart(page, 'NOT', await onCanvas(page))
+  const values = page.getByRole('button', { name: 'Values', exact: true })
+  await expect(values).toHaveAttribute('aria-pressed', 'false')
+  await values.click()
+  await expect(values).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Values', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})

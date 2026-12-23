@@ -57,7 +57,7 @@ import type { CanvasTheme } from './theme.ts'
 import type { GateStyle } from './symbols.ts'
 import { makeValueStyle } from './valueStyle.ts'
 import type { ValueStyle } from './valueStyle.ts'
-import { UNIT, fitView, keepInSight, pinchView, screenToWorld, wheelZoomFactor } from './view.ts'
+import { UNIT, edgeScroll, fitView, keepInSight, pinchView, screenToWorld, wheelZoomFactor } from './view.ts'
 import { glideToFit, moveView } from './viewMotion.ts'
 import { bendPoints, wirePath } from './wireLayout.ts'
 import { wireHandles } from './wireShape.ts'
@@ -147,6 +147,9 @@ type Mode =
       target: Hit | null
     }
 
+/** The drags that move the view when they come near the edge of the canvas. */
+const EDGE_DRAGS: ReadonlySet<Mode['kind']> = new Set(['move', 'bend', 'marquee', 'resize', 'wire'])
+
 /** True for a key press that belongs to a text field or to a window over the app. */
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -195,6 +198,9 @@ export class CanvasController {
   private pixelRatio = 1
   private frame = 0
   private spaceDown = false
+  /** The frame that moves the view while a drag rests near the canvas's edge, and the last pointer of that drag. */
+  private edgeFrame = 0
+  private edgePointer: { clientX: number; clientY: number; pointerId: number; pointerType: string } | null = null
   private centered = false
   /** Where the canvas's left edge was on the screen when its size was last taken. */
   private left = 0
@@ -324,6 +330,7 @@ export class CanvasController {
 
   dispose(): void {
     this.endLongPress()
+    this.stopEdgeScroll()
     cancelAnimationFrame(this.frame)
     for (const cleanup of this.cleanups) cleanup()
   }
@@ -442,6 +449,7 @@ export class CanvasController {
       cone: useSim.getState().coneShown ? this.coneOf(doc, state.selection) : undefined,
       heat: useSim.getState().heatShown ? heatOfParts() : undefined,
       found: this.foundIn(state.active),
+      wireValues: state.wireValues,
       gates: state.gateStyle,
     })
   }
@@ -812,7 +820,42 @@ export class CanvasController {
     this.canvas.style.cursor = cursor
   }
 
+  /**
+   * Keeps a frame going that moves the view while a drag rests near the
+   * canvas's edge (`edgeScroll`), and plays the drag's last pointer again
+   * after each move, so what is dragged stays under it.
+   */
+  private edgeScrollFrom(event: PointerEvent): void {
+    this.edgePointer = {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
+    }
+    if (this.edgeFrame !== 0) return
+    const tick = (): void => {
+      this.edgeFrame = 0
+      const pointer = this.edgePointer
+      if (!pointer || !EDGE_DRAGS.has(this.mode.kind)) return
+      const rect = this.canvas.getBoundingClientRect()
+      const by = edgeScroll({ x: pointer.clientX - rect.left, y: pointer.clientY - rect.top }, rect.width, rect.height)
+      if (by.x === 0 && by.y === 0) return
+      const state = useEditor.getState()
+      state.setView({ ...state.view, panX: state.view.panX + by.x, panY: state.view.panY + by.y })
+      this.onPointerMove(pointer as PointerEvent)
+      if (this.edgeFrame === 0) this.edgeFrame = requestAnimationFrame(tick)
+    }
+    this.edgeFrame = requestAnimationFrame(tick)
+  }
+
+  private stopEdgeScroll(): void {
+    if (this.edgeFrame !== 0) cancelAnimationFrame(this.edgeFrame)
+    this.edgeFrame = 0
+    this.edgePointer = null
+  }
+
   private finish(): void {
+    this.stopEdgeScroll()
     this.mode = { kind: 'idle' }
     this.previewDoc = null
     this.guides = []
@@ -1009,6 +1052,7 @@ export class CanvasController {
     }
     const world = this.toWorld(event)
     const mode = this.mode
+    if (EDGE_DRAGS.has(mode.kind)) this.edgeScrollFrom(event)
 
     switch (mode.kind) {
       case 'pan': {

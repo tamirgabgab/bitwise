@@ -56,6 +56,7 @@ export function StatusBar() {
   const depth = useSim((state) => state.depth)
   const criticalShown = useSim((state) => state.criticalShown)
   const heatShown = useSim((state) => state.heatShown)
+  const wireValues = useEditor((state) => state.wireValues)
   const breakHit = useSim((state) => state.breakHit)
   const settings = useEditor((state) => state.settings)
   const doc = useEditor((state) => state.doc)
@@ -207,6 +208,21 @@ export function StatusBar() {
             }}
           >
             {t('Heat map')}
+          </button>
+        )}
+        {gates > 0 && (
+          <button
+            type="button"
+            className="cost cost-button"
+            aria-pressed={wireValues}
+            title={
+              wireValues
+                ? t('Write values only beside buses')
+                : t('Write beside each wire the digit it carries')
+            }
+            onClick={() => useEditor.getState().setWireValues(!wireValues)}
+          >
+            {t('Values')}
           </button>
         )}
         {/* Saving is quiet: a word in passing says when, and a failure says so plainly. */}

@@ -40,7 +40,11 @@ export interface LiveValues {
   screen(componentId: string): readonly string[] | undefined
 }
 
-const FLOATING: WireValue = { digit: Z, signal: [Z], conflict: false, mixed: false }
+/**
+ * What a wire the simulator has no node for reads: one shared value, so a
+ * caller that groups wires by their value must not take it for one net.
+ */
+export const FLOATING: WireValue = { digit: Z, signal: [Z], conflict: false, mixed: false }
 
 /** What reading values needs of a bridge: `SimBridge` itself, or a view into one use of a named circuit. */
 export type ValueSource = Pick<SimBridge, 'sim' | 'probeTerminal' | 'mixedAt' | 'simComponent' | 'screenOf'>

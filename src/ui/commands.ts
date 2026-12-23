@@ -20,6 +20,7 @@ import {
 } from '../editor/index.ts'
 import { language, msg, t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
+import { turnSounds } from './sounds.ts'
 import { putOpenCircuitInLibrary } from './circuitLibrary.ts'
 import { chooseLanguage } from './language.ts'
 import { startPresenting } from './presentation.ts'
@@ -539,6 +540,22 @@ export function listCommands(): Command[] {
         if (!sim.heatShown) clearHeat()
         sim.setHeatShown(!sim.heatShown)
       },
+    },
+    {
+      id: 'view.wireValues',
+      group: t('View'),
+      ...titled(editor.wireValues ? msg('Stop writing the value on every wire') : msg('Write the value on every wire')),
+      detail: t('Writes beside each wire the digit it carries, as a bus has'),
+      keywords: 'numbers digits labels show values wires 0 1',
+      run: () => editor.setWireValues(!editor.wireValues),
+    },
+    {
+      id: 'view.sounds',
+      group: t('View'),
+      ...titled(chrome.sounds ? msg('Turn the soft sounds off') : msg('Turn the soft sounds on')),
+      detail: t('A soft click for a switch or button, a short chime when a lamp lights'),
+      keywords: 'audio sound click chime beep mute quiet volume',
+      run: () => turnSounds(!chrome.sounds),
     },
     {
       id: 'view.language',

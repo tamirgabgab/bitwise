@@ -24,7 +24,7 @@ import type { ScopeSignal } from './scope.ts'
 import { SimBridge } from './simBridge.ts'
 import type { NodePin, PartReading } from './simBridge.ts'
 import { useSim } from './simStore.ts'
-import type { BreakWhen } from './simStore.ts'
+import type { BreakWhen, WorkKind } from './simStore.ts'
 import type { InputValue } from './steps.ts'
 import { useEditor } from './store.ts'
 import { WireTrail } from './trail.ts'
@@ -480,12 +480,18 @@ useEditor.subscribe((state, previous) => {
   }
 })
 
+/** Notes that the user worked a part by hand, for the soft sounds. */
+function noteWork(kind: WorkKind): void {
+  useSim.setState({ worked: { count: useSim.getState().worked.count + 1, kind } })
+}
+
 /** Clicks a switch on to its next value, or back to its previous one. */
 export function pokeInput(docId: string, step: number): void {
   const { bridge, host } = current()
   if (!bridge.cycleInput(docId, step)) return
   host.nudge()
   useSim.setState({ pokes: useSim.getState().pokes + 1 })
+  noteWork('switch')
   publish()
 }
 
@@ -498,8 +504,25 @@ export function setSwitch(docId: string, value: InputValue): boolean {
   if (!bridge.setInput(docId, value)) return false
   host.nudge()
   useSim.setState({ pokes: useSim.getState().pokes + 1 })
+  noteWork('switch')
   publish()
   return true
+}
+
+/**
+ * The lamps of the open circuit that are lit: its output parts of one digit
+ * whose input is at the top value.
+ */
+export function litLamps(): ReadonlySet<string> {
+  const { bridge } = current()
+  const top = bridge.sim.radix - 1
+  const lit = new Set<string>()
+  for (const part of Object.values(useEditor.getState().doc.components)) {
+    if (part.type !== 'output' || (part.params.width ?? 1) !== 1) continue
+    const found = bridge.probeTerminal(terminalKey({ kind: 'pin', component: part.id, port: 'in' }))
+    if (found?.value[0] === top) lit.add(part.id)
+  }
+  return lit
 }
 
 /** What a switch of the open circuit is on right now. */
@@ -527,6 +550,7 @@ export function holdButton(docId: string, pressed: boolean): void {
   const { bridge, host } = current()
   if (!bridge.setButton(docId, pressed)) return
   host.nudge()
+  noteWork(pressed ? 'press' : 'release')
   publish()
 }
 
@@ -548,6 +572,7 @@ export function pressKey(code: string, back: boolean): boolean {
   if (!found && held.length === 0) return false
   host.nudge()
   useSim.setState({ pokes: useSim.getState().pokes + 1 })
+  noteWork(found ? 'switch' : 'press')
   publish()
   return true
 }
@@ -560,6 +585,7 @@ export function releaseKey(code: string): void {
   const { bridge, host } = current()
   for (const id of held) bridge.setButton(id, false)
   host.nudge()
+  noteWork('release')
   publish()
 }
 

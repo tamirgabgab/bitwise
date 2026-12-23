@@ -7,6 +7,15 @@ import type { SimSpeed } from './simRunner.ts'
  * goes into conflict, or when it takes one value: a digit on a plain wire,
  * a whole value on a bus.
  */
+/** How the user worked a part by hand: a switch moved, a button went down or came up. */
+export type WorkKind = 'switch' | 'press' | 'release'
+
+/** The last work by hand, and how many there were. */
+export interface Worked {
+  readonly count: number
+  readonly kind: WorkKind
+}
+
 export type BreakWhen = 'change' | 'conflict' | number | BusValue
 
 /** A value a bus is waited for. */
@@ -41,6 +50,11 @@ export interface SimState {
   readonly revision: number
   /** Goes up whenever a switch is put on another value. */
   readonly pokes: number
+  /**
+   * The last time the user worked a switch or a push button by hand, and
+   * how: `count` goes up each time. The soft sounds listen to it.
+   */
+  readonly worked: Worked
   /** How many clocks the open circuit has, the ones inside its parts too. */
   readonly clocks: number
   /** True when a circuit without a clock keeps changing and never rests. */
@@ -84,6 +98,7 @@ export const useSim = create<SimState>()((set) => ({
   conflicts: 0,
   revision: 0,
   pokes: 0,
+  worked: { count: 0, kind: 'switch' },
   clocks: 0,
   oscillating: false,
   scopeOpen: false,

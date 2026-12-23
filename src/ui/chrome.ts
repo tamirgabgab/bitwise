@@ -67,6 +67,8 @@ interface ChromeState {
   readonly projectOrder: ProjectOrder
   /** How large the bars, panels and windows are drawn. */
   readonly uiSize: UiSize
+  /** Soft sounds when a switch or button is worked and a lamp lights (`sounds.ts`). Off until turned on. */
+  readonly sounds: boolean
   /**
    * Presentation mode: the chrome is hidden, the canvas fills the screen and
    * the pointer is a laser. Not kept from one visit to the next.
@@ -131,6 +133,7 @@ interface ChromeState {
   setRunCount(count: number): void
   setProjectOrder(order: ProjectOrder): void
   setUiSize(size: UiSize): void
+  setSounds(on: boolean): void
 }
 
 const KEY = 'cedar-logic.chrome'
@@ -152,6 +155,7 @@ type Kept = Pick<
   | 'seenRelease'
   | 'projectOrder'
   | 'uiSize'
+  | 'sounds'
 >
 
 function strings(value: unknown): string[] {
@@ -175,6 +179,7 @@ function load(): Kept {
         seenRelease: typeof data.seenRelease === 'string' ? data.seenRelease.slice(0, 32) : null,
         projectOrder: data.projectOrder === 'name' ? 'name' : 'saved',
         uiSize: isUiSize(data.uiSize) ? data.uiSize : 'normal',
+        sounds: data.sounds === true,
       }
     }
   } catch {
@@ -190,14 +195,15 @@ function load(): Kept {
     seenRelease: null,
     projectOrder: 'saved',
     uiSize: 'normal',
+    sounds: false,
   }
 }
 
-function save({ collapsed, recent, favorites, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize }: Kept): void {
+function save({ collapsed, recent, favorites, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize, sounds }: Kept): void {
   try {
     globalThis.localStorage?.setItem(
       KEY,
-      JSON.stringify({ collapsed, recent, favorites, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize }),
+      JSON.stringify({ collapsed, recent, favorites, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize, sounds }),
     )
   } catch {
     // Not being able to remember the palette is harmless.
@@ -351,6 +357,10 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   setUiSize(uiSize) {
     set({ uiSize })
+    save(get())
+  },
+  setSounds(sounds) {
+    set({ sounds })
     save(get())
   },
 }))

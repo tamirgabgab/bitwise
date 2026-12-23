@@ -46,6 +46,16 @@ export const chrome: Dictionary = {
   'Show the heat map': 'הצגת מפת החום',
   'Tints each part by how often it changed since the map was turned on':
     'צובעת כל רכיב לפי כמה פעמים השתנה מאז שהמפה הופעלה',
+  // The value beside every wire (src/ui/StatusBar.tsx, commands.ts).
+  Values: 'ערכים',
+  'Write values only beside buses': 'כתיבת ערכים רק ליד אפיקים',
+  'Write beside each wire the digit it carries': 'כתיבת הספרה שכל חוט נושא לידו',
+  'Stop writing the value on every wire': 'הפסקת כתיבת הערך על כל חוט',
+  'Write the value on every wire': 'כתיבת הערך על כל חוט',
+  'Writes beside each wire the digit it carries, as a bus has': 'כותב ליד כל חוט את הספרה שהוא נושא, כמו ליד אפיק',
+  // The soft sounds (src/ui/commands.ts).
+  'Turn the soft sounds off': 'כיבוי הצלילים העדינים',
+  'Turn the soft sounds on': 'הפעלת הצלילים העדינים',
   'Watch in slow motion: one tick a second': 'צפייה בהילוך איטי: טיק אחד בשנייה',
   'Open lesson: {name}': 'פתיחת שיעור: {name}',
   'Levels to build with as few gates as you can': 'שלבים לבנות בכמה שפחות שערים',

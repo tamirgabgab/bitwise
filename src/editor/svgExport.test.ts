@@ -7,7 +7,8 @@ import { SimBridge } from './simBridge.ts'
 import { SvgContext, escapeXml } from './svgContext.ts'
 import { EXAMPLES } from './examples.ts'
 import { fromProjectData } from './project.ts'
-import { circuitSvg, projectSvg } from './svgExport.ts'
+import { renderScene } from './render.ts'
+import { circuitSvg, pictureOf, projectSvg } from './svgExport.ts'
 import type { GateStyle } from './symbols.ts'
 import type { CanvasTheme } from './theme.ts'
 import { makeValueStyle } from './valueStyle.ts'
@@ -227,5 +228,31 @@ describe('text from a file in a picture', () => {
     expect(svg).not.toContain('\uD800')
     // The picture can be put in a data URL, as the home screen does.
     expect(() => encodeURIComponent(svg)).not.toThrow()
+  })
+})
+
+describe('wire values', () => {
+  /** The values written in a picture of the sample, with `wireValues` on or off. */
+  function writtenValues(wireValues: boolean): string[] {
+    const doc = sample()
+    const bridge = new SimBridge()
+    bridge.sync(doc, {})
+    bridge.sim.settle()
+    const { width, height, scene } = pictureOf(doc, makeValueStyle(DEFAULT_SETTINGS, THEME), readLiveValues(doc, bridge))
+    const ctx = new SvgContext()
+    renderScene(ctx as unknown as CanvasRenderingContext2D, width, height, 1, THEME, { ...scene, wireValues })
+    return [...ctx.body.matchAll(/font-family="&quot;IBM Plex Mono[^"]*"[^>]*>([^<]*)</g)].map((found) => found[1])
+  }
+
+  it('writes the value of every one-digit wire beside it only when asked', () => {
+    // The faces of the switch and the output write their digits either way.
+    const faces = writtenValues(false)
+    const all = writtenValues(true)
+    // Switch A is 0, so the NOT gives 1: a value for each wire, each
+    // written twice (its halo, then the ink).
+    const count = (values: string[], digit: string): number => values.filter((value) => value === digit).length
+    expect(all.length).toBe(faces.length + 4)
+    expect(count(all, '0')).toBe(count(faces, '0') + 2)
+    expect(count(all, '1')).toBe(count(faces, '1') + 2)
   })
 })

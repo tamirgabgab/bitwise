@@ -10,7 +10,10 @@ import {
   toggleBusDigits,
   wireTrail,
   describeNode,
+  holdButton,
   isMetered,
+  litLamps,
+  pokeInput,
   isWatched,
   meterReadings,
   stepSimulation,
@@ -195,3 +198,36 @@ describe('the heat map and the trail', () => {
   })
 })
 
+
+describe('what the soft sounds listen to', () => {
+  /** Steps the open circuit until nothing is left to happen. */
+  const settle = (): void => {
+    for (let i = 0; i < 20; i++) stepSimulation()
+  }
+
+  it('lists the lamps of one digit that are lit', () => {
+    inverter()
+    settle()
+    // The switch is 0, so the NOT lights the lamp.
+    expect([...litLamps()]).toEqual(['c4'])
+    setSwitch('c1', 1)
+    settle()
+    expect(litLamps().size).toBe(0)
+  })
+
+  it('counts every switch and button the user works, and how', () => {
+    inverter()
+    editor().addComponent('button', { x: 0, y: 6 })
+    const button = Object.values(editor().doc.components).find((part) => part.type === 'button')!.id
+    const before = useSim.getState().worked.count
+    pokeInput('c1', 1)
+    expect(useSim.getState().worked).toEqual({ count: before + 1, kind: 'switch' })
+    holdButton(button, true)
+    expect(useSim.getState().worked).toEqual({ count: before + 2, kind: 'press' })
+    holdButton(button, false)
+    expect(useSim.getState().worked).toEqual({ count: before + 3, kind: 'release' })
+    // A switch that cannot take the value is no work.
+    pokeInput('nothing', 1)
+    expect(useSim.getState().worked.count).toBe(before + 3)
+  })
+})

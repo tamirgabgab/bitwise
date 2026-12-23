@@ -151,6 +151,7 @@ function saveTheme(theme: ThemeChoice): void {
 const LOOK_KEY = 'cedar-logic.canvas-look'
 const GATES_KEY = 'cedar-logic.gates'
 const VALUE_COLORS_KEY = 'cedar-logic.value-colors'
+const WIRE_VALUES_KEY = 'cedar-logic.wire-values'
 
 /** A preference of the app kept in the browser, or `fallback` when there is none. */
 function loadChoice<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
@@ -244,6 +245,8 @@ export interface EditorState {
   readonly valueColors: ValueColors
   /** How gates are drawn. An app preference: pins stay where they are. */
   readonly gateStyle: GateStyle
+  /** Whether every wire of one digit has its value written beside it, as a bus does. An app preference. */
+  readonly wireValues: boolean
   readonly settings: ProjectSettings
 
   /** Every circuit of the project. The open one is always current here too. */
@@ -405,6 +408,8 @@ export interface EditorState {
   setTheme(theme: ThemeChoice): void
   setCanvasLook(look: CanvasLook): void
   setValueColors(colors: ValueColors): void
+  /** Writes the value beside every wire, or only beside buses. Kept by the browser. */
+  setWireValues(shown: boolean): void
   setGateStyle(style: GateStyle): void
   /**
    * Changes the radix. The kit changes with it if it does not fit the new
@@ -621,6 +626,7 @@ export const useEditor = create<EditorState>()((set, get) => {
     canvasLook: loadChoice(LOOK_KEY, ['classic', 'blueprint', 'chalk', 'scope'], 'classic'),
     gateStyle: loadChoice(GATES_KEY, ['ansi', 'iec'], 'ansi'),
     valueColors: loadChoice(VALUE_COLORS_KEY, ['standard', 'safe'], 'standard'),
+    wireValues: loadChoice(WIRE_VALUES_KEY, ['off', 'on'], 'off') === 'on',
 
     setStepsOpen(stepsOpen) {
       set({ stepsOpen })
@@ -1085,6 +1091,11 @@ export const useEditor = create<EditorState>()((set, get) => {
       saveChoice(LOOK_KEY, canvasLook, 'classic')
       applyLook(canvasLook)
       set({ canvasLook })
+    },
+
+    setWireValues(shown) {
+      saveChoice(WIRE_VALUES_KEY, shown ? 'on' : 'off', 'off')
+      set({ wireValues: shown })
     },
 
     setValueColors(valueColors) {
