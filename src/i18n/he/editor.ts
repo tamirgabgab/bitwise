@@ -390,4 +390,10 @@ export const editor: Dictionary = {
   'Line {line}: the data goes past the {count} words of this memory.': 'שורה {line}: הנתונים חורגים מ-{count} המילים של הזיכרון הזה.',
   'Line {line}: a record of type {type} is not read.': 'שורה {line}: רשומה מסוג {type} לא נקראת.',
   'The word at {address} is larger than a word of this memory can be; the largest is {top}.': 'המילה בכתובת {address} גדולה ממה שמילה בזיכרון הזה יכולה להיות; הגדולה ביותר היא {top}.',
+  'The file is larger than {size} MB, more than a backup can be.': 'הקובץ גדול מ-{size} MB, יותר ממה שגיבוי יכול להיות.',
+  'This is not a backup of projects: the file is not valid JSON.': 'זה לא גיבוי של פרויקטים: הקובץ אינו JSON תקין.',
+  'This is not a backup of projects.': 'זה לא גיבוי של פרויקטים.',
+  'This backup was made by a newer version of Bitwise. Update the app to read it.':
+    'הגיבוי הזה נוצר בגרסה חדשה יותר של Bitwise. כדי לקרוא אותו צריך לעדכן את האפליקציה.',
+  'A backup holds at most {most} projects.': 'גיבוי מכיל לכל היותר {most} פרויקטים.',
 }

@@ -501,6 +501,25 @@ reads as a clear shape.
 
 Status: done.
 
+## Phase HH: editing, saving and access
+
+Chosen by the owner from a list of suggestions (not the landscape phone, a
+QR code for sharing or screenshot tests).
+
+- **Editing.** Replace a part with another of its palette section, keeping
+  its place, parameters and the wires on pins of the same name; edit the
+  shared numbers and choices of several selected parts at once; copy the
+  selection or the circuit to the clipboard as a picture.
+- **Projects and saving.** The home screen finds projects by name and
+  orders them; a backup of every project in one file, and a restore that
+  adds beside them; keeping the open project saved to a file on the
+  computer until the tab closes.
+- **Access and look.** Colors safe for color blindness, with the top value
+  drawn heavier; the interface in four sizes, the canvases left alone; fit
+  and zoom to the selection glide instead of jumping.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

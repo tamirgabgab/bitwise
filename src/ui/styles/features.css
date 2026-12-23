@@ -134,14 +134,14 @@
 
   .commands {
     width: 560px;
-    margin-top: 12vh;
+    margin-top: calc(12vh / var(--ui-zoom));
     overflow: hidden;
   }
 
   .commands-box {
     display: flex;
     flex-direction: column;
-    max-height: min(70vh, 520px);
+    max-height: min(calc(70vh / var(--ui-zoom)), 520px);
   }
 
   .commands-field {
@@ -245,9 +245,9 @@
 
   /* A page over the whole window rather than a box: the app opens here. */
   .dialog.home {
-    width: 100vw;
+    width: calc(100vw / var(--ui-zoom));
     max-width: none;
-    height: 100vh;
+    height: calc(100vh / var(--ui-zoom));
     max-height: none;
     margin: 0;
     border: 0;
@@ -347,6 +347,19 @@
 
   .home-order select {
     padding: 0 4px;
+  }
+
+  /* Backing up every project, and bringing a backup back, under the projects. */
+  .home-backup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .home-backup-note {
+    color: var(--text-muted);
   }
 
   .home-none {
@@ -537,7 +550,7 @@
   }
 
   .versions-list {
-    max-height: min(56vh, 460px);
+    max-height: min(calc(56vh / var(--ui-zoom)), 460px);
     margin: 0;
     padding: 4px 12px 12px;
     overflow-y: auto;
@@ -667,7 +680,7 @@
   .news-list {
     display: grid;
     gap: 14px;
-    max-height: min(64vh, 560px);
+    max-height: min(calc(64vh / var(--ui-zoom)), 560px);
     margin: 0;
     padding: 14px 20px 4px;
     overflow-y: auto;
@@ -721,7 +734,7 @@
   }
 
   .history-list {
-    max-height: min(420px, 60vh);
+    max-height: min(420px, calc(60vh / var(--ui-zoom)));
     margin: 0;
     padding: 0 10px 12px;
     overflow-y: auto;
@@ -834,8 +847,8 @@
   }
 
   .verilog-input {
-    min-height: 30vh;
-    max-height: 60vh;
+    min-height: calc(30vh / var(--ui-zoom));
+    max-height: calc(60vh / var(--ui-zoom));
     line-height: 1.45;
     tab-size: 2;
     white-space: pre;
@@ -921,7 +934,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 4px 28px;
-    max-height: min(72vh, 640px);
+    max-height: min(calc(72vh / var(--ui-zoom)), 640px);
     padding: 12px 20px 18px;
     overflow-y: auto;
   }
@@ -1060,7 +1073,7 @@
   .tour-card {
     position: fixed;
     width: 300px;
-    max-width: calc(100vw - 16px);
+    max-width: calc(100vw / var(--ui-zoom) - 16px);
     padding: 16px;
     background: var(--surface);
     border: 1px solid var(--border);

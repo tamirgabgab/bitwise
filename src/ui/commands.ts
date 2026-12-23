@@ -8,6 +8,8 @@ import {
   SUB_TYPE,
   canPlace,
   canvasRuntime,
+  glideToFit,
+  glideZoom,
   restartSimulation,
   stepBack,
   stepSimulation,
@@ -23,14 +25,19 @@ import { startPresenting } from './presentation.ts'
 import { matchRank, matchesQuery, paletteSections, replacementsFor } from './paletteModel.ts'
 import { partHint, partName } from './parts.ts'
 import { replacePartWith } from './replacing.ts'
+import { UI_SIZES } from './uiSize.ts'
+import { canKeepFile, stopKeepingFile, useKeptFile } from './keptFile.ts'
 import {
   copyShareLink,
   exportCircuitSvg,
+  backUpProjects,
+  keepProjectInFile,
   copyCircuitPicture,
   exportCircuitPng,
   openLogisimFile,
   copyEmbedCode,
   printCircuit,
+  restoreBackup,
   exportCircuitVerilog,
   openExample,
   openLesson,
@@ -85,16 +92,16 @@ function titled(
   }
 }
 
-/** Zooms by a factor around the middle of the canvas. */
+/** Zooms by a factor around the middle of the canvas, in a short glide. */
 export function zoomAroundCenter(factor: number): void {
-  const center = canvasRuntime.current?.screenCenter() ?? { x: 0, y: 0 }
-  useEditor.getState().zoomAt(factor, center.x, center.y)
+  const size = canvasRuntime.current?.size() ?? { width: 0, height: 0 }
+  glideZoom(factor, size.width / 2, size.height / 2, size.width, size.height)
 }
 
-/** Shows the whole open circuit on the canvas. */
+/** Shows the whole open circuit on the canvas, in a short glide. */
 export function fitToScreen(): void {
   const size = canvasRuntime.current?.size()
-  if (size) useEditor.getState().fitToScreen(size.width, size.height)
+  if (size) glideToFit(size.width, size.height)
 }
 
 /** The commands as they stand now: what is on or off depends on the state. */
@@ -103,6 +110,7 @@ export function listCommands(): Command[] {
   const sim = useSim.getState()
   const chrome = useChrome.getState()
   const hasSelection = editor.selection.size > 0
+  const keptFile = useKeptFile.getState().name
   const hasParts = Object.keys(editor.doc.components).length > 0
   const zoom = editor.view.zoom
 
@@ -115,6 +123,42 @@ export function listCommands(): Command[] {
       detail: t('Your projects and the examples, with pictures'),
       keywords: 'home projects list switch rename duplicate copy delete library saved gallery',
       run: chrome.openHome,
+    },
+    ...(canKeepFile()
+      ? [
+          keptFile === null
+            ? {
+                id: 'file.keep',
+                group: t('File'),
+                ...titled(msg('Keep saving to a file')),
+                detail: t('Every change goes to a file on this computer until the tab closes'),
+                keywords: 'autosave auto save disk local file system sync',
+                run: () => void keepProjectInFile(),
+              }
+            : {
+                id: 'file.keep',
+                group: t('File'),
+                ...titled(msg('Stop saving to {name}'), { name: keptFile }),
+                keywords: 'autosave auto save disk local file system sync',
+                run: stopKeepingFile,
+              },
+        ]
+      : []),
+    {
+      id: 'file.backup',
+      group: t('File'),
+      ...titled(msg('Back up all projects')),
+      detail: t('One file with every project this browser keeps'),
+      keywords: 'backup export save all archive download',
+      run: backUpProjects,
+    },
+    {
+      id: 'file.restore',
+      group: t('File'),
+      ...titled(msg('Restore from a backup')),
+      detail: t('Adds the projects of a backup file beside the ones kept here'),
+      keywords: 'backup import load all archive bring back',
+      run: () => void restoreBackup(),
     },
     {
       id: 'file.versions',
@@ -550,6 +594,24 @@ export function listCommands(): Command[] {
       disabled: editor.canvasLook === look.id,
       run: () => editor.setCanvasLook(look.id),
     })),
+    ...UI_SIZES.filter((size) => size.id !== chrome.uiSize).map((size) => ({
+      id: `view.ui-size.${size.id}`,
+      group: t('View'),
+      ...titled(msg('Interface size: {size}'), { size: t(size.name) }, { size: size.name }),
+      detail: t('The bars, panels and windows, not the drawing'),
+      keywords: 'interface size scale zoom bigger smaller larger text font accessibility',
+      run: () => chrome.setUiSize(size.id),
+    })),
+    {
+      id: 'view.value-colors',
+      group: t('View'),
+      ...titled(
+        editor.valueColors === 'safe' ? msg('Use the project\'s wire colors') : msg('Use colors safe for color blindness'),
+      ),
+      detail: t('Colors that every kind of color vision tells apart, with the top value drawn heavier'),
+      keywords: 'color blind colorblind deuteranopia protanopia tritanopia accessibility palette vision',
+      run: () => editor.setValueColors(editor.valueColors === 'safe' ? 'standard' : 'safe'),
+    },
     {
       id: 'view.gates',
       group: t('View'),

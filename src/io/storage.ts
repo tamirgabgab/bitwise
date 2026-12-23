@@ -276,6 +276,24 @@ export function duplicateLocal(id: string, name: string): string | null {
   return done ? copy : null
 }
 
+/**
+ * Adds a project to the list without opening it, as a restored backup does,
+ * keeping when it was last saved. Returns its id, or null if storage is
+ * full or not working.
+ */
+export function addLocal(name: string, text: string, saved: number): string | null {
+  let id: string | null = null
+  const done = update((library, store) => {
+    id = newId(library)
+    store.setItem(textKey(id), text)
+    return {
+      ...library,
+      projects: [...library.projects, { id, name: name.slice(0, MAX_PROJECT_NAME), saved }],
+    }
+  })
+  return done ? id : null
+}
+
 /** Removes a project, and its versions, from the browser. If it was open, none is open after. */
 export function deleteLocal(id: string): boolean {
   return update((library, store) => {

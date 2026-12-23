@@ -16,7 +16,9 @@ import type { Challenge, Example, ProjectData } from '../editor/index.ts'
 import {
   LONG_LINK,
   MAX_FILE_LENGTH,
+  MAX_BACKUP_LENGTH,
   ProjectFileError,
+  addLocal,
   addVersion,
   chooseLocal,
   createLocal,
@@ -28,6 +30,8 @@ import {
   listLocal,
   listVersions,
   loadLocal,
+  makeBackup,
+  parseBackup,
   parseProject,
   pickTextFile,
   readLocal,
@@ -41,10 +45,11 @@ import {
   unpackShared,
   watchLocal,
 } from '../io/index.ts'
-import type { Library, PickedFile } from '../io/index.ts'
+import type { BackupEntry, Library, PickedFile } from '../io/index.ts'
 import { msg, t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { ask } from './dialogs.ts'
+import { keepFile, releaseKeptFile, useKeptFile, writeKeptFile } from './keptFile.ts'
 import { latestFirst } from './projectList.ts'
 import { toast } from './toasts.ts'
 
@@ -84,6 +89,7 @@ export function openProjectText(text: string): void {
 function saveNow(): void {
   forgetPendingSave()
   useStorage.setState({ ok: saveLocal(projectText()) })
+  if (useKeptFile.getState().name !== null) void writeKeptFile(projectText(true))
 }
 
 function saveSoon(): void {
@@ -203,6 +209,8 @@ async function openAsNew(base: string, what: string, apply: () => void): Promise
   )
   if (reuse) renameLocal(open, name)
   else if (createLocal(name) === null && !(await mayReplace(what))) return false
+  // The file being kept belongs to the project that was open.
+  releaseKeptFile()
   apply()
   saveNow()
   return true
@@ -249,6 +257,15 @@ export function goBackTo(versionId: string): boolean {
   saveNow()
   toast(t('Went back to “{name}”', { name: version.name }))
   return true
+}
+
+/**
+ * Asks for a file on this computer and writes the open project to it after
+ * every change, until the tab closes or another project opens.
+ */
+export function keepProjectInFile(): Promise<void> {
+  flush()
+  return keepFile(`${safeFileName(openName(), 'project')}.bitwise.json`, () => projectText(true))
 }
 
 /** Saves the project as a file on the user's computer. */
@@ -577,7 +594,9 @@ export async function switchProject(id: string): Promise<boolean> {
   chooseLocal(id)
   try {
     if (text === null) throw new Error('missing')
-    openProjectText(text)
+    const data = parseProject(text)
+    releaseKeptFile()
+    useEditor.getState().loadProject(data)
   } catch (error) {
     if (open !== null) chooseLocal(open)
     await ask({
@@ -613,7 +632,10 @@ export function duplicateProject(id: string): void {
 export async function deleteProject(id: string): Promise<void> {
   const name = nameOf(id)
   const wasOpen = id === listLocal().open
-  if (wasOpen) forgetPendingSave()
+  if (wasOpen) {
+    forgetPendingSave()
+    releaseKeptFile()
+  }
   deleteLocal(id)
   if (wasOpen) {
     const { projects } = listLocal()
@@ -625,4 +647,93 @@ export async function deleteProject(id: string): Promise<void> {
     }
   }
   toast(t('Deleted “{name}”', { name }))
+}
+
+/**
+ * Saves every project the browser keeps in one backup file: only the
+ * projects, not the circuit library, the challenges or the versions.
+ */
+export function backUpProjects(): void {
+  // The open project's copy should have the latest changes.
+  flush()
+  const entries: BackupEntry[] = []
+  for (const project of listLocal().projects) {
+    const text = readLocal(project.id)
+    if (text !== null) entries.push({ name: project.name, saved: project.saved, text })
+  }
+  if (entries.length === 0) {
+    toast(t('This browser keeps no project to back up yet.'))
+    return
+  }
+  const name = `bitwise-backup-${new Date().toISOString().slice(0, 10)}.json`
+  downloadText(name, makeBackup(entries))
+  toast(
+    entries.length === 1
+      ? t('Backed up one project as {name}', { name })
+      : t('Backed up {count} projects as {name}', { count: entries.length, name }),
+  )
+}
+
+/**
+ * Lets the user pick a backup file and adds its projects beside the ones
+ * the browser keeps. A project with the very same text as one kept already
+ * is not added twice, and nothing is deleted or replaced.
+ */
+export async function restoreBackup(): Promise<void> {
+  const file = await pickTextFile('.json', MAX_BACKUP_LENGTH)
+  if (!file) return
+  if (file.text === undefined) {
+    toast(t('The file is larger than {size} MB, more than a backup can be.', { size: MAX_BACKUP_LENGTH / 1_000_000 }))
+    return
+  }
+  const read = parseBackup(file.text)
+  if ('problem' in read) {
+    toast(read.problem)
+    return
+  }
+  flush()
+  const kept = new Set<string>()
+  for (const project of listLocal().projects) {
+    const text = readLocal(project.id)
+    if (text !== null) kept.add(text)
+  }
+  let added = 0
+  let same = 0
+  let full = false
+  for (const entry of read.projects) {
+    if (kept.has(entry.text)) {
+      same++
+      continue
+    }
+    if (addLocal(freshName(entry.name, listLocal().projects), entry.text, entry.saved) === null) {
+      full = true
+      break
+    }
+    kept.add(entry.text)
+    added++
+  }
+  toast(restoreSummary(added, same, read.unreadable, full))
+}
+
+/** What a restore did, in one sentence or two. */
+export function restoreSummary(added: number, same: number, unreadable: number, full: boolean): string {
+  const parts = [
+    added === 0
+      ? t('No project was added.')
+      : added === 1
+        ? t('Added one project.')
+        : t('Added {count} projects.', { count: added }),
+  ]
+  if (same > 0) {
+    parts.push(same === 1 ? t('One was here already.') : t('{count} were here already.', { count: same }))
+  }
+  if (unreadable > 0) {
+    parts.push(
+      unreadable === 1
+        ? t('One could not be read and was left out.')
+        : t('{count} could not be read and were left out.', { count: unreadable }),
+    )
+  }
+  if (full) parts.push(t('The browser’s storage is full; delete a project and restore again for the rest.'))
+  return parts.join(' ')
 }

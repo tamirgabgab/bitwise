@@ -7,6 +7,7 @@ import { t } from '../i18n/index.ts'
 import { useProgress } from './challengeProgress.ts'
 import { partName } from './parts.ts'
 import { openChallenge } from './persistence.ts'
+import { chromeLength } from './uiSize.ts'
 
 /**
  * The goal of the challenge level the open circuit was started for, with a
@@ -69,7 +70,11 @@ function useToastLift(bar: RefObject<HTMLElement | null>, shown: boolean): void 
     if (!shown || !element) return
     const root = document.documentElement
     const place = (): void => {
-      const lift = Math.max(TOAST_FOOT, Math.ceil(window.innerHeight - element.getBoundingClientRect().top + 8))
+      // The messages are magnified with the chrome: a length on the screen is divided by the zoom.
+      const lift = Math.max(
+        TOAST_FOOT,
+        Math.ceil(chromeLength(window.innerHeight - element.getBoundingClientRect().top + 8)),
+      )
       root.style.setProperty('--toast-lift', `${lift}px`)
     }
     place()

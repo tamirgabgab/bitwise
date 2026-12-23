@@ -59,8 +59,8 @@
     /* Over the short messages too: an open menu is what the user is looking at. */
     z-index: 40;
     width: 320px;
-    max-width: calc(100vw - 16px);
-    max-height: calc(100vh - 56px);
+    max-width: calc(100vw / var(--ui-zoom) - 16px);
+    max-height: calc(100vh / var(--ui-zoom) - 56px);
     padding: 4px;
     overflow-y: auto;
     background: var(--surface);
@@ -248,7 +248,7 @@
 
   .dialog {
     width: 400px;
-    max-width: calc(100vw - 32px);
+    max-width: calc(100vw / var(--ui-zoom) - 32px);
     padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
@@ -334,5 +334,19 @@
   .tool[aria-pressed='true'] {
     background: var(--hover);
     color: var(--accent);
+  }
+
+  /* ---- The interface size ----
+     Every piece of the chrome is magnified by --ui-zoom; the canvases (the
+     drawing, the overview map, the timing diagram, the laser) and the tour's
+     ring, which is placed on what it points at, keep their own size. A
+     window or menu inside a piece is magnified with it. */
+
+  .app > :not(.workspace, .timing, .tour),
+  .workspace > :not(.canvas-wrap),
+  .canvas-wrap > :not(canvas),
+  .timing > :not(.timing-body),
+  .tour-card {
+    zoom: var(--ui-zoom);
   }
 }

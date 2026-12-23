@@ -13,6 +13,8 @@
   /* ---- Top bar ---- */
 
   .topbar {
+    /* What the bar gives up is decided by its own width (screens.css). */
+    container: topbar / inline-size;
     display: flex;
     align-items: center;
     gap: 6px;

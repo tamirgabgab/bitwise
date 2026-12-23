@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { canvasHooks } from '../editor/index.ts'
 import { CanvasView } from './CanvasView.tsx'
 import { listenForChromeKeys, useChrome } from './chrome.ts'
@@ -17,6 +17,7 @@ import { TimingPanel } from './TimingPanel.tsx'
 import { ToastHost } from './ToastHost.tsx'
 import { Toolbar } from './Toolbar.tsx'
 import { Tour } from './Tour.tsx'
+import { applyUiSize } from './uiSize.ts'
 import { hasNews } from './whatsNew.ts'
 import './App.css'
 
@@ -28,6 +29,10 @@ let greeted = false
 export function App() {
   const settingsOpen = useChrome((state) => state.settingsOpen)
   const presenting = useChrome((state) => state.presenting)
+  const uiSize = useChrome((state) => state.uiSize)
+
+  // Before the first paint, so the chrome never shows at the wrong size.
+  useLayoutEffect(() => applyUiSize(uiSize), [uiSize])
 
   useEffect(() => listenForChromeKeys(), [])
   useEffect(() => listenForPresentation(), [])

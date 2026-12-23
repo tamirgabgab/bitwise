@@ -140,7 +140,7 @@ only.
   `CommandPalette`, `Keys`, `chrome`, `toasts`, `ToastHost`, `dialogs`,
   `DialogHost`, `presentation`, `LaserPointer`, `Tour`, `tour`,
   `CanvasView`, `Minimap`, `NameInput`, `useModal`, `panelSize`, `icons`,
-  `language`, `whatsNew`, `WhatsNewDialog`.
+  `language`, `whatsNew`, `WhatsNewDialog`, `uiSize`.
 - **parts:** parts and their properties: `src/ui/` `parts`, `Palette`,
   `paletteModel`, `PartPicker`, `Inspector`, `PartInspector`,
   `NoteInspector`, `SubInspector`, `WireInspector`, `ArrangePanel`,
@@ -155,7 +155,7 @@ only.
   `TimingPanel`, `TimingList`, `EmbedView`, `embed`, `InsideDialog`, `LibraryDialog`, `circuitLibrary`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
   `HomeScreen`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,
   `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`, `AssemblerDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeText`, `challengeProgress`,
-  `BaseCalculator`, `calculator`, `MachineEditor`, `persistence`,
+  `BaseCalculator`, `calculator`, `MachineEditor`, `persistence`, `keptFile`,
   `projectList`, `LazyOverlays`, `useResolvedTheme`.
 - **editor:** `src/editor` without the Verilog files, and `src/io`.
 - **hdl:** `src/editor/verilogParse.ts`, `verilogImport.ts` and

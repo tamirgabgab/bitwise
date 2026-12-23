@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { X, Z } from '../core/index.ts'
 import {
   DEFAULT_PALETTE,
+  SAFE_PALETTE,
+  SAFE_TOP_WEIGHT,
   contrastRatio,
   digitColor,
   gradientColor,
@@ -186,5 +188,39 @@ describe('makeValueStyle', () => {
   it('passes on whether digits are shown', () => {
     expect(makeValueStyle(settings({ showDigits: true }), light).showDigits).toBe(true)
     expect(makeValueStyle(settings(), light).showDigits).toBe(false)
+  })
+})
+
+describe('colors safe for color blindness', () => {
+  it('draws the top value heavier at any radix, and the others as usual', () => {
+    for (const radix of [2, 3, 5, 12]) {
+      const style = makeValueStyle(settings({ radix, classicColors: radix === 2 }), light, 'safe')
+      expect(style.wire(radix - 1, false).weight, `radix ${radix}`).toBe(SAFE_TOP_WEIGHT)
+      expect(style.wire(0, false).weight).toBe(1)
+    }
+    expect(makeValueStyle(settings(), light).wire(1, false).weight).toBe(1)
+  })
+
+  it('takes its own palette over the project\'s, and the theme\'s color for the top value at radix 2', () => {
+    const own = settings({ radix: 4, classicColors: false, palette: ['#000000', '#111111', '#222222', '#333333'] })
+    expect(digitColor(2, own, light, 'safe')).toBe(SAFE_PALETTE[2])
+    expect(digitColor(1, settings(), { ...light, signalSafeHigh: '#abcdef' }, 'safe')).toBe('#abcdef')
+    expect(digitColor(1, settings(), light, 'safe')).not.toBe(light.signalHigh)
+    expect(digitColor(0, settings(), light, 'safe')).toBe(light.signalLow)
+  })
+
+  it('keeps the values of a large radix in one gradient, apart from each other', () => {
+    const wide = settings({ radix: 16, classicColors: false })
+    const colors = Array.from({ length: 16 }, (_, digit) => digitColor(digit, wide, dark, 'safe'))
+    expect(new Set(colors).size).toBe(16)
+    expect(colors[0]).toBe('#440154')
+    expect(colors[15]).toBe('#fde725')
+  })
+
+  it('keeps floating, unknown and conflict told apart by their dashes, not their hue', () => {
+    const style = makeValueStyle(settings(), light, 'safe')
+    expect(style.wire(Z, false).dash.length).toBeGreaterThan(0)
+    expect(style.wire(X, false).dash.length).toBeGreaterThan(0)
+    expect(style.wire(1, true).weight).toBeGreaterThan(SAFE_TOP_WEIGHT)
   })
 })

@@ -9,6 +9,7 @@ import {
   wheelZoomFactor,
   screenToWorld,
   worldToScreen,
+  viewBetween,
   zoomAt,
 } from './view.ts'
 import type { View } from './view.ts'
@@ -147,5 +148,28 @@ describe('wheelZoomFactor', () => {
 
   it('keeps a touchpad smooth', () => {
     expect(wheelZoomFactor(4, 0, 800)).toBeCloseTo(Math.exp(-0.006))
+  })
+})
+
+describe('a move between two views', () => {
+  const from = { panX: 0, panY: 0, zoom: 1 }
+  const to = { panX: -320, panY: 160, zoom: 4 }
+
+  it('starts and ends on the two views', () => {
+    expect(viewBetween(from, to, 0, 800, 600)).toBe(from)
+    expect(viewBetween(from, to, 1, 800, 600)).toBe(to)
+  })
+
+  it('changes the zoom by the same factor in each step', () => {
+    expect(viewBetween(from, to, 0.5, 800, 600).zoom).toBeCloseTo(2)
+    expect(viewBetween(from, to, 0.25, 800, 600).zoom).toBeCloseTo(Math.SQRT2)
+  })
+
+  it('moves the middle of the canvas in a straight line', () => {
+    const a = screenToWorld(from, 400, 300)
+    const b = screenToWorld(to, 400, 300)
+    const half = screenToWorld(viewBetween(from, to, 0.5, 800, 600), 400, 300)
+    expect(half.x).toBeCloseTo((a.x + b.x) / 2)
+    expect(half.y).toBeCloseTo((a.y + b.y) / 2)
   })
 })

@@ -32,7 +32,7 @@
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100vw / var(--ui-zoom) - 24px);
     transform: translateX(-50%);
     pointer-events: none;
   }

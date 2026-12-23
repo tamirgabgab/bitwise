@@ -407,6 +407,17 @@ keeps text files LF in the repository.
   from the difference between the drawing before and after it ("Add AND",
   "Connect wire"), and `jumpHistory` goes straight to any step; the edit
   history window (`HistoryDialog.tsx`) lists them.
+- A part can be replaced by another of its palette section (`replace.ts`,
+  `replacementsFor` in `paletteModel.ts`; the gates of the kit for a gate):
+  from its menu, the inspector's Type field or the command search. It keeps
+  its place, turn, name, delay and every parameter the new type has; wires
+  stay on pins of the same name, the rest go, and a message counts them
+  (`replacing.ts`). One edit, named "Replace {old} with {new}".
+- With several parts selected, the inspector's arrange panel has the
+  numbers and choices they share (`SelectionFields.tsx`), within the range
+  every one of them allows; one that differs reads Mixed. A value set there
+  goes to each part that has it, in one edit (`setPartsParams`,
+  `setPartsDelay` in `document.ts`).
 - A part with no wires that is dropped onto a wire, by a drag or from the
   palette, goes into it (`splice.ts`): the side with a driver goes to an
   input, an output takes the rest. Only a wire of the width of its pins.
@@ -461,7 +472,9 @@ keeps text files LF in the repository.
   (`svgExport.ts`, one scene from `pictureOf`; the PNG is drawn on a real
   canvas at `PNG_SCALE`), saved through `downloadBlob` (`fileHooks.saveBytes`
   in the desktop app). Ctrl+P prints the circuit alone (`printCircuit`, a
-  `.print-sheet` picture; the chrome is hidden for print).
+  `.print-sheet` picture; the chrome is hidden for print). "Copy a picture"
+  (`copyCircuitPicture` in `persistence.ts`) puts a PNG of the selection,
+  or of the whole circuit, on the clipboard (`selectionDoc`).
 - The page to embed (`embed.ts`, `EmbedView.tsx`): a share link with
   `embed=1` (`copyEmbedCode` writes the frame) opens in `main.tsx` without
   the project list or persistence, on a canvas with `canvasMode.readOnly`:
@@ -547,6 +560,13 @@ keeps text files LF in the repository.
   `inStyle`, and shares its pins and bounds, so nothing moves.
   `canvasLooks.test.ts` reads `index.css` and checks every look's signal
   colors against its background.
+- Colors safe for color blindness (`valueColors`, `safe` or `standard`) are
+  an app preference too (`cedar-logic.value-colors`): `makeValueStyle` takes
+  `SAFE_PALETTE` (Okabe and Ito) over the project's palette, a gradient of
+  its own past ten values, and at radix 2 the theme's `--signal-safe-high`
+  for 1; the top value's wire is `SAFE_TOP_WEIGHT` heavier, so it reads
+  without its hue. Only the screen: an SVG picture keeps the project's
+  colors.
 - Canvas colors come from CSS variables in `src/index.css`. Amber is the
   only accent color; the other hues are reserved for signal values.
 - Keyboard shortcuts match on `event.code`, so they work on any layout.
@@ -579,8 +599,21 @@ keeps text files LF in the repository.
 - `useChrome` (`src/ui/chrome.ts`) holds what belongs to the app and not to
   the project: the open overlay (command search, shortcuts, tour, home,
   versions), presentation mode, folded
-  palette sections, parts used lately, the height of the timing panel and
-  whether the tour was shown. It is saved under its own storage key.
+  palette sections, parts used lately, the height of the timing panel,
+  whether the tour was shown, the home screen's order and the interface
+  size. It is saved under its own storage key.
+- The interface size (`uiSize.ts`: small, normal, large, larger; 90% to
+  130%) is `data-ui-size` on the page and `--ui-zoom` in CSS: every piece of
+  the chrome has `zoom` (`base.css`), the canvases never do. Zoom magnifies
+  viewport units too, so a `vh` or `vw` in the chrome styles is divided by
+  `--ui-zoom`, and a place measured on the screen for a magnified piece
+  goes through `chromeLength`. The top bar folds by its own width
+  (`@container topbar` in `screens.css`), so a larger size folds sooner.
+- Fit, zoom to the selection and the zoom buttons glide (`viewMotion.ts`,
+  `VIEW_MOTION_MS`, the zoom in equal factors and the middle of the canvas
+  in a straight line, `viewBetween`); the wheel, a drag, a pinch and opening
+  a circuit move at once, and so does everything under
+  `prefers-reduced-motion`. A move the hand interrupts gives way.
 - The slash key opens the command search as quick add (`quickAdd` in
   `useChrome`): it lists only commands with `place`, and puts the part at
   `canvasRuntime.pointerGrid()`, or mid-canvas when the pointer is away.
@@ -644,7 +677,9 @@ keeps text files LF in the repository.
   time after the screen shows and kept in memory. A picture is drawn for
   the box it is shown in (`fit`): writing too small there is left out and
   lines are heavier (`lineScale` on `SvgContext`); a project with no parts
-  says it is still empty.
+  says it is still empty. With more than one project it finds them by name
+  and orders them by the time saved or by name (`arrangeProjects` in
+  `projectList.ts`).
 - Presentation mode (`presentation.ts`, `useChrome.presenting`) hides the
   chrome with the `.presenting` class, asks for the browser's full screen,
   opens the steps when the circuit has some, and draws the pointer as an
@@ -711,6 +746,16 @@ keeps text files LF in the repository.
   each time the project is opened, and one before going back to an older
   version. At most `MAX_VERSIONS`, the oldest automatic ones going first;
   a full storage drops the oldest. Deleting a project deletes its versions.
+- A backup (`src/io/backup.ts`, from the home screen or the command search)
+  is one file with every project the browser keeps (`bitwise-backup`, its
+  own version; versions and app preferences are not in it). A restore reads
+  each project through `parseProject`, adds it beside the others under a
+  free name and skips one whose text is already kept; it replaces nothing.
+- Keeping saving to a file (`keptFile.ts`, the File menu, only where the
+  browser has `showSaveFilePicker` and never in the desktop app): every
+  save of the open project also writes the chosen file, the latest text
+  last, until the tab closes, another project opens or a write fails. The
+  status bar names the file.
 - TypeScript runs with `erasableSyntaxOnly`: no enums, namespaces or
   parameter properties. Use union types and `as const` objects.
 - Relative imports include the `.ts` / `.tsx` extension.

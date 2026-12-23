@@ -40,10 +40,15 @@ describe('canvas looks', () => {
       for (const signal of SIGNALS) {
         expect(contrastRatio(vars[signal], background), `${id} ${signal}`).toBeGreaterThanOrEqual(3)
       }
+      expect(contrastRatio(vars['signal-safe-high'], background), `${id} signal-safe-high`).toBeGreaterThanOrEqual(3)
       // No two signal colors may be mistaken for each other.
       for (const a of SIGNALS) {
         for (const b of SIGNALS) {
           if (a < b) expect(distance(vars[a], vars[b]), `${id} ${a}/${b}`).toBeGreaterThan(80)
+        }
+        // The safe top value stands in for signal-high, and must stand apart from the rest.
+        if (a !== 'signal-high') {
+          expect(distance(vars[a], vars['signal-safe-high']), `${id} ${a}/signal-safe-high`).toBeGreaterThan(80)
         }
       }
     }

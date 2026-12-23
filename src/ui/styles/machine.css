@@ -3,7 +3,7 @@
   /* ---- Machine editor: states as circles, rules as arrows, a panel beside ---- */
 
   .machine-editor {
-    width: min(1100px, calc(100vw - 32px));
+    width: min(1100px, calc(100vw / var(--ui-zoom) - 32px));
     max-width: none;
     overflow: hidden;
   }
@@ -11,7 +11,7 @@
   .machine-body {
     display: flex;
     flex-direction: column;
-    height: min(760px, calc(100vh - 48px));
+    height: min(760px, calc(100vh / var(--ui-zoom) - 48px));
   }
 
   .machine-main {
@@ -231,15 +231,15 @@
 
   @media (max-width: 640px) {
     .machine-editor {
-      width: 100vw;
-      height: 100dvh;
+      width: calc(100vw / var(--ui-zoom));
+      height: calc(100dvh / var(--ui-zoom));
       max-height: none;
       margin: 0;
       border-radius: 0;
     }
 
     .machine-body {
-      height: 100dvh;
+      height: calc(100dvh / var(--ui-zoom));
     }
 
     .machine-main {

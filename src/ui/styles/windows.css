@@ -4,14 +4,14 @@
   /* ---- Challenges (ChallengesDialog.tsx, ChallengeBar.tsx) ---- */
 
   .dialog.challenges {
-    width: min(600px, calc(100vw - 16px));
+    width: min(600px, calc(100vw / var(--ui-zoom) - 16px));
   }
 
   .challenges-body {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-height: min(78vh, 720px);
+    max-height: min(calc(78vh / var(--ui-zoom)), 720px);
     padding: 12px 18px 18px;
     overflow-y: auto;
   }
@@ -154,19 +154,19 @@
   /* ---- The test table of a circuit (TestsDialog.tsx) ---- */
 
   .dialog.tests {
-    width: min(640px, calc(100vw - 16px));
+    width: min(640px, calc(100vw / var(--ui-zoom) - 16px));
   }
 
   /* The assembler of a ROM or RAM (`AssemblerDialog.tsx`). */
   .dialog.assembler {
-    width: min(900px, calc(100vw - 16px));
+    width: min(900px, calc(100vw / var(--ui-zoom) - 16px));
   }
 
   .assembler-body {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 18px;
-    max-height: min(82vh, 760px);
+    max-height: min(calc(82vh / var(--ui-zoom)), 760px);
     padding: 12px 18px 18px;
     overflow-y: auto;
   }
@@ -265,7 +265,7 @@
 
   /* The circuit library (`LibraryDialog.tsx`). */
   .dialog.library {
-    width: min(560px, calc(100vw - 16px));
+    width: min(560px, calc(100vw / var(--ui-zoom) - 16px));
   }
 
   .library-body {
@@ -273,7 +273,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
-    max-height: min(78vh, 720px);
+    max-height: min(calc(78vh / var(--ui-zoom)), 720px);
     padding: 12px 18px 18px;
     overflow-y: auto;
   }
@@ -323,14 +323,14 @@
 
   /* The inside of one use of a named circuit (`InsideDialog.tsx`). */
   .dialog.inside {
-    width: min(960px, calc(100vw - 32px));
+    width: min(960px, calc(100vw / var(--ui-zoom) - 32px));
   }
 
   .inside-body {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-height: min(80vh, 780px);
+    max-height: min(calc(80vh / var(--ui-zoom)), 780px);
     padding: 12px 18px 18px;
     overflow-y: auto;
   }
@@ -352,7 +352,7 @@
   .inside-picture {
     display: block;
     max-width: 100%;
-    max-height: 60vh;
+    max-height: calc(60vh / var(--ui-zoom));
     margin-inline: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius-control);
@@ -370,7 +370,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-height: min(78vh, 720px);
+    max-height: min(calc(78vh / var(--ui-zoom)), 720px);
     padding: 12px 18px 18px;
     overflow-y: auto;
   }
@@ -447,7 +447,7 @@
   /* ---- Every part in one window (PartPicker.tsx) ---- */
 
   .part-picker {
-    width: min(560px, calc(100vw - 16px));
+    width: min(560px, calc(100vw / var(--ui-zoom) - 16px));
   }
 
   .part-picker-search {
@@ -455,7 +455,7 @@
   }
 
   .part-picker-list {
-    max-height: min(70vh, 620px);
+    max-height: min(calc(70vh / var(--ui-zoom)), 620px);
     padding: 4px 16px 16px;
     overflow-y: auto;
   }

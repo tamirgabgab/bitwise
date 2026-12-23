@@ -8,6 +8,7 @@ import { partName } from './parts.ts'
 import { copyCircuitPicture } from './persistence.ts'
 import { replacePartWith } from './replacing.ts'
 import { useSheet } from './sheet.ts'
+import { chromeLength, uiZoom } from './uiSize.ts'
 
 /** Gives a part a new name: its sheet opens on a phone, and the name field takes the focus. */
 function renamePart(id: string): void {
@@ -108,9 +109,11 @@ export function PartMenu() {
     { name: t('Delete'), keys: 'Delete', run: editor.deleteSelection },
   ]
   const rows = choosing ? choices : actions
-  // On the screen, beside the pointer: never off its edge.
-  const left = Math.max(8, Math.min(place.x, window.innerWidth - 248))
-  const top = Math.max(8, Math.min(place.y, window.innerHeight - 40 * rows.length - 16))
+  // On the screen, beside the pointer: never off its edge. The menu is
+  // magnified with the chrome, so a place on the screen is divided by the zoom.
+  const zoom = uiZoom()
+  const left = chromeLength(Math.max(8, Math.min(place.x, window.innerWidth - 8 - 240 * zoom)))
+  const top = chromeLength(Math.max(8, Math.min(place.y, window.innerHeight - (40 * rows.length + 16) * zoom)))
 
   return (
     <div

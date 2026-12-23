@@ -167,17 +167,20 @@ export { CANVAS_LOOKS, useEditor } from './store.ts'
 export type { CanvasLook, ProjectSettings, ThemeChoice } from './store.ts'
 export type { GateStyle } from './symbols.ts'
 export {
+  SAFE_PALETTE,
   digitColor,
   gradientColor,
   inkOn,
   makeValueStyle,
+  safeGradientColor,
   signalText,
   valueText,
 } from './valueStyle.ts'
-export type { ValueStyle } from './valueStyle.ts'
+export type { ValueColors, ValueStyle } from './valueStyle.ts'
 export { readCanvasTheme } from './theme.ts'
 export type { CanvasTheme } from './theme.ts'
 export { MAX_ZOOM, MIN_ZOOM, centerOn } from './view.ts'
+export { VIEW_MOTION_MS, glideToFit, glideZoom, moveView, viewAhead } from './viewMotion.ts'
 export { drawingProblems } from './problems.ts'
 export { describeCircuit } from './describe.ts'
 export type { Problem, ProblemKind } from './problems.ts'

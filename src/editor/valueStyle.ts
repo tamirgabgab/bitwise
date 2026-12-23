@@ -26,6 +26,42 @@ export const DEFAULT_PALETTE: readonly string[] = [
   '#ffffff',
 ]
 
+/**
+ * How values are colored on screen, a preference of the app: the project's
+ * own colors, or colors told apart by every kind of color vision, with the
+ * top value drawn heavier so it reads without hue at all.
+ */
+export type ValueColors = 'standard' | 'safe'
+
+/**
+ * Colors for the values 0 to 9 that eyes with any common kind of color
+ * blindness tell apart: the Okabe and Ito set (black, blue, vermilion,
+ * bluish green, yellow, reddish purple, orange, sky blue), then grey and white.
+ */
+export const SAFE_PALETTE: readonly string[] = [
+  '#14181b',
+  '#0072b2',
+  '#d55e00',
+  '#009e73',
+  '#f0e442',
+  '#cc79a7',
+  '#e69f00',
+  '#56b4e9',
+  '#999999',
+  '#ffffff',
+]
+
+/** Stops of the gradient past ten values in safe colors: dark blue through green to yellow. */
+const SAFE_GRADIENT: readonly string[] = ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725']
+
+/** How much heavier the top value's wire is in safe colors. */
+export const SAFE_TOP_WEIGHT = 1.7
+
+/** The color of the top value at radix 2 in safe colors, for a light or a dark canvas. */
+function safeHigh(theme: ValueTheme): string {
+  return theme.signalSafeHigh || (luminance(theme.background) > 0.4 ? '#c45500' : '#e69f00')
+}
+
 /** The part of the project settings that decides how values look. */
 export interface ValueSettings {
   readonly radix: number
@@ -45,6 +81,8 @@ export interface ValueTheme {
   readonly signalHigh: string
   readonly signalHiz: string
   readonly signalUnknown: string
+  /** The top value at radix 2 in safe colors; worked out from the background when missing. */
+  readonly signalSafeHigh?: string
 }
 
 function parseHex(color: string): [number, number, number] | undefined {
@@ -96,8 +134,25 @@ export function isClassic(settings: ValueSettings): boolean {
   return settings.radix === 2 && settings.classicColors
 }
 
+/** A color for position t (0 to 1) along the gradient of safe colors. */
+export function safeGradientColor(t: number): string {
+  const at = Math.min(1, Math.max(0, t)) * (SAFE_GRADIENT.length - 1)
+  const low = Math.min(SAFE_GRADIENT.length - 2, Math.floor(at))
+  return mixColor(SAFE_GRADIENT[low], SAFE_GRADIENT[low + 1], at - low)
+}
+
 /** The color of a digit from 0 to radix - 1. */
-export function digitColor(digit: number, settings: ValueSettings, theme: ValueTheme): string {
+export function digitColor(
+  digit: number,
+  settings: ValueSettings,
+  theme: ValueTheme,
+  colors: ValueColors = 'standard',
+): string {
+  if (colors === 'safe') {
+    if (isClassic(settings)) return digit === 0 ? theme.signalLow : safeHigh(theme)
+    if (settings.radix <= SAFE_PALETTE.length) return SAFE_PALETTE[digit] ?? theme.wire
+    return safeGradientColor(digit / (settings.radix - 1))
+  }
   if (isClassic(settings)) return digit === 0 ? theme.signalLow : theme.signalHigh
   if (settings.radix <= settings.palette.length) return settings.palette[digit] ?? theme.wire
   return gradientColor(digit / (settings.radix - 1))
@@ -185,7 +240,11 @@ export interface ValueStyle {
   bus(signal: Signal, conflict: boolean): WireLook
 }
 
-export function makeValueStyle(settings: ValueSettings, theme: ValueTheme): ValueStyle {
+export function makeValueStyle(
+  settings: ValueSettings,
+  theme: ValueTheme,
+  colors: ValueColors = 'standard',
+): ValueStyle {
   const classic = isClassic(settings)
   // Classic keeps CedarLogic's green and blue. With a palette those hues may
   // be digits, so floating and unknown wires fall back to the plain wire color.
@@ -196,15 +255,16 @@ export function makeValueStyle(settings: ValueSettings, theme: ValueTheme): Valu
   const looks: WireLook[] = []
   const lookOf = (digit: Digit): WireLook =>
     (looks[digit] ??= {
-      color: visibleColor(digitColor(digit, settings, theme), theme),
+      color: visibleColor(digitColor(digit, settings, theme, colors), theme),
       dash: [],
-      weight: 1,
+      // In safe colors the top value is heavier, so it reads without its hue.
+      weight: colors === 'safe' && digit === settings.radix - 1 ? SAFE_TOP_WEIGHT : 1,
     })
 
   return {
     showDigits: settings.showDigits,
     fill(digit) {
-      return digit >= 0 && digit < settings.radix ? digitColor(digit, settings, theme) : null
+      return digit >= 0 && digit < settings.radix ? digitColor(digit, settings, theme, colors) : null
     },
     text(digit) {
       return valueText(digit, settings)

@@ -10,6 +10,7 @@ import { swatchStyle } from './swatch.ts'
  */
 export function ValueLegend() {
   const settings = useEditor((state) => state.settings)
+  const colors = useEditor((state) => state.valueColors)
   const hasParts = useEditor((state) => Object.keys(state.doc.components).length > 0)
   if (settings.radix <= 2 || !hasParts) return null
 
@@ -17,7 +18,7 @@ export function ValueLegend() {
     <aside className="legend" aria-label={t('Wire colors')}>
       <ul className="legend-values">
         {Array.from({ length: settings.radix }, (_, digit) => (
-          <li key={digit} className="legend-chip" style={swatchStyle(settings, digit)}>
+          <li key={digit} className="legend-chip" style={swatchStyle(settings, digit, colors)}>
             {valueText(digit, settings)}
           </li>
         ))}

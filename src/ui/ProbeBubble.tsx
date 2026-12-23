@@ -14,6 +14,7 @@ import {
 import type { ProbedPin, ProjectSettings, Terminal } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { partTitle, pinName, portLabel } from './probeText.ts'
+import { chromeLength, uiZoom } from './uiSize.ts'
 
 /** The bubble is this wide at most, so it knows when to open to the left. */
 const WIDTH = 248
@@ -104,11 +105,13 @@ export function ProbeBubble() {
 
   const info = describeNode(at.terminal)
   const center = canvasRuntime.current?.screenCenter() ?? { x: 0, y: 0 }
+  // The bubble is magnified with the chrome, the canvas is not: a place on
+  // the canvas is divided by the zoom.
   const style: CSSProperties = {}
-  if (at.x + WIDTH + 24 > center.x * 2) style.right = center.x * 2 - at.x + 12
-  else style.left = at.x + 14
-  if (at.y > center.y * 1.4) style.bottom = center.y * 2 - at.y + 12
-  else style.top = at.y + 18
+  if (at.x + WIDTH * uiZoom() + 24 > center.x * 2) style.right = chromeLength(center.x * 2 - at.x + 12)
+  else style.left = chromeLength(at.x + 14)
+  if (at.y > center.y * 1.4) style.bottom = chromeLength(center.y * 2 - at.y + 12)
+  else style.top = chromeLength(at.y + 18)
   const pin = at.terminal.kind === 'pin' ? at.terminal : null
   // The pin under the pointer has a line of its own, so it is not listed again.
   const drivers = pin ? info.drivers.filter((driver) => driver !== info.here) : info.drivers

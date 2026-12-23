@@ -43,6 +43,7 @@ export type { SharedProject } from './shareLink.ts'
 export type { PickedFile } from './files.ts'
 export {
   MAX_PROJECT_NAME,
+  addLocal,
   chooseLocal,
   createLocal,
   deleteLocal,
@@ -57,6 +58,8 @@ export {
   watchLocal,
 } from './storage.ts'
 export type { Library, StoredProject } from './storage.ts'
+export { MAX_BACKUP_LENGTH, makeBackup, parseBackup } from './backup.ts'
+export type { BackupEntry } from './backup.ts'
 export {
   MAX_VERSION_NAME,
   addVersion,

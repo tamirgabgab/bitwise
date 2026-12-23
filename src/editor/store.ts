@@ -76,6 +76,7 @@ import {
 } from './subcircuit.ts'
 import type { Circuit, Circuits, LibraryMark } from './subcircuit.ts'
 import { DEFAULT_PALETTE } from './valueStyle.ts'
+import type { ValueColors } from './valueStyle.ts'
 import { DEFAULT_VIEW, fitView, zoomAt } from './view.ts'
 import type { View } from './view.ts'
 import { unbendWire } from './wireShape.ts'
@@ -141,6 +142,7 @@ function saveTheme(theme: ThemeChoice): void {
 
 const LOOK_KEY = 'cedar-logic.canvas-look'
 const GATES_KEY = 'cedar-logic.gates'
+const VALUE_COLORS_KEY = 'cedar-logic.value-colors'
 
 /** A preference of the app kept in the browser, or `fallback` when there is none. */
 function loadChoice<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
@@ -204,6 +206,8 @@ export interface EditorState {
   readonly theme: ThemeChoice
   /** How the canvases are painted. An app preference, like the theme. */
   readonly canvasLook: CanvasLook
+  /** How values are colored on screen: the project's colors, or ones safe for color blindness. */
+  readonly valueColors: ValueColors
   /** How gates are drawn. An app preference: pins stay where they are. */
   readonly gateStyle: GateStyle
   readonly settings: ProjectSettings
@@ -340,6 +344,7 @@ export interface EditorState {
   setPlacing(placing: Placing | null): void
   setTheme(theme: ThemeChoice): void
   setCanvasLook(look: CanvasLook): void
+  setValueColors(colors: ValueColors): void
   setGateStyle(style: GateStyle): void
   /**
    * Changes the radix. The kit changes with it if it does not fit the new
@@ -524,6 +529,7 @@ export const useEditor = create<EditorState>()((set, get) => {
     theme: loadTheme(),
     canvasLook: loadChoice(LOOK_KEY, ['classic', 'blueprint', 'chalk', 'scope'], 'classic'),
     gateStyle: loadChoice(GATES_KEY, ['ansi', 'iec'], 'ansi'),
+    valueColors: loadChoice(VALUE_COLORS_KEY, ['standard', 'safe'], 'standard'),
 
     setStepsOpen(stepsOpen) {
       set({ stepsOpen })
@@ -915,6 +921,11 @@ export const useEditor = create<EditorState>()((set, get) => {
       saveChoice(LOOK_KEY, canvasLook, 'classic')
       applyLook(canvasLook)
       set({ canvasLook })
+    },
+
+    setValueColors(valueColors) {
+      saveChoice(VALUE_COLORS_KEY, valueColors, 'standard')
+      set({ valueColors })
     },
 
     setGateStyle(gateStyle) {

@@ -1,8 +1,10 @@
-/* Smaller screens: what the top bar gives up, the palette as a strip, the phone. */
+/* Smaller screens: what the top bar gives up, the palette as a strip, the phone.
+   The top bar gives things up by its own width, less its padding, so a
+   larger interface size gives them up on a wider screen. */
 @layer components {
   /* ---- A laptop screen: the search button keeps its keys, not its word ---- */
 
-  @media (max-width: 1360px) {
+  @container topbar (max-width: 1340px) {
     .search-label {
       display: none;
     }
@@ -14,13 +16,13 @@
 
   /* ---- A smaller laptop: the name of the kit gives way, then the app's ---- */
 
-  @media (max-width: 1320px) {
+  @container topbar (max-width: 1300px) {
     .logic-kit {
       display: none;
     }
   }
 
-  @media (max-width: 1240px) {
+  @container topbar (max-width: 1220px) {
     /* Out of sight to make room for the tools, still read out as the heading. */
     .brand-name {
       position: absolute;
@@ -32,7 +34,7 @@
   }
 
   /* The wheel, a pinch and the keys still zoom; the readout and Fit stay. */
-  @media (max-width: 1180px) {
+  @container topbar (max-width: 1160px) {
     .zoom-group > .tool:nth-child(1),
     .zoom-group > .tool:nth-child(3) {
       display: none;
@@ -41,7 +43,7 @@
 
   /* ---- Mid-width screens: the top bar gives up what it can spare ---- */
 
-  @media (max-width: 1120px) {
+  @container topbar (max-width: 1100px) {
     .logic-kit,
     .search-label {
       display: none;
@@ -58,7 +60,7 @@
     display: none;
   }
 
-  @media (max-width: 1040px) {
+  @container topbar (max-width: 1020px) {
     .more-group {
       display: flex;
     }
@@ -68,6 +70,26 @@
     .zoom-group,
     .theme-group {
       display: none;
+    }
+  }
+
+  /* ---- A bar narrower than a phone's (a small phone, or a larger interface
+     size): the run button keeps its icon and the mark gives way, both still
+     read out ---- */
+
+  @container topbar (max-width: 360px) {
+    .run-label,
+    .brand {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .run {
+      min-width: 0;
+      padding-inline: 8px;
     }
   }
 
@@ -266,7 +288,7 @@
 
     /* On one line where they can, small, so the tabs under them stay in sight. */
     .toast {
-      max-width: calc(100vw - 32px);
+      max-width: calc(100vw / var(--ui-zoom) - 32px);
       padding-block: 1px;
       font-size: var(--text-sm);
     }
@@ -319,7 +341,8 @@
       max-width: 148px;
     }
 
-    .statusbar .cost {
+    .statusbar .cost,
+    .statusbar .kept-file {
       display: none;
     }
 

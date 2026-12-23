@@ -14,6 +14,8 @@ export interface CanvasTheme {
   readonly signalHigh: string
   readonly signalHiz: string
   readonly signalUnknown: string
+  /** The top value in the colors safe for color blindness. */
+  readonly signalSafeHigh: string
   /** The colors a lamp can be given, beside the color of its value (`color` 1 to 5). */
   readonly lamps: readonly string[]
 }
@@ -34,6 +36,7 @@ export function readCanvasTheme(element: Element): CanvasTheme {
     signalHigh: read('--signal-high'),
     signalHiz: read('--signal-hiz'),
     signalUnknown: read('--signal-unknown'),
+    signalSafeHigh: read('--signal-safe-high'),
     lamps: [1, 2, 3, 4, 5].map((index) => read(`--lamp-${index}`)),
   }
 }

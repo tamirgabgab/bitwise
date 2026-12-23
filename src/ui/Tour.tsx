@@ -4,6 +4,7 @@ import { useChrome } from './chrome.ts'
 import { TOUR_STEPS, placeCard } from './tour.ts'
 import type { Box } from './tour.ts'
 import { useModal } from './useModal.ts'
+import { chromeLength } from './uiSize.ts'
 
 /** Pixels the ring stands off the piece it is drawn around. */
 const RING = 4
@@ -72,7 +73,8 @@ function TourSteps() {
       <div
         ref={card}
         className="tour-card"
-        style={spot ? { left: spot.left, top: spot.top } : { visibility: 'hidden' }}
+        // The card is magnified with the chrome, the ring is not.
+        style={spot ? { left: chromeLength(spot.left), top: chromeLength(spot.top) } : { visibility: 'hidden' }}
       >
         <p className="tour-count">
           {t('Step {step} of {count}', { step: index + 1, count: TOUR_STEPS.length })}

@@ -12,9 +12,12 @@ import type { CanvasLook, GateStyle } from '../editor/index.ts'
 import { LANGUAGES, language, t } from '../i18n/index.ts'
 import type { Language } from '../i18n/index.ts'
 import { ask } from './dialogs.ts'
+import { useChrome } from './chrome.ts'
 import { chooseLanguage } from './language.ts'
 import { CloseIcon, ZoomInIcon, ZoomOutIcon } from './icons.tsx'
 import { hasOwnColors, swatchStyle, usesClassicColors } from './swatch.ts'
+import { UI_SIZES } from './uiSize.ts'
+import type { UiSize } from './uiSize.ts'
 
 /** Why a kit cannot be picked at this radix. */
 function unavailableReason(preset: GatePreset): string {
@@ -121,11 +124,14 @@ function KitSection() {
 
 function ColorSection() {
   const settings = useEditor((state) => state.settings)
+  const colors = useEditor((state) => state.valueColors)
   const { updateSettings, setPaletteColor, resetPalette } = useEditor.getState()
   const { radix, classicColors, palette } = settings
 
+  const safe = colors === 'safe'
   const classic = usesClassicColors(settings)
-  const editable = hasOwnColors(settings)
+  // The safe colors stand in for the project's own while they are chosen.
+  const editable = hasOwnColors(settings) && !safe
   const digits = Array.from({ length: radix }, (_, digit) => digit)
 
   return (
@@ -148,7 +154,7 @@ function ColorSection() {
             <label
               key={digit}
               className="swatch"
-              style={swatchStyle(settings, digit)}
+              style={swatchStyle(settings, digit, colors)}
               title={t('Color of value {value}', { value: text })}
             >
               {text}
@@ -160,7 +166,7 @@ function ColorSection() {
               />
             </label>
           ) : (
-            <span key={digit} className="swatch" style={swatchStyle(settings, digit)}>
+            <span key={digit} className="swatch" style={swatchStyle(settings, digit, colors)}>
               {text}
             </span>
           )
@@ -191,7 +197,10 @@ function ColorSection() {
           </button>
         </p>
       )}
-      {!classic && !editable && (
+      {safe && (
+        <p className="note">{t('Shown in the colors safe for color blindness, chosen under Canvas.')}</p>
+      )}
+      {!safe && !classic && !editable && (
         <p className="note">
           {t('Above {count} values the colors follow a gradient.', { count: palette.length })}
         </p>
@@ -222,7 +231,9 @@ function ColorSection() {
 function LookSection() {
   const look = useEditor((state) => state.canvasLook)
   const gates = useEditor((state) => state.gateStyle)
-  const { setCanvasLook, setGateStyle } = useEditor.getState()
+  const colors = useEditor((state) => state.valueColors)
+  const uiSize = useChrome((state) => state.uiSize)
+  const { setCanvasLook, setGateStyle, setValueColors } = useEditor.getState()
 
   return (
     <section>
@@ -250,6 +261,28 @@ function LookSection() {
         >
           <option value="ansi">{t('ANSI shapes')}</option>
           <option value="iec">{t('IEC boxes')}</option>
+        </select>
+      </div>
+      <label className="check" title={t('Colors that every kind of color vision tells apart, with the top value drawn heavier')}>
+        <input
+          type="checkbox"
+          checked={colors === 'safe'}
+          onChange={(event) => setValueColors(event.target.checked ? 'safe' : 'standard')}
+        />
+        {t('Colors safe for color blindness')}
+      </label>
+      <div className="field">
+        <label htmlFor="interface-size">{t('Interface size')}</label>
+        <select
+          id="interface-size"
+          value={uiSize}
+          onChange={(event) => useChrome.getState().setUiSize(event.target.value as UiSize)}
+        >
+          {UI_SIZES.map((choice) => (
+            <option key={choice.id} value={choice.id}>
+              {t(choice.name)}
+            </option>
+          ))}
         </select>
       </div>
       <div className="field">

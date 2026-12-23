@@ -120,3 +120,20 @@ export function wheelZoomFactor(deltaY: number, deltaMode: number, pageHeight: n
   const step = Math.max(-MAX_WHEEL_STEP, Math.min(MAX_WHEEL_STEP, pixels))
   return Math.exp(-step * 0.0015)
 }
+
+/**
+ * The view a part `t` (0 to 1) of the way from `from` to `to` on a canvas
+ * this size. The zoom changes by the same factor in each step and the point
+ * in the middle of the canvas moves in a straight line, so a move between
+ * two views reads as one camera move rather than a slide and a zoom.
+ */
+export function viewBetween(from: View, to: View, t: number, width: number, height: number): View {
+  if (t <= 0) return from
+  if (t >= 1) return to
+  const zoom = from.zoom * (to.zoom / from.zoom) ** t
+  const a = screenToWorld(from, width / 2, height / 2)
+  const b = screenToWorld(to, width / 2, height / 2)
+  const middle = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+  const scale = UNIT * zoom
+  return { zoom, panX: width / 2 - middle.x * scale, panY: height / 2 - middle.y * scale }
+}

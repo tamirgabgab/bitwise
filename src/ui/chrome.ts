@@ -3,6 +3,8 @@ import { canvasRuntime } from '../editor/index.ts'
 import type { Point } from '../editor/index.ts'
 import { withRecent } from './paletteModel.ts'
 import type { ProjectOrder } from './projectList.ts'
+import { isUiSize } from './uiSize.ts'
+import type { UiSize } from './uiSize.ts'
 import { LATEST_RELEASE } from './whatsNew.ts'
 
 /*
@@ -57,6 +59,8 @@ interface ChromeState {
   readonly seenRelease: string | null
   /** How the home screen orders the projects. */
   readonly projectOrder: ProjectOrder
+  /** How large the bars, panels and windows are drawn. */
+  readonly uiSize: UiSize
   /**
    * Presentation mode: the chrome is hidden, the canvas fills the screen and
    * the pointer is a laser. Not kept from one visit to the next.
@@ -105,11 +109,15 @@ interface ChromeState {
   noteUsed(type: string): void
   setTimingHeight(height: number | null): void
   setProjectOrder(order: ProjectOrder): void
+  setUiSize(size: UiSize): void
 }
 
 const KEY = 'cedar-logic.chrome'
 
-type Kept = Pick<ChromeState, 'collapsed' | 'recent' | 'timingHeight' | 'tourDone' | 'seenRelease' | 'projectOrder'>
+type Kept = Pick<
+  ChromeState,
+  'collapsed' | 'recent' | 'timingHeight' | 'tourDone' | 'seenRelease' | 'projectOrder' | 'uiSize'
+>
 
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 32) : []
@@ -128,19 +136,28 @@ function load(): Kept {
         tourDone: data.tourDone === true,
         seenRelease: typeof data.seenRelease === 'string' ? data.seenRelease.slice(0, 32) : null,
         projectOrder: data.projectOrder === 'name' ? 'name' : 'saved',
+        uiSize: isUiSize(data.uiSize) ? data.uiSize : 'normal',
       }
     }
   } catch {
     // Storage can be unavailable or hold something else; start fresh.
   }
-  return { collapsed: [], recent: [], timingHeight: null, tourDone: false, seenRelease: null, projectOrder: 'saved' }
+  return {
+    collapsed: [],
+    recent: [],
+    timingHeight: null,
+    tourDone: false,
+    seenRelease: null,
+    projectOrder: 'saved',
+    uiSize: 'normal',
+  }
 }
 
-function save({ collapsed, recent, timingHeight, tourDone, seenRelease, projectOrder }: Kept): void {
+function save({ collapsed, recent, timingHeight, tourDone, seenRelease, projectOrder, uiSize }: Kept): void {
   try {
     globalThis.localStorage?.setItem(
       KEY,
-      JSON.stringify({ collapsed, recent, timingHeight, tourDone, seenRelease, projectOrder }),
+      JSON.stringify({ collapsed, recent, timingHeight, tourDone, seenRelease, projectOrder, uiSize }),
     )
   } catch {
     // Not being able to remember the palette is harmless.
@@ -252,6 +269,10 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   setProjectOrder(projectOrder) {
     set({ projectOrder })
+    save(get())
+  },
+  setUiSize(uiSize) {
+    set({ uiSize })
     save(get())
   },
 }))

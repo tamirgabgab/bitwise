@@ -9,6 +9,7 @@ import { verilogCircuits } from '../editor/verilogImport.ts'
 import { XmlError, parseXml } from '../editor/xml.ts'
 import { ProjectFileError, parseProject, serializeProject } from '../io/index.ts'
 import { readShareFragment, unpackShared } from '../io/shareLink.ts'
+import { makeBackup, parseBackup } from '../io/backup.ts'
 
 /*
  * A file can come from anyone. These tests feed the readers thousands of
@@ -229,6 +230,26 @@ describe('the other readers against damaged input', () => {
       if ('circuits' in read) {
         const library = Object.fromEntries(read.circuits.map((circuit) => [circuit.id, circuit]))
         for (const circuit of read.circuits) new SimBridge().sync(circuit.doc, library)
+      }
+    }
+  })
+
+  it('read a damaged backup, or name a problem, and keep only projects the strict reader takes', () => {
+    const rand = random(7)
+    const backup = makeBackup(
+      SEEDS.slice(0, 4).map((data, index) => ({ name: `P${index}`, saved: 1000 + index, text: serializeProject(data) })),
+    )
+    for (let round = 0; round < ROUNDS / 4; round++) {
+      const text =
+        rand() < 0.5 ? damage(backup, rand) : JSON.stringify(mutate(JSON.parse(backup) as unknown, rand))
+      const read = parseBackup(text)
+      if ('problem' in read) {
+        expect(typeof read.problem).toBe('string')
+        continue
+      }
+      for (const project of read.projects) {
+        expect(() => parseProject(project.text)).not.toThrow()
+        expect(project.name.length).toBeGreaterThan(0)
       }
     }
   })

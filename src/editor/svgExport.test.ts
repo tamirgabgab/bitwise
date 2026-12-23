@@ -26,6 +26,7 @@ const THEME: CanvasTheme = {
   signalHigh: '#3b82f6',
   signalHiz: '#999999',
   signalUnknown: '#cc3333',
+  signalSafeHigh: '#c45500',
   lamps: ['#e00', '#0a0', '#ec0', '#36f', '#eee'],
 }
 

@@ -19,7 +19,7 @@
     /* The menus hang below the taller bar. */
     .menu {
       top: 56px;
-      max-height: calc(100vh - 66px);
+      max-height: calc(100vh / var(--ui-zoom) - 66px);
     }
 
     /* Every other target off the bar, too. */

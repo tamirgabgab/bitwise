@@ -54,6 +54,7 @@ import type { GateStyle } from './symbols.ts'
 import { makeValueStyle } from './valueStyle.ts'
 import type { ValueStyle } from './valueStyle.ts'
 import { UNIT, fitView, keepInSight, pinchView, screenToWorld, wheelZoomFactor } from './view.ts'
+import { glideToFit, moveView } from './viewMotion.ts'
 import { bendPoints, wirePath } from './wireLayout.ts'
 import { wireHandles } from './wireShape.ts'
 import { influenceCone } from './cone.ts'
@@ -241,7 +242,11 @@ export class CanvasController {
 
     this.cleanups.push(
       useEditor.subscribe((state, previous) => {
-        if (state.theme !== previous.theme || state.canvasLook !== previous.canvasLook) {
+        if (
+          state.theme !== previous.theme ||
+          state.canvasLook !== previous.canvasLook ||
+          state.valueColors !== previous.valueColors
+        ) {
           this.refreshTheme()
         }
         if (state.gateStyle !== previous.gateStyle) this.requestDraw()
@@ -332,7 +337,7 @@ export class CanvasController {
   /** The way values look now, rebuilt only when the settings or theme change. */
   private valueStyle(settings: ProjectSettings): ValueStyle {
     if (!this.style || this.styleSettings !== settings) {
-      this.style = makeValueStyle(settings, this.theme)
+      this.style = makeValueStyle(settings, this.theme, useEditor.getState().valueColors)
       this.styleSettings = settings
     }
     return this.style
@@ -577,7 +582,7 @@ export class CanvasController {
 
   /** Fits the view to what is selected, or to the whole circuit when nothing is. */
   private zoomToSelection(): void {
-    const { doc, selection, setView, fitToScreen } = useEditor.getState()
+    const { doc, selection } = useEditor.getState()
     const boxes = [...selection].flatMap((id) => {
       if (doc.components[id]) return [componentBounds(doc, id)!]
       const junction = doc.junctions[id]
@@ -587,7 +592,7 @@ export class CanvasController {
       return path ? [rectOfPoints(path)] : []
     })
     if (boxes.length === 0) {
-      fitToScreen(this.width, this.height)
+      glideToFit(this.width, this.height)
       return
     }
     const box = {
@@ -597,7 +602,8 @@ export class CanvasController {
       y1: Math.max(...boxes.map((each) => each.y1)),
     }
     // Room around it, so one small part does not fill the screen.
-    setView(fitView({ x0: box.x0 - 3, y0: box.y0 - 3, x1: box.x1 + 3, y1: box.y1 + 3 }, this.width, this.height))
+    const target = fitView({ x0: box.x0 - 3, y0: box.y0 - 3, x1: box.x1 + 3, y1: box.y1 + 3 }, this.width, this.height)
+    moveView(target, this.width, this.height)
   }
 
   /** Sends a key to the one selected keyboard, if one is selected. True when it took the key. */

@@ -171,7 +171,7 @@ export function TimingPanel() {
       }
       if (!look) {
         const theme = readCanvasTheme(canvas)
-        look = { theme, style: makeValueStyle(settings, theme) }
+        look = { theme, style: makeValueStyle(settings, theme, useEditor.getState().valueColors) }
       }
       const plain: ScopeView = { tickWidth, end, cursor: cursorRef.current, markers }
       const start = scopeStart(scene.time, width, plain)
@@ -213,7 +213,13 @@ export function TimingPanel() {
         if (state.revision !== previous.revision) request()
       }),
       useEditor.subscribe((state, previous) => {
-        if (state.theme !== previous.theme || state.canvasLook !== previous.canvasLook) newTheme()
+        if (
+          state.theme !== previous.theme ||
+          state.canvasLook !== previous.canvasLook ||
+          state.valueColors !== previous.valueColors
+        ) {
+          newTheme()
+        }
         else if (state.doc !== previous.doc) request()
       }),
     ]

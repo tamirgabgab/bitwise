@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { SUB_TYPE, clearHeat, drawingProblems, isAnnotation, useEditor, useSim, valueText } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
+import { useKeptFile } from './keptFile.ts'
 import { problemName } from './parts.ts'
 import { useStorage } from './persistence.ts'
 
@@ -21,6 +22,7 @@ export function StatusBar() {
     (state) => Object.values(state.doc.components).filter((part) => !isAnnotation(part.type)).length,
   )
   const wires = useEditor((state) => Object.keys(state.doc.wires).length)
+  const keptFile = useKeptFile((state) => state.name)
   const selected = useEditor((state) => state.selection.size)
   const isPlacing = useEditor((state) => state.placing !== null)
   const hasInput = useEditor((state) =>
@@ -127,6 +129,11 @@ export function StatusBar() {
             )}
           >
             {t('Never settles')}
+          </span>
+        )}
+        {keptFile !== null && (
+          <span className="kept-file" title={t('Every change goes to this file until the tab closes')}>
+            {t('Saving to {name}', { name: keptFile })}
           </span>
         )}
         <span>{t('{state}, tick {time}', { state, time })}</span>

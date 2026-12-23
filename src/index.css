@@ -48,6 +48,14 @@
     --signal-low: #16201c;
     --signal-hiz: #1f9d55;
     --signal-unknown: #2f6fed;
+    /* The top value in colors safe for color blindness. */
+    --signal-safe-high: #c45500;
+
+    /* How much the chrome is magnified: the interface size of the settings
+       (data-ui-size, ui/uiSize.ts). The canvases never are. A length in
+       viewport units inside the chrome is divided by it, because zoom
+       magnifies those too. */
+    --ui-zoom: 1;
 
     /* The type scale. Every size in the app is one of these five. */
     --text-sm: 12px;
@@ -63,6 +71,18 @@
     font-family: 'IBM Plex Sans', 'IBM Plex Sans Hebrew', system-ui, 'Segoe UI', sans-serif;
     font-size: var(--text-md);
     line-height: 1.4;
+  }
+
+  :root[data-ui-size='small'] {
+    --ui-zoom: 0.9;
+  }
+
+  :root[data-ui-size='large'] {
+    --ui-zoom: 1.15;
+  }
+
+  :root[data-ui-size='larger'] {
+    --ui-zoom: 1.3;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -86,6 +106,8 @@
       --signal-low: #7b8a85;
       --signal-hiz: #3ecf8e;
       --signal-unknown: #6b9bff;
+      /* The top value in colors safe for color blindness. */
+      --signal-safe-high: #e69f00;
     }
   }
 
@@ -109,6 +131,8 @@
     --signal-low: #7b8a85;
     --signal-hiz: #3ecf8e;
     --signal-unknown: #6b9bff;
+    /* The top value in colors safe for color blindness. */
+    --signal-safe-high: #e69f00;
   }
 
   /* Canvas looks: a choice of the app (`canvasLook` in the store), put on the
@@ -128,6 +152,8 @@
     --signal-low: #8fb0d4;
     --signal-hiz: #6ff0a8;
     --signal-unknown: #5fe1ff;
+    /* The top value in colors safe for color blindness. */
+    --signal-safe-high: #e69f00;
   }
 
   :root[data-canvas='chalk'] :is(.canvas, .minimap, .timing-body canvas) {
@@ -142,6 +168,8 @@
     --signal-low: #9aa69e;
     --signal-hiz: #b5f07c;
     --signal-unknown: #8ab4ff;
+    /* The top value in colors safe for color blindness. */
+    --signal-safe-high: #e69f00;
   }
 
   :root[data-canvas='scope'] :is(.canvas, .minimap, .timing-body canvas) {
@@ -156,6 +184,8 @@
     --signal-low: #2f8f55;
     --signal-hiz: #e8f56b;
     --signal-unknown: #6ba8ff;
+    /* The top value in colors safe for color blindness. */
+    --signal-safe-high: #e69f00;
   }
 
   :root[data-canvas] .minimap {

@@ -5,12 +5,14 @@ import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { BrandMark, CloseIcon, CopyIcon, DeleteIcon, NewIcon, OpenIcon, RenameIcon } from './icons.tsx'
 import {
+  backUpProjects,
   deleteProject,
   duplicateProject,
   openExample,
   openLesson,
   openProjectFile,
   renameProject,
+  restoreBackup,
   startNewProject,
   switchProject,
   useStorage,
@@ -219,6 +221,19 @@ function HomeBox({ close }: { close: () => void }) {
               )
             })}
           </ul>
+        )}
+        {ok && (
+          <div className="home-backup">
+            {library.projects.length > 0 && (
+              <button type="button" className="button" onClick={backUpProjects}>
+                {t('Back up all projects')}
+              </button>
+            )}
+            <button type="button" className="button" onClick={() => void restoreBackup()}>
+              {t('Restore from a backup')}
+            </button>
+            <span className="home-backup-note">{t('One file with every project kept here. A restore adds beside them and replaces nothing.')}</span>
+          </div>
         )}
         {!ok && (
           <p className="home-note home-warn">

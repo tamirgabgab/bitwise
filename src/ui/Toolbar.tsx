@@ -43,10 +43,13 @@ import {
   ZoomOutIcon,
 } from './icons.tsx'
 import { Keys } from './Keys.tsx'
+import { canKeepFile, stopKeepingFile, useKeptFile } from './keptFile.ts'
+import { chromeLength, uiZoom } from './uiSize.ts'
 import {
   copyShareLink,
   exportCircuitSvg,
   copyCircuitPicture,
+  keepProjectInFile,
   exportCircuitPng,
   openLogisimFile,
   copyEmbedCode,
@@ -105,7 +108,7 @@ function SimControls() {
         onClick={() => setRunning(!running)}
       >
         {running ? <PauseIcon /> : <PlayIcon />}
-        {running ? t('Pause') : t('Run')}
+        <span className="run-label">{running ? t('Pause') : t('Run')}</span>
       </button>
       <ToolButton
         label={
@@ -262,7 +265,9 @@ function useDropMenu() {
   /** Opens or closes the menu. The bar can scroll sideways on a phone, so the menu is placed on the screen. */
   const toggle = (): void => {
     const rect = button.current?.getBoundingClientRect()
-    setLeft(open || !rect ? null : Math.max(8, Math.min(rect.left, window.innerWidth - 328)))
+    // The menu is magnified with the bar, so a place on the screen is divided by the zoom.
+    const room = window.innerWidth - 8 - 320 * uiZoom()
+    setLeft(open || !rect ? null : chromeLength(Math.max(8, Math.min(rect.left, room))))
   }
   const onKeyDown = (event: ReactKeyboardEvent): void => {
     if (event.code === 'ArrowDown') step(1)
@@ -276,6 +281,7 @@ function useDropMenu() {
 /** Everything about the project as a whole, in a menu that drops from its button. */
 function FileMenu() {
   const { open, left, button, menu, pick, toggle, onKeyDown } = useDropMenu()
+  const keptFile = useKeptFile((state) => state.name)
 
   return (
     <>
@@ -316,6 +322,20 @@ function FileMenu() {
           />
           <MenuRow name={t('Open a Logisim file')} summary={t('A .circ file, as a new project')} onPick={pick(() => void openLogisimFile())} />
           <MenuRow name={t('Save the project as a file')} shortcut="Ctrl+S" onPick={pick(saveProjectFile)} />
+          {canKeepFile() &&
+            (keptFile === null ? (
+              <MenuRow
+                name={t('Keep saving to a file')}
+                summary={t('Every change goes to a file on this computer until the tab closes')}
+                onPick={pick(() => void keepProjectInFile())}
+              />
+            ) : (
+              <MenuRow
+                name={t('Stop saving to {name}', { name: keptFile })}
+                summary={t('The file keeps what it holds now')}
+                onPick={pick(stopKeepingFile)}
+              />
+            ))}
           <MenuRow name={t('Copy a link to this project')} onPick={pick(() => void copyShareLink())} />
           <MenuRow name={t('Copy code to embed this project in a web page')} onPick={pick(() => void copyEmbedCode())} />
           <MenuRow name={t('Export this circuit as an SVG picture')} onPick={pick(exportCircuitSvg)} />
