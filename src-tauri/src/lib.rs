@@ -3,7 +3,9 @@
 //! The web code does the work. This side only hands it the project file the
 //! app was opened with, by a double click on a `.bitwise` file or from the
 //! command line, and lets it pick, read and write files through the dialog
-//! and file system plugins.
+//! and file system plugins. The updater plugin finds a newer release on
+//! GitHub, checks its signature and installs it; the web code asks for it
+//! and offers the install, and the process plugin starts the app again.
 
 use serde::Serialize;
 use std::path::Path;
@@ -48,6 +50,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(Opened(Mutex::new(first)))
         .invoke_handler(tauri::generate_handler![opened_file])
         .build(tauri::generate_context!())

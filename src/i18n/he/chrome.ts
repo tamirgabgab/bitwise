@@ -55,6 +55,12 @@ export const chrome: Dictionary = {
   'VCD waves': 'גלי VCD',
   'Words of a memory': 'מילים של זיכרון',
   'Assembler program': 'תוכנית אסמבלר',
+  // desktop.ts: a newer release of the desktop app.
+  'Downloading Bitwise {version}…': 'מוריד את גרסה {version} של Bitwise…',
+  'The update could not be installed. Bitwise will offer it again at the next start.':
+    'לא ניתן היה להתקין את העדכון. Bitwise יציע אותו שוב בהפעלה הבאה.',
+  'Bitwise {version} is ready to install.': 'גרסה {version} של Bitwise מוכנה להתקנה.',
+  'Install and restart': 'התקנה והפעלה מחדש',
   // commands.ts
   File: 'קובץ',
   Edit: 'עריכה',

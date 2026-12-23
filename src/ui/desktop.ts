@@ -2,17 +2,23 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import { readTextFile, stat, writeFile, writeTextFile } from '@tauri-apps/plugin-fs'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { check } from '@tauri-apps/plugin-updater'
+import type { Update } from '@tauri-apps/plugin-updater'
 import { t } from '../i18n/index.ts'
 import { fileHooks } from '../io/index.ts'
 import type { PickedFile } from '../io/index.ts'
 import { openPickedProject } from './persistence.ts'
+import { toast } from './toasts.ts'
 
 /*
  * The window of the desktop app (`src-tauri`). Only the build for it loads
  * this module (`vite build --mode desktop`). Saving and opening go through
  * the system's own file dialogs to real files instead of downloads, a
  * project is saved as a `.bitwise` file, and the file the app was opened
- * with, by a double click, is opened as a project of the list.
+ * with, by a double click, is opened as a project of the list. A newer
+ * release, signed with the key whose public half the app carries, is
+ * offered once a start and installed only when the user says so.
  */
 
 /** The extension of a project file of the desktop app; the system opens it with the app. */
@@ -91,6 +97,34 @@ function openHanded(file: PickedFile): void {
   void openPickedProject(file)
 }
 
+/** How long after the start the app looks for a newer release, so the first screen comes first. */
+const UPDATE_DELAY = 5000
+
+/** Installs `update` and starts the app again on it. */
+async function install(update: Update): Promise<void> {
+  toast(t('Downloading Bitwise {version}…', { version: update.version }))
+  try {
+    await update.downloadAndInstall()
+    await relaunch()
+  } catch {
+    toast(t('The update could not be installed. Bitwise will offer it again at the next start.'))
+  }
+}
+
+/** Looks for a newer release and offers it. No network, or no release yet, says nothing. */
+async function offerUpdate(): Promise<void> {
+  try {
+    const update = await check()
+    if (!update) return
+    toast(t('Bitwise {version} is ready to install.', { version: update.version }), {
+      action: t('Install and restart'),
+      run: () => void install(update),
+    })
+  } catch {
+    // Offline, or the release has no update files: try again next time.
+  }
+}
+
 export function startDesktop(): void {
   fileHooks.save = (fileName, text) => void saveFile(fileName, text)
   fileHooks.saveBytes = (fileName, bytes) => void saveBytes(fileName, bytes)
@@ -100,4 +134,5 @@ export function startDesktop(): void {
   void invoke<PickedFile | null>('opened_file').then((file) => {
     if (file) openHanded(file)
   })
+  setTimeout(() => void offerUpdate(), UPDATE_DELAY)
 }

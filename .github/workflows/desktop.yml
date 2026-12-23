@@ -7,6 +7,13 @@ name: Desktop
 # with the installers attached; publish the draft by hand.
 # The installers are not signed, so Windows and macOS warn before the
 # first start.
+#
+# The updater: with the secret TAURI_SIGNING_PRIVATE_KEY (and its password,
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD) the build also makes the update
+# bundles, signs them, and a tag's release gets latest.json, which the app
+# reads at /releases/latest/download/latest.json once the release is
+# published. The public half of the key is in src-tauri/tauri.conf.json.
+# Without the secret the app builds as before, with no update bundles.
 
 on:
   push:
@@ -35,6 +42,9 @@ jobs:
           - os: ubuntu-22.04
             args: ''
     runs-on: ${{ matrix.os }}
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -53,6 +63,10 @@ jobs:
         with:
           workspaces: src-tauri -> target
       - run: npm ci
+      - name: Update bundles, when the signing key is there
+        if: env.TAURI_SIGNING_PRIVATE_KEY != ''
+        shell: bash
+        run: echo 'UPDATER_ARGS=--config src-tauri/tauri.updater.conf.json' >> "$GITHUB_ENV"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -61,7 +75,7 @@ jobs:
           releaseName: 'Bitwise ${{ github.ref_name }}'
           releaseBody: 'The desktop app. The installers are not signed: Windows and macOS ask before the first start.'
           releaseDraft: true
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
       - name: Keep the installers
         uses: actions/upload-artifact@v7
         with:
