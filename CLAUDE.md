@@ -35,6 +35,9 @@ The build uses relative paths (`base: './'`), so it works under that folder.
 `.github/workflows/desktop.yml` builds the desktop app for Windows, macOS and
 Linux on the same pushes, keeps the installers as an artifact of the run for
 two weeks, and drafts a release for a `v*` tag; publish the draft by hand.
+Old drafts are always deleted (the owner's rule), never a published
+release. A cloud session may not change releases, so it tells the owner
+which drafts to delete.
 The app updates itself (the updater plugin, offered by `desktop.ts` once a
 start): it reads `latest.json` from the latest published release and checks
 its signature against the public key in `tauri.conf.json`. CI makes and
