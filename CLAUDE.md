@@ -34,8 +34,14 @@ Every push to `main` that passes them all is published to GitHub Pages
 The build uses relative paths (`base: './'`), so it works under that folder.
 `.github/workflows/desktop.yml` builds the desktop app for Windows, macOS and
 Linux on the same pushes, keeps the installers as an artifact of the run for
-two weeks, and drafts a release for a `v*` tag. Only CI has Rust; nothing is
-built for the desktop locally. The version is the same in `package.json`,
+two weeks, and drafts a release for a `v*` tag; publish the draft by hand.
+The app updates itself (the updater plugin, offered by `desktop.ts` once a
+start): it reads `latest.json` from the latest published release and checks
+its signature against the public key in `tauri.conf.json`. CI makes and
+signs the update bundles only when the secret `TAURI_SIGNING_PRIVATE_KEY`
+(with `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) is set
+(`tauri.updater.conf.json`). Only CI has Rust; nothing is built for the
+desktop locally. The version is the same in `package.json`,
 `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. `.gitattributes`
 keeps text files LF in the repository.
 
@@ -302,7 +308,10 @@ keeps text files LF in the repository.
   address past the words reads X. A RAM writes `d` on the rising edge of
   `clk` while `we` is on (unattached, off), starts from the same words and
   goes back to them on a restart; `memory` in its `ComponentDef` gives the
-  inspector every word (`MemoryEditor.tsx`).
+  inspector every word (`MemoryEditor.tsx`). The words load from and save
+  to a file (`memoryFile.ts`): Logisim's "v2.0 raw" hex image and Intel
+  HEX, read with every checksum checked and every mistake named by line;
+  a load is one edit.
 - The assembler (`assembler.ts`, `AssemblerDialog.tsx`, opened from the
   words of a ROM or RAM): the part keeps `program` (its text and an
   `InstructionSet`; saved in both readers, `MAX_PROGRAM_LENGTH` and
@@ -313,7 +322,8 @@ keeps text files LF in the repository.
   character, a minus counting back from the top), `.org` and `.word`, and
   names every mistake with its line; "Assemble into the memory" is one edit
   (`setProgram`). `accumulatorSet` is the instruction set of the examples'
-  processors; the user can change the table.
+  processors; the user can change the table. The text opens from and
+  saves to an `.asm` file.
 - A state machine (`components/machine.ts`, type `fsm`): on the rising
   edge of `clk` it follows the first rule of its state whose conditions the
   inputs meet, and `reset` at the top value takes it at once to state 0,
@@ -494,7 +504,11 @@ keeps text files LF in the repository.
   program counter that loads on a jump, a ROM with its program, an ALU, an
   accumulator, a decoder of the instruction and a zero flag read from the
   accumulator. Their programs (LDI, JMP, JZ and the ALU's operations) are
-  assembled when the example is built, and a test runs each.
+  assembled when the example is built, and a test runs each. Two lessons
+  build on them: the assembler (a ROM read one address at a time, each
+  word cut into instruction and operand) and the processor with a Clock
+  switch for its clock (`processorCircuit` with `manual`), a step for each
+  rise and fall; a test walks the steps of each.
 - The meter board (`MeterBoard.tsx`) and the timing diagram's markers A and
   B live only for the session: the board in `session.ts` next to the
   watched wires, the markers in `TimingPanel`.
@@ -614,7 +628,12 @@ keeps text files LF in the repository.
   on a Linear base) that the UX skills and `ux-audit` read. Read it before
   changing UI, CSS or microcopy.
 - The home screen (`HomeScreen.tsx`, overlay `home`) is where every visit
-  but the first starts (the first starts with the tour). It lists the
+  but the first starts (the first starts with the tour), except the first
+  after a new release: that one starts at what it brought
+  (`WhatsNewDialog.tsx`, overlay `news`, the notes in `whatsNew.ts`,
+  newest first). `useChrome.seenRelease` keeps the release last shown; the
+  tour counts as having seen it. A release with notes adds an entry at the
+  top of `RELEASES`. It lists the
   projects the browser keeps and the examples, each with a picture
   (`Thumbnail.tsx`, from `projectSvg` in `svgExport.ts`), drawn one at a
   time after the screen shows and kept in memory.
@@ -649,6 +668,9 @@ keeps text files LF in the repository.
   file is read with `Object.hasOwn`, never `in`. SVG text goes through
   `escapeXml`. The built page carries a Content Security Policy
   (`src/csp.ts`): no inline script or style, nothing from another site.
+  `fileFuzz.test.ts` damages real projects, share links, XML, Logisim and
+  Verilog files with a seeded random source and checks that each reader
+  reads or refuses with its own error, and that what it reads runs.
 - The browser keeps a list of projects (`src/io/storage.ts`): an index under
   `cedar-logic.projects` and each project's text under its own key. New
   projects, opened files and examples join the list instead of replacing the

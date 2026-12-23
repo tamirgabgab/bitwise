@@ -463,6 +463,33 @@ The owner chose three ideas from a list of extensions, released together.
 
 Status: EE1 to EE4 done.
 
+## Phase FF: release 0.2.0, quality and reach
+
+The owner chose nine items from a list of suggestions, released together as
+version 0.2.0 of the site and the desktop app.
+
+- **FF1 and FF2, cleaner code.** The two old lint warnings are gone, and
+  `Inspector.tsx` is split by kind of part (`PartInspector`, `SubInspector`,
+  `NoteInspector`, `WireInspector`, `ArrangePanel`, `ChipLookPanel`, the
+  shared fields in `inspectorFields.tsx`); `Stepper` has a file of its own.
+- **FF3, styles in layers.** Cascade layers (`reset`, `base`, `components`,
+  `touch`) and `App.css` split by area into `src/ui/styles`; a comparison
+  of computed styles across 26 states of the app found no difference.
+- **FF4, fuzz tests.** Damaged projects, share links, XML, Logisim and
+  Verilog files: each reader reads or refuses with its own error.
+- **FF5, memory files.** A ROM's words in and out as a hex image or Intel
+  HEX, and the assembler's program as `.asm`.
+- **FF6, more of Logisim.** Circuits used inside others (classic,
+  Evolution and drawn looks) and splitters, both ways and in any spread.
+- **FF7, lessons.** The assembler, and the small processor stepped by hand.
+- **FF8, what is new.** A window a returning visitor sees once after a
+  release, with links to the new lessons and challenges.
+- **FF9, desktop updates.** The updater plugin with a signed `latest.json`
+  on the release, and version 0.2.0.
+
+Status: FF1 to FF9 done. The update bundles are made once the secret
+`TAURI_SIGNING_PRIVATE_KEY` is set in the repository.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)
