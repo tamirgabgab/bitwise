@@ -1,0 +1,591 @@
+/* What sits on the canvas or in the inspector: the overview map, short messages,
+   fields of the inspector, gate tables, truth tables, memory words, the probe. */
+@layer components {
+  /* ---- Overview map in the corner of the canvas ---- */
+
+  .minimap {
+    position: absolute;
+    inset-inline-end: 10px;
+    bottom: 10px;
+    z-index: 2;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-float);
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .minimap[hidden] {
+    display: none;
+  }
+
+  /* ---- Short messages above the status bar ---- */
+
+  .toasts {
+    position: fixed;
+    /* Raised above the challenge bar while one is shown (`ChallengeBar.tsx`). */
+    bottom: var(--toast-lift, 40px);
+    left: 50%;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 24px);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* Text and surface swap places, so a message stands out in both themes. */
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-block: 3px;
+    padding-inline: 14px 4px;
+    border: 1px solid var(--border);
+    background: var(--text);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-float);
+    color: var(--surface);
+    font-weight: 500;
+    pointer-events: auto;
+    animation: toast-in 140ms ease-out;
+  }
+
+  /* The one thing a message offers, on the dark of the message. */
+  .toast .toast-action {
+    border-color: color-mix(in srgb, currentColor 40%, transparent);
+    background: transparent;
+    color: inherit;
+  }
+
+  .toast .tool {
+    width: 28px;
+    height: 28px;
+  }
+
+  .toast .tool:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--surface) 22%, transparent);
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  .inspector h2 {
+    margin: 0 0 6px;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .inspector .stepper + .stepper {
+    margin-top: 4px;
+  }
+
+  .inspector .note {
+    max-width: 26ch;
+    margin: 4px 0 8px;
+  }
+
+  .inspector .note:last-child {
+    margin-bottom: 0;
+  }
+
+  .key-button {
+    min-width: 64px;
+    height: 28px;
+    padding: 0 10px;
+    font-weight: 500;
+  }
+
+  .inspector .field + .stepper,
+  .inspector .stepper + .field,
+  .inspector .field + .field,
+  .inspector .note + .field,
+  .inspector .probe-pins + .field {
+    margin-top: 6px;
+  }
+
+  .wire-reading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 6px;
+    color: var(--text-muted);
+  }
+
+  .wire-value,
+  .probe-value {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  /* ---- The table of a gate, beside the palette ---- */
+
+  .gate-table {
+    position: fixed;
+    z-index: 20;
+    padding: 8px 10px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-float);
+    pointer-events: none;
+    animation: probe-in 0.01s 0.35s both;
+  }
+
+  /* The table is a hover tip; a finger that taps a part would leave it standing over the strip. */
+  @media (hover: none) {
+    .gate-table {
+      display: none;
+    }
+  }
+
+  .gate-table-title {
+    margin: 0 0 6px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .gate-table table {
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gate-table th,
+  .gate-table td {
+    width: var(--cell);
+    height: var(--cell);
+    padding: 0;
+    text-align: center;
+  }
+
+  .gate-table th {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .gate-table td {
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .gate-table .gate-table-corner {
+    width: auto;
+    padding-inline-end: 4px;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  /* ---- Tables in the inspector: a table gate to fill in, a truth table to read ---- */
+
+  .inspector h3 {
+    margin: 12px 0 6px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .table-editor-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .table-editor table {
+    border-collapse: separate;
+    border-spacing: 1px;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table-editor th,
+  .table-editor td {
+    width: var(--cell);
+    height: var(--cell);
+    padding: 0;
+    text-align: center;
+  }
+
+  .table-editor th {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .table-editor .table-editor-corner {
+    width: auto;
+    padding-inline-end: 4px;
+    white-space: nowrap;
+  }
+
+  .table-cell {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--hover);
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  .table-cell:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  /* The answer the inputs point at right now. */
+  .table-cell.live {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  .truth-table-scroll {
+    max-height: 240px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+  }
+
+  .truth-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .truth-table th {
+    position: sticky;
+    top: 0;
+    padding: 3px 6px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .truth-table td {
+    padding: 1px 6px;
+    text-align: center;
+  }
+
+  /* A rule between the inputs and the outputs. */
+  .truth-table .last-in {
+    border-inline-end: 1px solid var(--border);
+  }
+
+  .truth-table .truth-out {
+    font-weight: 600;
+  }
+
+  .truth-expressions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .truth-expressions code {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .truth-expression-name {
+    margin-inline-end: 4px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .karnaugh {
+    margin-top: 8px;
+  }
+
+  .karnaugh summary {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .karnaugh .field {
+    margin-top: 6px;
+  }
+
+  .truth-table .karnaugh table {
+    width: auto;
+    margin-top: 6px;
+  }
+
+  .truth-table .karnaugh td,
+  .truth-table .karnaugh tbody th {
+    min-width: 22px;
+    padding: 2px 4px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .truth-table .karnaugh th {
+    position: static;
+    font-family: var(--font-mono);
+  }
+
+  .truth-table .karnaugh td.live {
+    background: var(--accent-soft);
+  }
+
+  .karnaugh-corner {
+    font-size: var(--text-sm);
+  }
+
+  /* ---- The words of a ROM or RAM ---- */
+
+  .memory-count {
+    margin-inline-start: 4px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .memory-scroll {
+    max-height: 240px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+  }
+
+  .memory-editor table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .memory-editor th {
+    padding: 2px 6px;
+    color: var(--text-muted);
+    font-weight: 500;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .memory-editor thead th {
+    position: sticky;
+    top: 0;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .memory-editor td {
+    padding: 1px 6px;
+  }
+
+  .memory-word {
+    width: auto;
+    height: 24px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+  }
+
+  .memory-word:hover,
+  .memory-word:focus {
+    border-color: var(--border);
+    background: var(--canvas-bg);
+  }
+
+  .memory-now {
+    color: var(--text-muted);
+  }
+
+  /* The word the address points at right now. */
+  .memory-editor tr.live {
+    background: var(--accent-soft);
+  }
+
+  .memory-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .memory-paste {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .memory-paste label {
+    color: var(--text-muted);
+  }
+
+  .memory-paste textarea {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    resize: vertical;
+  }
+
+  .memory-paste .note {
+    margin: 0;
+  }
+
+  .memory-paste-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* The row the inputs are on right now. */
+  .truth-table tr.live td {
+    background: var(--accent-soft);
+  }
+
+  /* ---- Probe: what the wire under the pointer carries ---- */
+
+  .probe {
+    position: absolute;
+    z-index: 3;
+    max-width: 248px;
+    padding: 7px 10px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-float);
+    font-size: var(--text-sm);
+    pointer-events: none;
+    /* It waits a moment, so sweeping the pointer across wires shows nothing. */
+    animation: probe-in 0.01s 0.3s both;
+  }
+
+  @keyframes probe-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .probe p {
+    margin: 0;
+  }
+
+  .probe-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--text-muted);
+  }
+
+  .probe-pin-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 0 0 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  /* What the part does is read first, so it is set in the body size. */
+  .inspector .part-hint {
+    max-width: none;
+    margin-top: -2px;
+    font-size: var(--text-md);
+    line-height: 1.45;
+  }
+
+  .part-values {
+    margin-top: 10px;
+  }
+
+  .probe-conflict {
+    margin-top: 4px;
+    color: var(--text);
+    font-weight: 600;
+    /* Thick and dashed, like a conflict on the canvas, with no hue. */
+    text-decoration: underline dashed 2px;
+    text-underline-offset: 3px;
+  }
+
+  .probe-note {
+    margin-top: 4px;
+    color: var(--text-muted);
+  }
+
+  .probe-pins {
+    margin: 5px 0 0;
+    padding: 5px 0 0;
+    border-top: 1px solid var(--border);
+    list-style: none;
+  }
+
+  .probe-pins li {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    color: var(--text-muted);
+  }
+
+  .probe-pin-value {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* What the wire carried lately: values in a row, each with the tick it began at. */
+  .probe-trail {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 4px;
+    color: var(--text-muted);
+  }
+
+  .probe-trail-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  .probe-trail-step {
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .probe-trail-step small {
+    margin-inline-start: 3px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+}

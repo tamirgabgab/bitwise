@@ -1,0 +1,404 @@
+/* Logic settings, the timing diagram and the status bar. */
+@layer components {
+  /* ---- Dialog: a question that has to be answered first ---- */
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dialog[open],
+    .inspector,
+    .toast {
+      animation: none;
+    }
+  }
+
+  /* ---- Logic settings ---- */
+
+  .settings {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    z-index: 5;
+    width: 348px;
+    max-width: calc(100% - 16px);
+    max-height: calc(100% - 16px);
+    padding: 10px 14px 14px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-float);
+  }
+
+  .settings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .settings h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .settings section {
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .settings h3 {
+    margin: 0 0 8px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .settings .field + .field {
+    margin-top: 8px;
+  }
+
+  .kits {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .kit {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+
+  .kit:hover {
+    background: var(--hover);
+  }
+
+  .kit:has(input:checked) {
+    background: var(--accent-soft);
+  }
+
+  .kit-off {
+    color: var(--text-faint);
+    cursor: default;
+  }
+
+  .kit-off:hover {
+    background: transparent;
+  }
+
+  .kit input,
+  .check input {
+    flex: none;
+    margin: 3px 0 0;
+    accent-color: var(--accent);
+  }
+
+  .kit-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .kit-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+
+  .kit-summary {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .kit-off .kit-summary {
+    color: var(--text-faint);
+  }
+
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .swatch {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  label.swatch {
+    cursor: pointer;
+  }
+
+  label.swatch:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .swatch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* ---- Timing diagram ---- */
+
+  .timing {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-height: 38vh;
+    background: var(--canvas-bg);
+    border-top: 1px solid var(--border);
+  }
+
+  .timing-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 2px;
+    padding-inline: 12px 6px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .timing-head h2 {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .timing-glitches {
+    flex: none;
+  }
+
+  .timing-glitches[aria-pressed='true'] {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  output.timing-span {
+    flex: none;
+  }
+
+  output.timing-span:empty {
+    display: none;
+  }
+
+  .timing-span {
+    flex: 1;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timing-markers {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timing-body {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .timing-body canvas {
+    display: block;
+    width: 100%;
+  }
+
+  /* The list view: a line per tick at which something changed. */
+  .timing-list {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .timing-list table {
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+  }
+
+  .timing-list th,
+  .timing-list td {
+    padding: 2px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .timing-list thead th {
+    position: sticky;
+    top: 0;
+    background: var(--canvas-bg);
+    color: var(--text);
+    font-family: inherit;
+    font-weight: 500;
+  }
+
+  .timing-list tbody th {
+    color: var(--text-faint);
+    font-weight: 400;
+  }
+
+  .timing-list td.changed {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* The top edge of the panel, wide enough to catch with the pointer. */
+  .panel-grip {
+    position: absolute;
+    top: -4px;
+    right: 0;
+    left: 0;
+    z-index: 4;
+    height: 8px;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+
+  .panel-grip::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: transparent;
+  }
+
+  .panel-grip:hover::after,
+  .panel-grip:focus-visible::after {
+    background: var(--accent);
+  }
+
+  .panel-grip:focus-visible {
+    outline: none;
+  }
+
+  .timing-empty {
+    margin: 0;
+    padding: 14px 12px;
+    color: var(--text-muted);
+  }
+
+  /* ---- Status bar ---- */
+
+  .statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 28px;
+    padding: 0 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .statusbar .hint {
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+  }
+
+  .statusbar .counts {
+    display: flex;
+    /* A button taller than the words, under a finger, keeps them on one line. */
+    align-items: center;
+    gap: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .statusbar .unsaved {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .statusbar .conflict {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: underline dashed 2px;
+    text-underline-offset: 3px;
+  }
+
+  .status-button {
+    padding: 0 4px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .status-button:hover,
+  .status-button[aria-pressed='true'] {
+    color: var(--text);
+    background: var(--hover);
+  }
+
+  .statusbar .stopped {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* The depth is a button: it marks the longest path on the canvas. */
+  .statusbar .cost-button {
+    height: 24px;
+    margin: 0 -6px;
+    padding: 0 6px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .statusbar .cost-button:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+
+  .statusbar .cost-button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+}

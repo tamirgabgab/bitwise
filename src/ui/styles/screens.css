@@ -1,0 +1,341 @@
+/* Smaller screens: what the top bar gives up, the palette as a strip, the phone. */
+@layer components {
+  /* ---- A laptop screen: the search button keeps its keys, not its word ---- */
+
+  @media (max-width: 1360px) {
+    .search-label {
+      display: none;
+    }
+
+    .tool-group {
+      padding: 0 6px;
+    }
+  }
+
+  /* ---- A smaller laptop: the name of the kit gives way, then the app's ---- */
+
+  @media (max-width: 1320px) {
+    .logic-kit {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1240px) {
+    /* Out of sight to make room for the tools, still read out as the heading. */
+    .brand-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  /* The wheel, a pinch and the keys still zoom; the readout and Fit stay. */
+  @media (max-width: 1180px) {
+    .zoom-group > .tool:nth-child(1),
+    .zoom-group > .tool:nth-child(3) {
+      display: none;
+    }
+  }
+
+  /* ---- Mid-width screens: the top bar gives up what it can spare ---- */
+
+  @media (max-width: 1120px) {
+    .logic-kit,
+    .search-label {
+      display: none;
+    }
+
+    .tool-group {
+      padding: 0 5px;
+    }
+  }
+
+  /* ---- A tablet: what does not fit goes into the More menu ---- */
+
+  .more-group {
+    display: none;
+  }
+
+  @media (max-width: 1040px) {
+    .more-group {
+      display: flex;
+    }
+
+    .transport > .tool,
+    .panel-group,
+    .zoom-group,
+    .theme-group {
+      display: none;
+    }
+  }
+
+  /* ---- Narrow screens: the palette becomes a strip above the canvas ---- */
+
+  @media (max-width: 640px) {
+    .topbar {
+      padding: 0 8px;
+    }
+
+    /* A phone keeps the file menu, undo, the run button and the More menu. */
+    .edit-group,
+    .find-group,
+    .transport > .speed {
+      display: none;
+    }
+
+    .spacer {
+      display: none;
+    }
+
+    .brand {
+      margin-inline-end: 8px;
+    }
+
+    /* Out of sight to make room for the tools, still read out as the heading. */
+    .brand-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .tool-group {
+      padding: 0 4px;
+    }
+
+    .workspace {
+      flex-direction: column;
+    }
+
+    .palette {
+      display: flex;
+      gap: 6px;
+      width: auto;
+      padding: 8px 12px;
+      overflow-x: auto;
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .palette h2 {
+      display: none;
+    }
+
+    /* The search stays at the start of the strip while the parts scroll past it. */
+    .palette-find {
+      position: sticky;
+      inset-inline-start: -12px;
+      z-index: 1;
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      width: 128px;
+      margin-block: -8px;
+      margin-inline-start: -12px;
+      padding-block: 8px;
+      padding-inline: 12px 6px;
+      background: var(--surface);
+      border-inline-end: 1px solid var(--border);
+    }
+
+    .palette-find .palette-search {
+      margin-bottom: 0;
+    }
+
+    .parts-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      background: var(--canvas-bg);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .inspector {
+      position: absolute;
+      inset-inline-end: 0;
+      bottom: 0;
+      inset-inline-start: 0;
+      z-index: 4;
+      width: auto;
+      max-height: 45%;
+      border-top: 1px solid var(--border);
+      border-inline-start: 0;
+      box-shadow: var(--shadow-float);
+      /* A sheet the width of the screen comes up from below, never from the side. */
+      animation-name: sheet-in;
+    }
+
+    /* Low until it is opened: only what is selected, so the canvas stays in sight. */
+    .inspector:not(.open) {
+      padding-bottom: 10px;
+    }
+
+    .inspector:not(.open) > :not(.sheet-head) {
+      display: none;
+    }
+
+    .inspector.open {
+      max-height: 60%;
+    }
+
+    .sheet-head {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      cursor: pointer;
+      /* A swipe on the head opens or closes the sheet instead of scrolling it. */
+      touch-action: none;
+    }
+
+    /* The grip that says the sheet can be pulled. */
+    .sheet-head::before {
+      position: absolute;
+      top: -6px;
+      inset-inline: 0;
+      width: 32px;
+      height: 4px;
+      margin-inline: auto;
+      border-radius: 2px;
+      background: var(--border);
+      content: '';
+    }
+
+    .inspector:not(.open) .sheet-head h2 {
+      margin: 0;
+    }
+
+    .sheet-head h2 {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sheet-head .connect-button {
+      flex: none;
+      height: 32px;
+      margin-bottom: 0;
+    }
+
+    .sheet-toggle {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      background: var(--canvas-bg);
+      color: var(--text);
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Up while it can open, down once it is open. */
+    .sheet-toggle[aria-expanded='false'] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .workspace:has(> .inspector) .settings {
+      inset-inline-end: 8px;
+    }
+
+    .minimap {
+      display: none;
+    }
+
+    /* Short messages drop from the top: at the bottom they would cover the sheet of a selected part. */
+    .toasts {
+      top: 60px;
+      bottom: auto;
+    }
+
+    /* On one line where they can, small, so the tabs under them stay in sight. */
+    .toast {
+      max-width: calc(100vw - 32px);
+      padding-block: 1px;
+      font-size: var(--text-sm);
+    }
+
+    /* Without headings the parts used lately would only show some parts twice. */
+    .palette section:has(> #palette-recent) {
+      display: none;
+    }
+
+    /* The strip has no headings to unfold a section with. */
+    .palette-grid[hidden] {
+      display: flex;
+    }
+
+    .search-label,
+    .search-button .keys {
+      display: none;
+    }
+
+    .topbar .search-button {
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+      border: 0;
+      background: transparent;
+    }
+
+    .palette-grid,
+    .palette-list {
+      display: flex;
+      flex-direction: row;
+      margin-bottom: 0;
+    }
+
+    .palette-note {
+      display: none;
+    }
+
+    .tabs {
+      padding: 0 8px;
+    }
+
+    .part {
+      flex: none;
+      width: 72px;
+    }
+
+    .part-circuit {
+      width: auto;
+      max-width: 148px;
+    }
+
+    .statusbar .cost {
+      display: none;
+    }
+
+    .statusbar .hint {
+      display: none;
+    }
+  }
+
+  /* The buttons for lining up and spacing several selected parts. */
+  .arrange {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 6px;
+  }
+
+  .inspector .arrange + .button {
+    margin-top: 4px;
+  }
+}

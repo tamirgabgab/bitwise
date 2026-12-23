@@ -1,0 +1,350 @@
+/* The app grid, the top bar, the transport, the search button and the circuit tabs. */
+@layer components {
+  .app {
+    display: grid;
+    /* minmax(0, ...) keeps wide content, like the palette strip on a phone,
+       from stretching the page past the screen. */
+    grid-template-columns: minmax(0, 1fr);
+    /* Bar, tabs, workspace, timing diagram (when open), status bar. */
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    height: 100%;
+  }
+
+  /* ---- Top bar ---- */
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    /* If there are ever more tools than the bar is wide, it scrolls sideways
+       instead of pushing the page out of the window. */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .topbar > * {
+    flex: none;
+  }
+
+  .topbar > .spacer {
+    flex: 1 0 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    margin-block: 0;
+    margin-inline: 0 10px;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* The name is English, so the mark comes before it in Hebrew too. */
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    direction: ltr;
+  }
+
+  /* Groups are told apart by the space between them, not by rules. */
+  .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+  }
+
+  .tool-group:last-child {
+    padding-inline-end: 0;
+  }
+
+  .zoom-readout {
+    width: auto;
+    min-width: 52px;
+    padding: 0 6px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .spacer {
+    flex: 1;
+  }
+
+  .speed {
+    height: 28px;
+    margin-inline-start: 4px;
+    padding: 0 4px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--canvas-bg);
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .logic-button {
+    display: flex;
+    gap: 8px;
+    width: auto;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    background: var(--canvas-bg);
+    white-space: nowrap;
+  }
+
+  .logic-button[aria-expanded='true'] {
+    border-color: var(--accent);
+  }
+
+  .logic-radix {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .logic-kit {
+    color: var(--text-muted);
+  }
+
+  /* ---- Buttons with words on them ---- */
+
+  /* ---- Menu that drops from a tool ---- */
+
+  /* ---- The transport: run, steps, restart and speed in one framed strip,
+     like the controls of a recorder. Run is the one amber thing in the bar. ---- */
+
+  .transport {
+    gap: 0;
+    height: 32px;
+    margin: 0 4px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--canvas-bg);
+    overflow: hidden;
+  }
+
+  .transport > * + * {
+    border-inline-start: 1px solid var(--border);
+  }
+
+  .transport .tool {
+    width: 30px;
+    height: 30px;
+    border-radius: 0;
+  }
+
+  .run {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 78px;
+    height: 30px;
+    padding-block: 0;
+    padding-inline: 8px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .run:hover {
+    background: var(--hover);
+  }
+
+  /* Running is the active state, so it is the one that carries amber. */
+  .run-on {
+    background: var(--accent-soft);
+  }
+
+  .run-on:hover {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .transport .speed {
+    height: 30px;
+    margin: 0;
+    padding: 0 6px;
+    border: 0;
+    border-inline-start: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* A finger needs a bigger target than a pointer: 40px in the bar. */
+  @media (pointer: coarse) {
+    .topbar {
+      height: 52px;
+    }
+
+    .topbar .tool {
+      width: 40px;
+      height: 40px;
+    }
+
+    .topbar .transport {
+      height: 42px;
+    }
+
+    .topbar .transport .tool,
+    .topbar .run,
+    .topbar .transport .speed {
+      height: 40px;
+    }
+
+    .topbar .menu-button,
+    .topbar .logic-button,
+    .topbar .zoom-readout {
+      width: auto;
+    }
+  }
+
+  /* ---- Keycaps ---- */
+
+  .shortcut .keys + .keys::before {
+    content: 'or';
+    margin-block: 0;
+    margin-inline: 1px 3px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  kbd {
+    min-width: 20px;
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* ---- The button that opens the command search ---- */
+
+  .search-button {
+    display: flex;
+    gap: 6px;
+    width: auto;
+    height: 28px;
+    padding-block: 0;
+    padding-inline: 8px 6px;
+    border: 1px solid var(--border);
+    background: var(--canvas-bg);
+    color: var(--text-muted);
+  }
+
+  .search-button:hover:not(:disabled) {
+    background: var(--canvas-bg);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .search-label {
+    margin-inline-end: 10px;
+  }
+
+  /* ---- Circuit tabs ---- */
+
+  .tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 32px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    display: flex;
+    flex: none;
+    align-items: center;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+  }
+
+  .tab-open {
+    border-bottom-color: var(--accent);
+    color: var(--text);
+  }
+
+  .tab-name {
+    height: 100%;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-control) var(--radius-control) 0 0;
+    background: transparent;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tab-name:hover {
+    background: var(--hover);
+  }
+
+  /* A name edited in place: a circuit tab, a project in the list. */
+  .name-input {
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: var(--text);
+    font: inherit;
+  }
+
+  .tab-input {
+    box-sizing: content-box;
+    height: 22px;
+    margin: 0 3px;
+    padding: 0 6px;
+    font-weight: 500;
+  }
+
+  .tab-close {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-block: 0;
+    margin-inline: -6px 2px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .tab-close:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+
+  .tab-close svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .tab-add {
+    flex: none;
+    align-self: center;
+    width: 26px;
+    height: 26px;
+    margin-inline-start: 2px;
+  }
+}

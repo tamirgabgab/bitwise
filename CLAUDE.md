@@ -250,7 +250,7 @@ keeps text files LF in the repository.
   strip, `.transport`. At 1040px and narrower the top bar folds what does
   not fit into the More menu (`MoreMenu`, the commands in `MORE_COMMANDS`);
   a phone keeps only File, undo, redo, run and More. Under `pointer: coarse` every target is at least
-  40px; those rules sit last in `App.css` so they win.
+  40px; those rules are the `touch` layer (`styles/touch.css`), the last, so they win.
 - A destructive action asks first and names what it destroys. Inside a
   dialog (the projects window) the question is asked in place, in the row,
   never as a second dialog.
@@ -544,7 +544,7 @@ keeps text files LF in the repository.
   on the page before anything is drawn, and a change draws the app again
   (`Root.tsx`, keyed by the language); the stores keep the project. The
   choice is in the settings and the command search.
-- Hebrew mirrors the chrome: `App.css` uses logical properties only
+- Hebrew mirrors the chrome: the styles use logical properties only
   (`inline-start`, `padding-inline`, ...), never left and right. The
   canvases do not turn (`direction: ltr`), and neither do media controls
   or values.
@@ -596,7 +596,14 @@ keeps text files LF in the repository.
   `drawValue` in `render.ts`, `VALUE_FONT` in `scopeRender.ts`. Both
   canvases redraw on `document.fonts` `loadingdone`.
 - Font sizes come from the four `--text-*` variables in `src/index.css`.
-  Do not write a pixel size in `App.css`.
+  Do not write a pixel size in the styles of `src/ui/styles`.
+- The styles are in cascade layers, in this order: `reset` (`index.css`:
+  the colors, fonts and bare elements), `base` (`styles/base.css`: tools,
+  buttons, menus, keycaps, steppers, fields, the dialog), `components`
+  (one file per area of the app, `styles/*.css`, in the order `App.css`
+  imports them) and `touch`. A later layer wins whatever the selectors, so
+  a part of the app styles a building block without raising specificity;
+  a new generic rule goes in `base`, everything else in its area's file.
 - `.ux-profile.md` at the root is the visual and copy standard ("Instrument",
   on a Linear base) that the UX skills and `ux-audit` read. Read it before
   changing UI, CSS or microcopy.

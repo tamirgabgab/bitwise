@@ -1,0 +1,12 @@
+/* Right to left. */
+@layer components {
+  /* ---- Right to left ---- */
+
+  /*
+   * A circuit reads from left to right in every language, and so do the
+   * canvases: their text is drawn the way it always is.
+   */
+  canvas {
+    direction: ltr;
+  }
+}

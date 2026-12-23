@@ -334,7 +334,7 @@ export async function exportCircuitPng(): Promise<void> {
 
 /**
  * Prints the open circuit: a picture of it alone on the page, the chrome
- * left out (`.print-sheet` in `App.css`).
+ * left out (`.print-sheet` in `styles/embed.css`).
  */
 export function printCircuit(): void {
   const svg = canvasRuntime.current?.svg()

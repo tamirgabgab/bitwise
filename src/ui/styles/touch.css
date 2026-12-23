@@ -1,0 +1,82 @@
+/* A finger needs 40px targets everywhere, not only in the bar. This layer comes
+   last, so these rules win over every other. */
+@layer touch {
+  /* A finger needs 40px targets everywhere, not only in the bar. Last in the
+     file, so it wins over each part's own size. */
+  @media (pointer: coarse) {
+    .problems-row,
+    .status-button,
+    .meter-close,
+    .sheet-toggle,
+    .sheet-head .connect-button {
+      min-height: 40px;
+    }
+
+    .meter-close {
+      min-width: 40px;
+    }
+
+    /* The menus hang below the taller bar. */
+    .menu {
+      top: 56px;
+      max-height: calc(100vh - 66px);
+    }
+
+    /* Every other target off the bar, too. */
+    .tool,
+    .button,
+    .tab-close,
+    .statusbar .cost-button {
+      min-width: 40px;
+      min-height: 40px;
+    }
+
+    .tabs {
+      height: 44px;
+    }
+
+    .palette-head,
+    .check {
+      min-height: 40px;
+    }
+
+    .stepper-input {
+      height: 40px;
+    }
+
+    .statusbar {
+      height: 40px;
+    }
+
+    /* No keyboard to press: keys show only in the list of shortcuts. */
+    .keys {
+      display: none;
+    }
+
+    .shortcuts .keys {
+      display: inline-flex;
+    }
+
+    .history-row {
+      min-height: 40px;
+    }
+
+    .machine-row input,
+    .machine-row select {
+      height: 40px;
+    }
+
+    .table-editor-scroll {
+      --cell: 40px !important;
+    }
+
+    .versions-save input,
+    .version {
+      min-height: 40px;
+    }
+
+    .memory-word {
+      min-height: 40px;
+    }
+  }
+}

@@ -1,65 +1,95 @@
-/* Right to left, things that move sideways move the other way. */
-:root[dir='rtl'] {
-  --inline-sign: -1;
-}
+/* The order of the layers of every style of the app. A later layer wins
+   over an earlier one whatever the selectors, so a generic rule in `base`
+   never beats the rule of a part of the app in `components`. */
+@layer reset, base, components, touch;
 
-:root {
-  /* The colors a lamp can be given: red, green, yellow, blue, white. */
-  --lamp-1: #e5484d;
-  --lamp-2: #30a46c;
-  --lamp-3: #f5c400;
-  --lamp-4: #3e7bfa;
-  --lamp-5: #f2f4f3;
-  color-scheme: light;
+/* The colors and fonts of the app, and the few rules for bare elements. */
+@layer reset {
+  /* Right to left, things that move sideways move the other way. */
+  :root[dir='rtl'] {
+    --inline-sign: -1;
+  }
 
-  /* App chrome */
-  --surface: #f4f6f5;
-  --border: #d0d8d4;
-  --hover: #e2e8e5;
-  --text: #16201c;
-  --text-muted: #55635e;
-  --text-faint: #9aa7a2;
+  :root {
+    /* The colors a lamp can be given: red, green, yellow, blue, white. */
+    --lamp-1: #e5484d;
+    --lamp-2: #30a46c;
+    --lamp-3: #f5c400;
+    --lamp-4: #3e7bfa;
+    --lamp-5: #f2f4f3;
+    color-scheme: light;
 
-  /* Canvas */
-  --canvas-bg: #fcfdfc;
-  --grid-dot: #c2cbc7;
-  --ink: #1c2925;
-  --part-fill: #ffffff;
-  --wire: #33433e;
+    /* App chrome */
+    --surface: #f4f6f5;
+    --border: #d0d8d4;
+    --hover: #e2e8e5;
+    --text: #16201c;
+    --text-muted: #55635e;
+    --text-faint: #9aa7a2;
 
-  /* The one accent: selection, hover and focus. Amber, because red, green
-     and blue are spoken for by the signal colors below. */
-  --accent: #b86e00;
-  --accent-soft: rgba(224, 150, 20, 0.26);
-  /* The one shadow, for floating layers only, always with a border. */
-  --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.07);
-  --radius-control: 4px;
-  --radius-panel: 6px;
+    /* Canvas */
+    --canvas-bg: #fcfdfc;
+    --grid-dot: #c2cbc7;
+    --ink: #1c2925;
+    --part-fill: #ffffff;
+    --wire: #33433e;
 
-  /* Signal colors follow the CedarLogic convention. */
-  --signal-high: #d92d34;
-  --signal-low: #16201c;
-  --signal-hiz: #1f9d55;
-  --signal-unknown: #2f6fed;
+    /* The one accent: selection, hover and focus. Amber, because red, green
+       and blue are spoken for by the signal colors below. */
+    --accent: #b86e00;
+    --accent-soft: rgba(224, 150, 20, 0.26);
+    /* The one shadow, for floating layers only, always with a border. */
+    --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.07);
+    --radius-control: 4px;
+    --radius-panel: 6px;
 
-  /* The type scale. Every size in the app is one of these five. */
-  --text-sm: 12px;
-  --text-md: 13px;
-  --text-lg: 15px;
-  --text-xl: 18px;
+    /* Signal colors follow the CedarLogic convention. */
+    --signal-high: #d92d34;
+    --signal-low: #16201c;
+    --signal-hiz: #1f9d55;
+    --signal-unknown: #2f6fed;
 
-  /* Values (signals, buses, stored digits) are set in Plex Mono, so a
-     changing readout keeps its width. It falls back to Plex Sans, never to a
-     system monospace. */
-  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans', 'IBM Plex Sans Hebrew', system-ui, sans-serif;
+    /* The type scale. Every size in the app is one of these five. */
+    --text-sm: 12px;
+    --text-md: 13px;
+    --text-lg: 15px;
+    --text-xl: 18px;
 
-  font-family: 'IBM Plex Sans', 'IBM Plex Sans Hebrew', system-ui, 'Segoe UI', sans-serif;
-  font-size: var(--text-md);
-  line-height: 1.4;
-}
+    /* Values (signals, buses, stored digits) are set in Plex Mono, so a
+       changing readout keeps its width. It falls back to Plex Sans, never to a
+       system monospace. */
+    --font-mono: 'IBM Plex Mono', 'IBM Plex Sans', 'IBM Plex Sans Hebrew', system-ui, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+    font-family: 'IBM Plex Sans', 'IBM Plex Sans Hebrew', system-ui, 'Segoe UI', sans-serif;
+    font-size: var(--text-md);
+    line-height: 1.4;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --surface: #131a17;
+      --border: #232e2a;
+      --hover: #1c2622;
+      --text: #e2eae7;
+      --text-muted: #8c9b96;
+      --text-faint: #53605b;
+      --canvas-bg: #0f1513;
+      --grid-dot: #28332f;
+      --ink: #d0dbd7;
+      --part-fill: #18211e;
+      --wire: #a3b4ae;
+      --accent: #f2b33d;
+      --accent-soft: rgba(242, 179, 61, 0.2);
+      --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.3);
+      --signal-high: #ff5c61;
+      --signal-low: #7b8a85;
+      --signal-hiz: #3ecf8e;
+      --signal-unknown: #6b9bff;
+    }
+  }
+
+  :root[data-theme='dark'] {
     color-scheme: dark;
     --surface: #131a17;
     --border: #232e2a;
@@ -80,104 +110,82 @@
     --signal-hiz: #3ecf8e;
     --signal-unknown: #6b9bff;
   }
-}
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --surface: #131a17;
-  --border: #232e2a;
-  --hover: #1c2622;
-  --text: #e2eae7;
-  --text-muted: #8c9b96;
-  --text-faint: #53605b;
-  --canvas-bg: #0f1513;
-  --grid-dot: #28332f;
-  --ink: #d0dbd7;
-  --part-fill: #18211e;
-  --wire: #a3b4ae;
-  --accent: #f2b33d;
-  --accent-soft: rgba(242, 179, 61, 0.2);
-  --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.3);
-  --signal-high: #ff5c61;
-  --signal-low: #7b8a85;
-  --signal-hiz: #3ecf8e;
-  --signal-unknown: #6b9bff;
-}
+  /* Canvas looks: a choice of the app (`canvasLook` in the store), put on the
+     page as data-canvas. They paint only the drawings (the canvas, the
+     overview map and the timing diagram), never the chrome, and they hold in
+     the light and the dark theme alike. Each keeps the meaning of the signal
+     colors: high warm, floating and unknown apart from the wires. */
+  :root[data-canvas='blueprint'] :is(.canvas, .minimap, .timing-body canvas) {
+    --canvas-bg: #13406e;
+    --grid-dot: #2c5d8f;
+    --ink: #e6f0fb;
+    --part-fill: #174a7e;
+    --wire: #b9d3ee;
+    --accent: #ffc24d;
+    --accent-soft: rgba(255, 194, 77, 0.25);
+    --signal-high: #ff7b7b;
+    --signal-low: #8fb0d4;
+    --signal-hiz: #6ff0a8;
+    --signal-unknown: #5fe1ff;
+  }
 
-/* Canvas looks: a choice of the app (`canvasLook` in the store), put on the
-   page as data-canvas. They paint only the drawings (the canvas, the
-   overview map and the timing diagram), never the chrome, and they hold in
-   the light and the dark theme alike. Each keeps the meaning of the signal
-   colors: high warm, floating and unknown apart from the wires. */
-:root[data-canvas='blueprint'] :is(.canvas, .minimap, .timing-body canvas) {
-  --canvas-bg: #13406e;
-  --grid-dot: #2c5d8f;
-  --ink: #e6f0fb;
-  --part-fill: #174a7e;
-  --wire: #b9d3ee;
-  --accent: #ffc24d;
-  --accent-soft: rgba(255, 194, 77, 0.25);
-  --signal-high: #ff7b7b;
-  --signal-low: #8fb0d4;
-  --signal-hiz: #6ff0a8;
-  --signal-unknown: #5fe1ff;
-}
+  :root[data-canvas='chalk'] :is(.canvas, .minimap, .timing-body canvas) {
+    --canvas-bg: #26332c;
+    --grid-dot: #3a4a41;
+    --ink: #eef1e8;
+    --part-fill: #2c3a33;
+    --wire: #c8d0c4;
+    --accent: #ffd166;
+    --accent-soft: rgba(255, 209, 102, 0.22);
+    --signal-high: #ff8a80;
+    --signal-low: #9aa69e;
+    --signal-hiz: #b5f07c;
+    --signal-unknown: #8ab4ff;
+  }
 
-:root[data-canvas='chalk'] :is(.canvas, .minimap, .timing-body canvas) {
-  --canvas-bg: #26332c;
-  --grid-dot: #3a4a41;
-  --ink: #eef1e8;
-  --part-fill: #2c3a33;
-  --wire: #c8d0c4;
-  --accent: #ffd166;
-  --accent-soft: rgba(255, 209, 102, 0.22);
-  --signal-high: #ff8a80;
-  --signal-low: #9aa69e;
-  --signal-hiz: #b5f07c;
-  --signal-unknown: #8ab4ff;
-}
+  :root[data-canvas='scope'] :is(.canvas, .minimap, .timing-body canvas) {
+    --canvas-bg: #04100a;
+    --grid-dot: #123222;
+    --ink: #7cf7a4;
+    --part-fill: #062014;
+    --wire: #3fbf73;
+    --accent: #ffcf4a;
+    --accent-soft: rgba(255, 207, 74, 0.2);
+    --signal-high: #ff6b6b;
+    --signal-low: #2f8f55;
+    --signal-hiz: #e8f56b;
+    --signal-unknown: #6ba8ff;
+  }
 
-:root[data-canvas='scope'] :is(.canvas, .minimap, .timing-body canvas) {
-  --canvas-bg: #04100a;
-  --grid-dot: #123222;
-  --ink: #7cf7a4;
-  --part-fill: #062014;
-  --wire: #3fbf73;
-  --accent: #ffcf4a;
-  --accent-soft: rgba(255, 207, 74, 0.2);
-  --signal-high: #ff6b6b;
-  --signal-low: #2f8f55;
-  --signal-hiz: #e8f56b;
-  --signal-unknown: #6ba8ff;
-}
+  :root[data-canvas] .minimap {
+    background: var(--canvas-bg);
+  }
 
-:root[data-canvas] .minimap {
-  background: var(--canvas-bg);
-}
+  * {
+    box-sizing: border-box;
+  }
 
-* {
-  box-sizing: border-box;
-}
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
 
-html,
-body,
-#root {
-  height: 100%;
-}
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--text);
+    overflow: hidden;
+  }
 
-body {
-  margin: 0;
-  background: var(--surface);
-  color: var(--text);
-  overflow: hidden;
-}
+  button {
+    font: inherit;
+    color: inherit;
+  }
 
-button {
-  font: inherit;
-  color: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
 }

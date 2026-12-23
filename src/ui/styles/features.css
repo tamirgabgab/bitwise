@@ -1,0 +1,1074 @@
+/* Steps, problems, command search, home screen, versions, presentation mode,
+   shortcuts, edit history, expressions, Verilog, the legend, the tour, the meter board. */
+@layer components {
+  /* ---- Presentation steps ---- */
+
+  .steps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding-block: 4px;
+    padding-inline: 12px 6px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .steps h2 {
+    margin-block: 0;
+    margin-inline: 0 6px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .steps-count {
+    min-width: 56px;
+    text-align: center;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .steps-label {
+    margin-inline-start: 6px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .steps-note {
+    flex: 1;
+    min-width: 160px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: inherit;
+    font: inherit;
+  }
+
+  .steps-hint {
+    flex: 1;
+    min-width: 200px;
+    margin: 0 6px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .steps .button:disabled {
+    color: var(--text-faint);
+    cursor: default;
+  }
+
+  /* ---- Problems: a strip under the canvas ---- */
+
+  .problems {
+    display: flex;
+    flex-direction: column;
+    max-height: 180px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .problems-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-block: 4px;
+    padding-inline: 12px 6px;
+  }
+
+  .problems-head h2 {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .problems-count {
+    flex: 1;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .problems-empty {
+    margin: 0;
+    padding: 0 12px 8px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .problems-list {
+    margin: 0;
+    padding: 0 0 4px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .problems-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    padding: 3px 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .problems-row:hover,
+  .problems-row:focus-visible {
+    background: var(--hover);
+  }
+
+  .problems-kind {
+    flex: none;
+    width: 64px;
+    color: var(--text-muted);
+  }
+
+  /* ---- Command search ---- */
+
+  .commands {
+    width: 560px;
+    margin-top: 12vh;
+    overflow: hidden;
+  }
+
+  .commands-box {
+    display: flex;
+    flex-direction: column;
+    max-height: min(70vh, 520px);
+  }
+
+  .commands-field {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .commands-field input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-lg);
+  }
+
+  .commands-field:focus-within {
+    /* The input itself draws no outline; the field's edge carries the focus. */
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .commands-field input::placeholder {
+    color: var(--text-faint);
+  }
+
+  .commands-list {
+    flex: 1;
+    min-height: 0;
+    padding: 4px;
+    overflow-y: auto;
+  }
+
+  .commands-group {
+    padding: 8px 10px 3px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .command {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 34px;
+    padding: 5px 10px;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+
+  .command[aria-selected='true'] {
+    background: var(--hover);
+    /* At the start of the line, which is the right in Hebrew. */
+    box-shadow: inset calc(2px * var(--inline-sign, 1)) 0 0 var(--accent);
+  }
+
+  .command[aria-disabled='true'] {
+    color: var(--text-faint);
+    cursor: default;
+  }
+
+  .command-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .command-title {
+    font-weight: 500;
+  }
+
+  .command-detail {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .command[aria-disabled='true'] .command-detail {
+    color: inherit;
+  }
+
+  .dialog .commands-empty {
+    margin: 0;
+    padding: 18px 12px;
+  }
+
+  /* ---- Projects kept in the browser ---- */
+
+  /* ---- Home screen ---- */
+
+  /* A page over the whole window rather than a box: the app opens here. */
+  .dialog.home {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .home-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 32px 32px;
+  }
+
+  .home-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .home-head h1 {
+    flex: 1;
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 600;
+  }
+
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .home-actions .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dialog .home-page h2 {
+    margin: 20px 0 10px;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+
+  .home-count {
+    margin-inline-start: 4px;
+    color: var(--text-muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .home-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .home-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+  }
+
+  .home-card:hover {
+    background: var(--hover);
+  }
+
+  .home-card.is-open {
+    border-color: var(--accent);
+  }
+
+  .home-open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 8px 6px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .thumb {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+  }
+
+  .thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .thumb-none {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .home-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .home-meta {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .home-name-input {
+    height: 32px;
+    margin: 0 8px 4px;
+    padding: 0 8px;
+    border-radius: var(--radius-control);
+  }
+
+  .home-tools {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
+    padding: 0 4px 4px;
+  }
+
+  .home-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px 8px;
+  }
+
+  .dialog .home-confirm p {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .dialog .home-note {
+    margin: 0;
+  }
+
+  .dialog .home-warn {
+    margin-top: 12px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  @media (max-width: 640px) {
+    .home-page {
+      padding: 16px;
+    }
+
+    /* The name and the way back on one line, the actions under them. */
+    .home-actions {
+      flex-basis: 100%;
+      order: 1;
+    }
+
+    .home-grid {
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    }
+  }
+
+  /* ---- Versions of a project ---- */
+
+  .versions {
+    width: 560px;
+  }
+
+  .versions-save {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 4px;
+  }
+
+  .versions-save label {
+    color: var(--text-muted);
+  }
+
+  .versions-save input {
+    flex: 1 1 160px;
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: inherit;
+    font: inherit;
+  }
+
+  .versions-save .button {
+    height: 32px;
+  }
+
+  .dialog p.versions-note {
+    margin: 0;
+    padding: 6px 20px 8px;
+    font-size: var(--text-sm);
+  }
+
+  .versions-list {
+    max-height: min(56vh, 460px);
+    margin: 0;
+    padding: 4px 12px 12px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .version {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 4px;
+    border-radius: var(--radius-control);
+  }
+
+  .version:hover {
+    background: var(--hover);
+  }
+
+  .version .thumb {
+    flex: none;
+    width: 88px;
+    margin: 0;
+  }
+
+  .version-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .version-name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .version-meta {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .version .button {
+    height: 28px;
+  }
+
+  .version-confirm {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .dialog .version-confirm p {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--text);
+  }
+
+  /* ---- Presentation mode ---- */
+
+  /* Only the canvas and the steps are left; the canvas takes the room. */
+  .app.presenting {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .presenting :is(.topbar, .tabs, .palette, .inspector, .settings, .statusbar, .timing, .problems, .minimap, .legend) {
+    display: none;
+  }
+
+  /* The laser is the pointer, so the system one goes. */
+  .presenting .canvas {
+    cursor: none !important;
+  }
+
+  .laser {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .present-exit {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    opacity: 0.55;
+  }
+
+  .present-exit:hover,
+  .present-exit:focus-visible {
+    opacity: 1;
+  }
+
+  /* ---- List of shortcuts ---- */
+
+  .shortcuts {
+    width: 720px;
+  }
+
+  .calculator {
+    width: 460px;
+  }
+
+  /* ---- Edit history ---- */
+
+  .history {
+    width: 380px;
+  }
+
+  .describe {
+    width: 480px;
+  }
+
+  .dialog p.describe-text {
+    margin: 0;
+    padding: 12px 20px;
+    line-height: 1.55;
+  }
+
+  .describe-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 20px 16px;
+  }
+
+  .describe-note {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .dialog p.history-note {
+    margin: 0;
+    padding: 10px 20px 8px;
+    font-size: var(--text-sm);
+  }
+
+  .history-list {
+    max-height: min(420px, 60vh);
+    margin: 0;
+    padding: 0 10px 12px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .history-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .history-row:hover {
+    background: var(--hover);
+  }
+
+  .history-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .history-row[aria-current='step'] {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  .history-row[data-undone] {
+    color: var(--text-faint);
+  }
+
+  .history-now {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  /* ---- Build from an expression ---- */
+
+  .expression {
+    width: 480px;
+  }
+
+  .expression-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 20px 4px;
+  }
+
+  .expression-label {
+    color: var(--text-muted);
+  }
+
+  .expression-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--text-md);
+    resize: vertical;
+  }
+
+  .expression .dialog-actions {
+    margin-top: 4px;
+    padding: 0 20px 16px;
+  }
+
+  .expression-input[aria-invalid='true'] {
+    border-color: var(--text);
+  }
+
+  .dialog p.expression-help,
+  .dialog p.expression-problem {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  .dialog p.expression-help {
+    color: var(--text-muted);
+  }
+
+  .dialog p.expression-problem {
+    min-height: 1.5em;
+    margin-bottom: 6px;
+  }
+
+  .expression-help code {
+    font-family: var(--font-mono);
+  }
+
+  /* ---- Build from Verilog ---- */
+
+  .verilog {
+    width: 680px;
+  }
+
+  .verilog-input {
+    min-height: 30vh;
+    max-height: 60vh;
+    line-height: 1.45;
+    tab-size: 2;
+    white-space: pre;
+  }
+
+  /* The file button stands apart, at the start of the row. */
+  .verilog-open {
+    margin-inline-end: auto;
+  }
+
+  .calc-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 20px 18px;
+  }
+
+  .calc-operands {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .calc-body .field input.calc-input {
+    width: 220px;
+    font-family: var(--font-mono);
+  }
+
+  .calc-input[aria-invalid='true'] {
+    border-color: var(--text);
+  }
+
+  .dialog p.calc-hint {
+    margin: 4px 0 0;
+    font-size: var(--text-sm);
+  }
+
+  .calc-results {
+    margin-top: 10px;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .calc-results th,
+  .calc-results td {
+    padding-block: 4px;
+    padding-inline: 0 12px;
+    text-align: start;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .calc-results thead th {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .calc-results tbody th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .calc-results td {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  .overlay-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 10px;
+    padding-inline: 20px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .overlay-head h2 {
+    margin: 0;
+  }
+
+  .shortcuts-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 4px 28px;
+    max-height: min(72vh, 640px);
+    padding: 12px 20px 18px;
+    overflow-y: auto;
+  }
+
+  .shortcuts h3 {
+    margin: 8px 0 4px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .shortcuts dl {
+    margin: 0;
+  }
+
+  .shortcut {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 5px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .shortcut dt {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    order: 2;
+    justify-content: flex-end;
+    max-width: 55%;
+    row-gap: 4px;
+  }
+
+  .shortcut dd {
+    margin: 0;
+  }
+
+  /* ---- Key to the wire colors, in the corner of the canvas ---- */
+
+  .legend {
+    position: absolute;
+    inset-inline-start: 10px;
+    bottom: 10px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 236px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-float);
+    font-size: var(--text-sm);
+    pointer-events: none;
+  }
+
+  .legend ul {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .legend-values {
+    gap: 3px;
+  }
+
+  .legend-chip {
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 3px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .legend-lines {
+    gap: 4px 10px;
+    color: var(--text-muted);
+  }
+
+  .legend-lines li {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .legend-line {
+    width: 18px;
+    border-top: 2px dashed var(--text);
+  }
+
+  .legend-unknown {
+    border-top-style: dotted;
+  }
+
+  .legend-conflict {
+    border-top-width: 4px;
+  }
+
+  /* ---- The tour of a first visit ---- */
+
+  .tour {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: var(--text);
+  }
+
+  .tour::backdrop {
+    background: none;
+  }
+
+  /* The ring leaves its piece clear and shades everything else. */
+  .tour-ring {
+    position: fixed;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-panel);
+    box-shadow: 0 0 0 200vmax rgba(10, 16, 14, 0.5);
+    pointer-events: none;
+  }
+
+  .tour-card {
+    position: fixed;
+    width: 300px;
+    max-width: calc(100vw - 16px);
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-float);
+  }
+
+  .tour-count {
+    margin: 0 0 4px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tour-card h2 {
+    margin: 0 0 6px;
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .tour-card p:not(.tour-count) {
+    margin: 0 0 14px;
+    color: var(--text-muted);
+  }
+
+  .tour-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tour-space {
+    flex: 1;
+  }
+
+  /* ---- The meter board: big readouts pinned to the corner of the canvas ---- */
+
+  .meters {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: calc(100% - 20px);
+    overflow-y: auto;
+  }
+
+  .meter {
+    min-width: 132px;
+    max-width: 220px;
+    padding: 6px 8px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-float);
+  }
+
+  .meter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .meter-name {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .meter-close {
+    width: 20px;
+    height: 20px;
+  }
+
+  .meter-value {
+    display: block;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* In conflict: the ink, underlined thick and dashed, as on the canvas. */
+  .meter[data-conflict] .meter-value {
+    text-decoration: underline dashed 2px;
+    text-underline-offset: 3px;
+  }
+
+  .meter-note {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  @media (max-width: 640px) {
+    .legend {
+      display: none;
+    }
+  }
+}

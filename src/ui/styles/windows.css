@@ -1,0 +1,489 @@
+/* Windows of their own: challenges, the test table, the assembler, the library,
+   the inside of a named circuit, every part, the head of the phone sheet. */
+@layer components {
+  /* ---- Challenges (ChallengesDialog.tsx, ChallengeBar.tsx) ---- */
+
+  .dialog.challenges {
+    width: min(600px, calc(100vw - 16px));
+  }
+
+  .challenges-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: min(78vh, 720px);
+    padding: 12px 18px 18px;
+    overflow-y: auto;
+  }
+
+  .challenges-note {
+    margin: 0 0 6px;
+    color: var(--text-muted);
+  }
+
+  .challenges-track {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .challenges-track h3 {
+    margin: 0;
+    font-size: var(--text-base);
+  }
+
+  .challenges-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .challenge {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .challenge-number {
+    flex: none;
+    width: 24px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .challenge-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .challenge-title {
+    font-weight: 600;
+  }
+
+  .challenge-goal,
+  .challenge-score {
+    color: var(--text-muted);
+  }
+
+  .challenge-locked .challenge-title,
+  .challenge-locked .challenge-number {
+    color: var(--text-muted);
+  }
+
+  .challenge-locked .challenge-title {
+    font-weight: 500;
+  }
+
+  /* A locked level has no button, only a quiet lock where the button would be. */
+  .challenge-lock {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    color: var(--text-muted);
+  }
+
+  /* The goal of the level being played, at the foot of the canvas, clear of the overview map. */
+  .challenge-bar {
+    position: absolute;
+    bottom: 10px;
+    inset-inline-start: 10px;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    max-width: min(520px, calc(100% - 220px));
+    padding: 8px 10px 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  .challenge-bar p {
+    margin: 0;
+  }
+
+  .challenge-bar-goal {
+    flex: 1 1 100%;
+  }
+
+  .challenge-bar-result {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .challenge-bar-result:empty {
+    display: none;
+  }
+
+  .challenge-bar-actions {
+    display: flex;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+
+  /* A miss is ink with the dashed underline of a conflict, never a signal color. */
+  .challenge-miss {
+    text-decoration: underline dashed;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 640px) {
+    /* On a phone the foot belongs to the inspector sheet. */
+    .challenge-bar {
+      top: 8px;
+      bottom: auto;
+      inset-inline: 8px;
+      max-width: none;
+    }
+  }
+
+  /* ---- The test table of a circuit (TestsDialog.tsx) ---- */
+
+  .dialog.tests {
+    width: min(640px, calc(100vw - 16px));
+  }
+
+  /* The assembler of a ROM or RAM (`AssemblerDialog.tsx`). */
+  .dialog.assembler {
+    width: min(900px, calc(100vw - 16px));
+  }
+
+  .assembler-body {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 18px;
+    max-height: min(82vh, 760px);
+    padding: 12px 18px 18px;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 720px) {
+    .assembler-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .assembler-code,
+  .assembler-set {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .assembler-set h3 {
+    margin: 0;
+    font-size: var(--text-base);
+  }
+
+  .assembler-text {
+    min-height: 240px;
+    overflow-x: auto;
+    /* A program keeps its columns: lines run on instead of wrapping. */
+    white-space: pre;
+  }
+
+  .assembler-errors {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .assembler-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .assembler-listing {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+  }
+
+  .assembler-listing table,
+  .assembler-instructions {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .assembler-listing th,
+  .assembler-instructions th {
+    position: sticky;
+    top: 0;
+    padding: 2px 6px;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-weight: 500;
+    text-align: start;
+  }
+
+  .assembler-listing td,
+  .assembler-instructions td {
+    padding: 2px 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .assembler-name,
+  .assembler-code-field {
+    width: 100%;
+    min-width: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: var(--text);
+    font: inherit;
+    direction: ltr;
+  }
+
+  .assembler-code-field {
+    width: 8ch;
+  }
+
+  /* The circuit library (`LibraryDialog.tsx`). */
+  .dialog.library {
+    width: min(560px, calc(100vw - 16px));
+  }
+
+  .library-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    max-height: min(78vh, 720px);
+    padding: 12px 18px 18px;
+    overflow-y: auto;
+  }
+
+  .library-list {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .library-entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .library-text {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .library-name {
+    color: var(--text);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .library-meta {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .library-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* The inside of one use of a named circuit (`InsideDialog.tsx`). */
+  .dialog.inside {
+    width: min(960px, calc(100vw - 32px));
+  }
+
+  .inside-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: min(80vh, 780px);
+    padding: 12px 18px 18px;
+    overflow-y: auto;
+  }
+
+  .inside-path {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+  }
+
+  .inside-path > * + *::before {
+    content: '›';
+    margin-inline-end: 6px;
+    color: var(--text-faint);
+  }
+
+  .inside-picture {
+    display: block;
+    max-width: 100%;
+    max-height: 60vh;
+    margin-inline: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    object-fit: contain;
+  }
+
+  .inside-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tests-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: min(78vh, 720px);
+    padding: 12px 18px 18px;
+    overflow-y: auto;
+  }
+
+  .tests-note {
+    color: var(--text-muted);
+  }
+
+  .tests-text {
+    width: 100%;
+    min-height: 160px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    resize: vertical;
+    /* Columns of values read left to right in either language. */
+    direction: ltr;
+    text-align: left;
+  }
+
+  .tests-text:focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .tests-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tests-summary {
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+
+  /* A failure is ink with the thick dashed underline of a conflict, never a signal color. */
+  .tests-error {
+    text-decoration: underline dashed;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .tests-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tests-rows li {
+    display: flex;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tests-pass {
+    color: var(--text-muted);
+  }
+
+  .tests-fail .tests-mark {
+    font-weight: 600;
+  }
+
+  /* ---- Every part in one window (PartPicker.tsx) ---- */
+
+  .part-picker {
+    width: min(560px, calc(100vw - 16px));
+  }
+
+  .part-picker-search {
+    margin: 12px 16px 4px;
+  }
+
+  .part-picker-list {
+    max-height: min(70vh, 620px);
+    padding: 4px 16px 16px;
+    overflow-y: auto;
+  }
+
+  .part-picker-list h3 {
+    margin: 12px 0 6px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .part-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 4px;
+  }
+
+  /* A button beside the title: connecting a part, disconnecting a wire. */
+  .inspector .connect-button {
+    margin-bottom: 8px;
+  }
+
+  /* The head of the sheet a phone shows (InspectorSheet.tsx); elsewhere just the heading. */
+  .sheet-head {
+    display: contents;
+  }
+
+  .sheet-toggle {
+    display: none;
+  }
+}

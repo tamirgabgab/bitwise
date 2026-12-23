@@ -1,0 +1,389 @@
+/* The workspace: palette, canvas, connecting by taps, the docked inspector. */
+@layer components {
+  /* ---- Workspace ---- */
+
+  .workspace {
+    position: relative;
+    display: flex;
+    min-height: 0;
+  }
+
+  .palette {
+    flex: none;
+    width: 188px;
+    padding: 12px 10px;
+    overflow-y: auto;
+    background: var(--surface);
+    border-inline-end: 1px solid var(--border);
+  }
+
+  .palette h2 {
+    margin: 0 0 6px;
+    padding: 0 2px;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .palette-search {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    margin-bottom: 12px;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--canvas-bg);
+    color: var(--text-muted);
+  }
+
+  .palette-search:focus-within {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .palette-search svg {
+    flex: none;
+  }
+
+  .palette-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+
+  .palette-search input::placeholder {
+    color: var(--text-faint);
+  }
+
+  /* A section heading that folds its section away. */
+  .palette-head {
+    display: flex;
+    align-items: center;
+    min-height: 24px;
+    gap: 5px;
+    width: calc(100% + 4px);
+    margin: -3px -2px;
+    padding: 3px 2px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: inherit;
+    font-weight: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .palette-head:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+
+  .palette-head .chevron {
+    flex: none;
+  }
+
+  .palette-head[aria-expanded='false'] .chevron {
+    transform: rotate(-90deg);
+  }
+
+  .palette-title {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .palette-count {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .palette section:has(> [hidden]) h2,
+  .palette section:has(> h2:only-child) h2 {
+    margin-bottom: 10px;
+  }
+
+  .palette-none .link {
+    display: block;
+    margin-top: 4px;
+  }
+
+  .palette-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  /* The class sets a display, so the attribute needs saying again. */
+  .palette-grid[hidden] {
+    display: none;
+  }
+
+  .part {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 5px 2px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: transparent;
+    font-size: var(--text-sm);
+    cursor: grab;
+    /* A finger swipes the palette; it picks a part up only after resting on it (placing.ts). */
+    touch-action: pan-x pan-y;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .part:hover {
+    border-color: var(--accent);
+    background: var(--hover);
+  }
+
+  .part canvas {
+    display: block;
+    width: 64px;
+    height: 40px;
+  }
+
+  .palette-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .part-circuit {
+    flex-direction: row;
+    gap: 6px;
+    padding: 6px 8px;
+    text-align: start;
+  }
+
+  .part-circuit svg {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  .part-circuit-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .part-off {
+    color: var(--text-faint);
+    cursor: default;
+  }
+
+  .part-off:hover {
+    border-color: var(--border);
+  }
+
+  .part-off svg {
+    color: var(--text-faint);
+  }
+
+  .palette-note {
+    margin: 0 2px 16px;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* In the window of every part it sits like any line of a dialog. */
+  .part-picker .palette-note {
+    margin: 0 0 6px;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ---- Connecting by taps: what the second tap will do (TapConnectBar.tsx) ---- */
+
+  .tap-connect {
+    position: absolute;
+    top: 8px;
+    inset-inline: 8px;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    max-width: 560px;
+    margin-inline: auto;
+    padding-block: 6px;
+    padding-inline: 12px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+
+  .tap-connect p {
+    flex: 1;
+    min-width: 180px;
+    margin: 0;
+  }
+
+  .tap-connect-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    order: 1;
+  }
+
+  /* The wires of a chosen pin, short, so the bar covers little of the drawing. */
+  .tap-connect-wires {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    order: 1;
+  }
+
+  .tap-connect-wire {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 10px 6px;
+  }
+
+  .canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    touch-action: none;
+  }
+
+  .canvas:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  .empty-hint {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    pointer-events: none;
+  }
+
+  /* Read out as the heading, left out of sight: the line below says it. */
+  .empty-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* One quiet line, on a clearing in the grid rather than on a card. */
+  .empty-line {
+    max-width: 72ch;
+    margin: 0;
+    padding: 6px 10px;
+    background: var(--canvas-bg);
+    color: var(--text-muted);
+    font-size: var(--text-md);
+    line-height: 1.5;
+    text-align: center;
+    pointer-events: auto;
+  }
+
+  .empty-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .empty-link:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  /* ---- Steppers: a value with a button on each side ---- */
+
+  .inspector .note.stepper-error {
+    max-width: none;
+    margin: 4px 0 0;
+    color: var(--ink);
+  }
+
+  .stepper-note {
+    margin-inline-start: 8px;
+    color: var(--text-muted);
+  }
+
+  /* ---- Inspector: the settings of the selected part ---- */
+
+  /* Docked on the right, and there only while something is selected. */
+  .inspector {
+    flex: none;
+    width: 256px;
+    padding: 12px 14px 14px;
+    overflow-y: auto;
+    background: var(--surface);
+    border-inline-start: 1px solid var(--border);
+    animation: inspector-in 140ms ease-out;
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes inspector-in {
+    from {
+      opacity: 0;
+      transform: translateX(calc(8px * var(--inline-sign, 1)));
+    }
+  }
+
+  /* The settings panel floats in the same corner: it steps aside. */
+  .workspace:has(> .inspector) .settings {
+    inset-inline-end: 264px;
+  }
+
+  /* The search of the palette; on a phone it holds a button for every part as well. */
+  .palette-find {
+    display: contents;
+  }
+
+  .parts-button {
+    display: none;
+  }
+
+  /* The menu of a part opens where it was asked for, not under the bar. */
+  .part-menu {
+    width: 240px;
+  }
+}
