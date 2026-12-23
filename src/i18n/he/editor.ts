@@ -16,8 +16,17 @@ export const editor: Dictionary = {
   'A wire of “{circuit}” has ends that cannot be read.': 'לחוט ב-“{circuit}” יש קצוות שאי אפשר לקרוא.',
   '“{part}” at {place} in “{circuit}”': '“{part}” במקום {place} ב-“{circuit}”',
   '{where} has a place that cannot be read.': 'ל-{where} יש מקום שאי אפשר לקרוא.',
-  '{where} uses one circuit inside another; that is not read yet. Build it again with a named circuit.':
-    '{where} משתמש במעגל בתוך מעגל אחר; זה עדיין לא נקרא. בנו אותו מחדש עם מעגל בעל שם.',
+  '{where} has {count} ends, more than are read.': 'ל-{where} יש {count} קצוות, יותר ממה שנקרא.',
+  '{where} sends a bit to an end it does not have.': '{where} שולח ביט לקצה שאין לו.',
+  '{where} is drawn in a way that is not read.': '{where} מצויר בצורה שלא נקראת.',
+  'The look of “{circuit}”': 'המראה של “{circuit}”',
+  '{where} has no anchor, so its pins cannot be placed.': 'ל-{where} אין עוגן, ולכן אי אפשר למקם את הפינים שלו.',
+  '{where} has a pin that is not in the circuit.': 'ב-{where} יש פין שאינו במעגל.',
+  '{where} is a look that is not read; give the circuit the classic or the Evolution look.':
+    '{where} הוא מראה שלא נקרא; תנו למעגל את המראה הקלאסי או את מראה Evolution.',
+  'A splitter at {place} in “{circuit}” is driven from both sides; that is not read.':
+    'מפצל במקום {place} ב-“{circuit}” מוזן משני הצדדים; זה לא נקרא.',
+  '“{circuit}” is used inside itself, through the circuits it uses.': '“{circuit}” משמש בתוך עצמו, דרך המעגלים שהוא משתמש בהם.',
   '{where} is a part this app does not read from Logisim.': '{where} הוא רכיב שהאפליקציה לא קוראת מ-Logisim.',
   '“{circuit}” has more parts than a drawing can hold.': 'ב-“{circuit}” יש יותר רכיבים ממה ששרטוט יכול להכיל.',
   '“{circuit}” reaches further than a drawing can.': '“{circuit}” משתרע רחוק יותר ממה ששרטוט יכול.',

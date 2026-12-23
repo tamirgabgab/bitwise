@@ -1,11 +1,12 @@
 import { MAX_WIDTH } from '../core/index.ts'
 import { t } from '../i18n/index.ts'
-import { addComponent, addNetLabel, addText, addWire, cleanText, emptyDoc, MAX_COORD, MAX_ITEMS, terminalEnd } from './document.ts'
+import { addComponent, addNetLabel, addSubcircuit, addText, addWire, cleanText, emptyDoc, MAX_COORD, MAX_ITEMS, SUB_TYPE, terminalEnd } from './document.ts'
 import type { CircuitDoc, Terminal } from './document.ts'
 import type { Point, Rotation } from './geometry.ts'
 import { MAX_CIRCUITS } from './project.ts'
-import { MAX_CIRCUIT_NAME, cleanCircuitName } from './subcircuit.ts'
+import { MAX_CIRCUIT_NAME, cleanCircuitName, subRefOf } from './subcircuit.ts'
 import type { Circuit } from './subcircuit.ts'
+import type { SubRef } from './symbols.ts'
 import { NET_PIN } from './symbols.ts'
 import { XmlError, parseXml } from './xml.ts'
 import type { XmlElement } from './xml.ts'
@@ -17,6 +18,12 @@ import type { XmlElement } from './xml.ts'
  * pins by where they touch, so the places of pins are worked out the way
  * Logisim lays them out. What is not read is refused with its circuit and
  * place, never skipped.
+ *
+ * A circuit used inside another becomes a named circuit, its pins where
+ * Logisim's look for it puts them (classic, Evolution or one drawn by hand).
+ * A splitter becomes a splitter or a merger, by the side its value comes
+ * from; when Logisim spreads the bits in a way one part cannot, it is made
+ * of a splitter into single bits and a merger for each end.
  */
 
 /** What reading a Logisim file gives: its circuits, the main one first in `top`. */
@@ -38,6 +45,31 @@ type Facing = 'east' | 'south' | 'west' | 'north'
 interface PinAt {
   readonly at: Point
   readonly port: string
+  /** The pin gives a value to its wire. */
+  readonly drives?: boolean
+}
+
+/** A Pin of a circuit: where it is and which way it faces, for the look of the circuit's uses. */
+interface PortPin {
+  readonly at: Point
+  readonly facing: Facing
+  readonly output: boolean
+  readonly label: string
+}
+
+/** What a use of a circuit needs: the part that stands for it and its pins from the place of a use. */
+interface SubLook {
+  readonly ref: SubRef
+  /** Where each pin of a use facing east is, from the place of the use, with the port it is. */
+  readonly ports: readonly { readonly offset: Point; readonly port: string; readonly output: boolean }[]
+  /** Which way the look's anchor faces; a use turns from there. */
+  readonly facing: Facing
+}
+
+/** How a splitter spreads its bits: the bits of each end, lowest first. */
+interface Spread {
+  readonly width: number
+  readonly ends: readonly (readonly number[])[]
 }
 
 /** A part to add, with the pin whose place it is set by. */
@@ -50,9 +82,13 @@ interface Planned {
   readonly anchorPort: string
   readonly anchor: Point
   readonly pins: PinAt[]
-  /** A text label or a net label is placed by its own rules. */
-  readonly special?: 'text' | 'net'
+  /** A text label, a net label, a splitter or a use of a circuit is placed by its own rules. */
+  readonly special?: 'text' | 'net' | 'splitter' | 'sub'
   readonly text?: string
+  /** A Pin of Logisim: a pin of the circuit when it is used inside another. */
+  readonly port?: PortPin
+  readonly spread?: Spread
+  readonly sub?: SubRef
 }
 
 class LogisimError extends Error {}
@@ -209,9 +245,11 @@ function plan(
   if ((library === '#Wiring' || library === '#Base') && name === 'Pin') {
     const width = readWidth(attributes, where)
     const output = attributes.get('output') === 'true' || attributes.get('type') === 'output'
+    // Logisim faces every pin east unless the file says otherwise.
+    const port: PortPin = { at: loc, facing, output, label: label ?? '' }
     return output
-      ? { type: 'output', params: { width }, label, rotation: OUTPUT_ROTATION[readFacing(attributes.get('facing'), 'west')], anchorPort: 'in', anchor: loc, pins: [{ at: loc, port: 'in' }] }
-      : { type: 'input', params: { width }, label, rotation: ROTATION[facing], anchorPort: 'out', anchor: loc, pins: [{ at: loc, port: 'out' }] }
+      ? { type: 'output', params: { width }, label, rotation: OUTPUT_ROTATION[readFacing(attributes.get('facing'), 'west')], anchorPort: 'in', anchor: loc, pins: [{ at: loc, port: 'in' }], port }
+      : { type: 'input', params: { width }, label, rotation: ROTATION[facing], anchorPort: 'out', anchor: loc, pins: [{ at: loc, port: 'out' }], port }
   }
 
   if (library === '#Wiring' && name === 'Probe') {
@@ -245,6 +283,21 @@ function plan(
     return { type: 'button', params: {}, label, rotation: ROTATION[facing], anchorPort: 'out', anchor: loc, pins: [{ at: loc, port: 'out' }] }
   }
 
+  if (library === '#Wiring' && name === 'Splitter') {
+    const spread = readSpread(attributes, where)
+    const ends = splitterEnds(attributes, facing, spread.ends.length, loc, where)
+    return {
+      type: 'splitter',
+      params: {},
+      rotation: ROTATION[facing],
+      anchorPort: 'in',
+      anchor: loc,
+      pins: [{ at: loc, port: 'combined' }, ...ends.map((at, index) => ({ at, port: `end${index}` }))],
+      special: 'splitter',
+      spread,
+    }
+  }
+
   if (library === '#Base' && name === 'Text') {
     const text = cleanText(attributes.get('text'))
     if (!text) return null
@@ -252,6 +305,206 @@ function plan(
   }
 
   return undefined
+}
+
+/** How a splitter spreads its bits: Logisim's even spread, then each `bitN` the file gives. */
+function readSpread(attributes: Map<string, string>, where: string): Spread {
+  const width = readNumber(attributes.get('incoming'), 2)
+  const fanout = readNumber(attributes.get('fanout'), 2)
+  if (!Number.isInteger(width) || width < 1 || width > MAX_WIDTH) {
+    throw new LogisimError(t('{where} is {width} bits wide; at most {max} are read.', { where, width, max: MAX_WIDTH }))
+  }
+  if (!Number.isInteger(fanout) || fanout < 1 || fanout > 64) {
+    throw new LogisimError(t('{where} has {count} ends, more than are read.', { where, count: fanout }))
+  }
+  // Even, in order, the first ends taking one bit more when the bits do not share out.
+  const endOf: number[] = []
+  if (fanout >= width) for (let bit = 0; bit < width; bit++) endOf.push(bit)
+  else {
+    const each = Math.floor(width / fanout)
+    let extra = width % fanout
+    for (let end = 0; end < fanout; end++) {
+      const size = each + (extra > 0 ? 1 : 0)
+      if (extra > 0) extra--
+      for (let n = 0; n < size; n++) endOf.push(end)
+    }
+  }
+  for (let bit = 0; bit < width; bit++) {
+    const given = attributes.get(`bit${bit}`)
+    if (given === undefined) continue
+    const end = given === 'none' ? -1 : Number(given)
+    if (!Number.isInteger(end) || end < -1 || end >= fanout) {
+      throw new LogisimError(t('{where} sends a bit to an end it does not have.', { where }))
+    }
+    endOf[bit] = end
+  }
+  const ends: number[][] = Array.from({ length: fanout }, () => [])
+  endOf.forEach((end, bit) => {
+    if (end >= 0) ends[end].push(bit)
+  })
+  return { width, ends }
+}
+
+/** Where Logisim puts the ends of a splitter, from where its bus end is. */
+function splitterEnds(attributes: Map<string, string>, facing: Facing, fanout: number, loc: Point, where: string): Point[] {
+  const appear = attributes.get('appear') ?? 'left'
+  const justify = appear === 'center' || appear === 'legacy' ? 0 : appear === 'right' ? 1 : appear === 'left' ? -1 : null
+  const spacing = readNumber(attributes.get('spacing'), 1)
+  if (justify === null || !Number.isInteger(spacing) || spacing < 1 || spacing > 9) {
+    throw new LogisimError(t('{where} is drawn in a way that is not read.', { where }))
+  }
+  const gap = spacing * 10
+  let first: Point
+  let step: Point
+  if (facing === 'north' || facing === 'south') {
+    const m = facing === 'north' ? 1 : -1
+    const x = justify === 0 ? gap * (Math.trunc((fanout + 1) / 2) - 1) : m * justify < 0 ? -10 : 10 + gap * (fanout - 1)
+    first = { x, y: -m * 20 }
+    step = { x: -gap, y: 0 }
+  } else {
+    const m = facing === 'west' ? -1 : 1
+    const y = justify === 0 ? -gap * Math.trunc(fanout / 2) : m * justify > 0 ? 10 : -(10 + gap * (fanout - 1))
+    first = { x: m * 20, y }
+    step = { x: 0, y: gap }
+  }
+  return Array.from({ length: fanout }, (_, index) => ({ x: loc.x + first.x + step.x * index, y: loc.y + first.y + step.y * index }))
+}
+
+const FACINGS: readonly Facing[] = ['east', 'south', 'west', 'north']
+
+/** Turns a point a quarter at a time, clockwise on the screen, as a part facing east turns to face south. */
+function turnBy(point: Point, quarters: number): Point {
+  return turn(point, FACINGS[((quarters % 4) + 4) % 4])
+}
+
+/** A use of a circuit: its pins where the look puts them, turned the way the use faces. */
+function planUse(look: SubLook, attributes: Map<string, string>, loc: Point): Planned {
+  const facing = readFacing(attributes.get('facing'), 'east')
+  const quarters = (FACINGS.indexOf(facing) - FACINGS.indexOf(look.facing) + 4) % 4
+  const pins = look.ports.map(({ offset, port, output }) => {
+    const turned = turnBy(offset, quarters)
+    return { at: { x: loc.x + turned.x, y: loc.y + turned.y }, port, drives: output }
+  })
+  return {
+    type: SUB_TYPE,
+    params: {},
+    rotation: quarters as Rotation,
+    anchorPort: pins[0]?.port ?? '',
+    // The first pin lands where Logisim has it; the others are joined by wires wherever the symbol puts them.
+    anchor: pins[0]?.at ?? loc,
+    pins,
+    special: 'sub',
+    sub: look.ref,
+  }
+}
+
+/** A place written "x,y", or null. */
+function readPair(text: string | undefined): Point | null {
+  const match = /^\s*(-?\d+)\s*,\s*(-?\d+)\s*$/.exec(text ?? '')
+  return match ? { x: Number(match[1]), y: Number(match[2]) } : null
+}
+
+/** The middle of a shape of a drawn look: Logisim 2.7 gives its corner and size, Evolution its middle. */
+function lookPlace(element: XmlElement): Point | null {
+  const x = Number(element.attributes.x)
+  const y = Number(element.attributes.y)
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+  const width = Number(element.attributes.width ?? 0)
+  const height = Number(element.attributes.height ?? 0)
+  return { x: x + (Number.isFinite(width) ? width / 2 : 0), y: y + (Number.isFinite(height) ? height / 2 : 0) }
+}
+
+/**
+ * Where the pins of a circuit sit on a use of it, from the use's place, by
+ * the look Logisim gives it: one drawn by hand, Evolution's or the classic
+ * box. The ports are the parts the Pins became.
+ */
+function lookOf(element: XmlElement, ref: SubRef, pins: readonly { pin: PortPin; id: string }[]): SubLook {
+  const circuit = element.attributes.name ?? ''
+  const where = t('The look of “{circuit}”', { circuit })
+  const attributes = attributesOf(element)
+  const appearance = attributes.get('appearance')
+  const drawn = element.children.find((child) => child.name === 'appear')
+  if (appearance === 'custom' || (appearance === undefined && drawn)) {
+    const anchor = drawn?.children.find((child) => child.name === 'circ-anchor')
+    const center = anchor ? lookPlace(anchor) : null
+    if (!drawn || !anchor || !center) throw new LogisimError(t('{where} has no anchor, so its pins cannot be placed.', { where }))
+    const ports = drawn.children
+      .filter((child) => child.name === 'circ-port')
+      .map((child) => {
+        const at = readPair(child.attributes.pin)
+        const place = lookPlace(child)
+        const found = at && pins.find(({ pin }) => pin.at.x === at.x && pin.at.y === at.y)
+        if (!found || !place) throw new LogisimError(t('{where} has a pin that is not in the circuit.', { where }))
+        return { offset: { x: place.x - center.x, y: place.y - center.y }, port: found.id, output: found.pin.output }
+      })
+    return { ref, ports, facing: readFacing(anchor.attributes.facing, 'east') }
+  }
+  if (appearance === 'logisim_evolution') return evolutionLook(ref, pins, circuit, attributes.get('circuitnamedboxfixedsize') === 'true')
+  if (appearance !== undefined && appearance !== 'classic') {
+    throw new LogisimError(t('{where} is a look that is not read; give the circuit the classic or the Evolution look.', { where }))
+  }
+  return classicLook(ref, pins)
+}
+
+const byRow = (a: PortPin, b: PortPin): number => a.at.y - b.at.y || a.at.x - b.at.x
+const byColumn = (a: PortPin, b: PortPin): number => a.at.x - b.at.x || a.at.y - b.at.y
+
+/** Logisim's classic box: each Pin on the side it faces away from, ten apart, the anchor on the first of the east side. */
+function classicLook(ref: SubRef, pins: readonly { pin: PortPin; id: string }[]): SubLook {
+  const side = (facing: Facing) =>
+    pins
+      .filter(({ pin }) => FACINGS[(FACINGS.indexOf(pin.facing) + 2) % 4] === facing)
+      .sort((a, b) => (facing === 'north' || facing === 'south' ? byColumn : byRow)(a.pin, b.pin))
+  const [east, south, west, north] = FACINGS.map(side)
+  const maxVert = Math.max(north.length, south.length)
+  const maxHorz = Math.max(east.length, west.length)
+  const offset = (facing: number, opposite: number, others: number): number => {
+    const most = Math.max(facing, opposite)
+    const first = most <= 1 ? (others === 0 ? 15 : 10) : most === 2 ? 10 : others === 0 ? 5 : 10
+    return first + 10 * Math.trunc((most - facing) / 2)
+  }
+  const size = (most: number, others: number): number => (most < 3 ? 30 : others === 0 ? 10 * most : 10 * most + 10)
+  const offsNorth = offset(north.length, south.length, maxHorz)
+  const offsSouth = offset(south.length, north.length, maxHorz)
+  const offsEast = offset(east.length, west.length, maxVert)
+  const offsWest = offset(west.length, east.length, maxVert)
+  const width = size(maxVert, maxHorz)
+  const height = size(maxHorz, maxVert)
+  const anchor =
+    east.length > 0 ? { x: width, y: offsEast }
+    : north.length > 0 ? { x: offsNorth, y: 0 }
+    : west.length > 0 ? { x: 0, y: offsWest }
+    : south.length > 0 ? { x: offsSouth, y: height }
+    : { x: 0, y: 0 }
+  const ports: SubLook['ports'][number][] = []
+  const place = (list: typeof east, x: number, y: number, dx: number, dy: number): void => {
+    list.forEach(({ pin, id }, index) => {
+      ports.push({ offset: { x: x + dx * index - anchor.x, y: y + dy * index - anchor.y }, port: id, output: pin.output })
+    })
+  }
+  place(west, 0, offsWest, 0, 10)
+  place(east, width, offsEast, 0, 10)
+  place(north, offsNorth, 0, 10, 0)
+  place(south, offsSouth, height, 10, 0)
+  return { ref, ports, facing: 'east' }
+}
+
+/** Logisim Evolution's box: inputs on the west, outputs on the east, twenty apart, as wide as its words. */
+function evolutionLook(ref: SubRef, pins: readonly { pin: PortPin; id: string }[], circuit: string, fixed: boolean): SubLook {
+  const CHAR = 8
+  const west = pins.filter(({ pin }) => !pin.output).sort((a, b) => byRow(a.pin, b.pin))
+  const east = pins.filter(({ pin }) => pin.output).sort((a, b) => byRow(a.pin, b.pin))
+  const longest = (list: typeof west): number => Math.max(0, ...list.map(({ pin }) => pin.label.length * CHAR))
+  const text = fixed ? 25 * CHAR : Math.max(longest(west) + longest(east) + 35, circuit.length * CHAR + 15)
+  const width = Math.trunc(text / 10) * 10 + 20
+  const step = 20
+  const anchor = east.length > 0 ? { x: width, y: 10 } : west.length > 0 ? { x: 0, y: 10 } : { x: 0, y: 0 }
+  const ports = [
+    ...west.map(({ pin, id }, index) => ({ offset: { x: -anchor.x, y: 10 + step * index - anchor.y }, port: id, output: pin.output })),
+    ...east.map(({ pin, id }, index) => ({ offset: { x: width - anchor.x, y: 10 + step * index - anchor.y }, port: id, output: pin.output })),
+  ]
+  return { ref, ports, facing: 'east' }
 }
 
 /** Unions of places, for the wires that join them. */
@@ -281,8 +534,13 @@ function onSegment(point: Point, { from, to }: Segment): boolean {
   return false
 }
 
-/** The drawing of one circuit of the file. */
-function buildCircuit(element: XmlElement, libraries: ReadonlyMap<string, string>, evolution: boolean, circuitNames: ReadonlySet<string>): CircuitDoc {
+/** The drawing of one circuit of the file, with its Logisim Pins by the parts they became. */
+function buildCircuit(
+  element: XmlElement,
+  libraries: ReadonlyMap<string, string>,
+  evolution: boolean,
+  looks: ReadonlyMap<string, SubLook>,
+): { doc: CircuitDoc; ports: { pin: PortPin; id: string }[] } {
   const circuitName = element.attributes.name ?? ''
   const segments: Segment[] = []
   const points = new Set<string>()
@@ -304,8 +562,9 @@ function buildCircuit(element: XmlElement, libraries: ReadonlyMap<string, string
     const where = t('“{part}” at {place} in “{circuit}”', { part: name, place: child.attributes.loc ?? '?', circuit: circuitName })
     if (!loc) throw new LogisimError(t('{where} has a place that cannot be read.', { where }))
     const lib = child.attributes.lib
-    if (lib === undefined && circuitNames.has(name)) {
-      throw new LogisimError(t('{where} uses one circuit inside another; that is not read yet. Build it again with a named circuit.', { where }))
+    if (lib === undefined && looks.has(name)) {
+      planned.push(planUse(looks.get(name)!, attributesOf(child), loc))
+      continue
     }
     const library = lib === undefined ? '' : (libraries.get(lib) ?? '')
     const part = plan(child, library, loc, evolution, points, where)
@@ -327,6 +586,14 @@ function buildCircuit(element: XmlElement, libraries: ReadonlyMap<string, string
     for (const segment of segments) if (onSegment(point, segment)) places.join(key(point), key(segment.from))
   }
 
+  // A splitter of one bit is only a joint: its bus end and the ends with the bit are one node.
+  for (const part of planned) {
+    if (part.special !== 'splitter' || part.spread!.width !== 1) continue
+    part.spread!.ends.forEach((bits, index) => {
+      if (bits.length > 0) places.join(key(part.pins[index + 1].at), key(part.anchor))
+    })
+  }
+
   // A gate takes only the inputs something reaches; Logisim leaves the others out.
   const reached = new Map<string, number>()
   for (const point of touching) {
@@ -335,25 +602,71 @@ function buildCircuit(element: XmlElement, libraries: ReadonlyMap<string, string
   }
   const used = (pin: PinAt): boolean => (reached.get(places.find(key(pin.at))) ?? 0) > 1 || points.has(key(pin.at))
 
+  const directions = splitterDirections(planned, places, circuitName)
+
   let doc = emptyDoc()
   const nodes = new Map<string, Terminal[]>()
   const note = (place: Point, terminal: Terminal): void => {
     const root = places.find(key(place))
     nodes.set(root, [...(nodes.get(root) ?? []), terminal])
   }
+  let links = 0
+  /** Two pins of parts this reader adds between them, joined by a wire of their own. */
+  const link = (a: Terminal, b: Terminal): void => {
+    nodes.set(`link ${links++}`, [a, b])
+  }
   const grid = (point: Point): Point => ({ x: Math.round(point.x / STEP), y: Math.round(point.y / STEP) })
+  const pin = (component: string, port: string): Terminal => ({ kind: 'pin', component, port })
 
+  /** Adds a part so that its pin `port` lands on `at`, where Logisim has it. */
+  const put = (type: string, params: Record<string, number>, rotation: Rotation, port: string, at: Point, options: { label?: string; sub?: SubRef } = {}): string => {
+    const target = grid(at)
+    const probe = options.sub
+      ? addSubcircuit(emptyDoc(), options.sub, { x: 0, y: 0 }, { rotation })
+      : addComponent(emptyDoc(), type, { x: 0, y: 0 }, { params, rotation })
+    const end = port === '' ? undefined : terminalEnd(probe.doc, pin(probe.id, port))
+    const pos = end ? { x: target.x - Math.round(end.pos.x), y: target.y - Math.round(end.pos.y) } : target
+    if (Math.abs(pos.x) > MAX_COORD || Math.abs(pos.y) > MAX_COORD) {
+      throw new LogisimError(t('“{circuit}” reaches further than a drawing can.', { circuit: circuitName }))
+    }
+    const added = options.sub
+      ? addSubcircuit(doc, options.sub, pos, { rotation })
+      : addComponent(doc, type, pos, { params, rotation, ...(options.label ? { label: options.label } : {}) })
+    doc = added.doc
+    return added.id
+  }
+
+  const ports: { pin: PortPin; id: string }[] = []
   for (const part of planned) {
     if (part.special === 'text') {
       doc = addText(doc, grid(part.anchor), part.text).doc
       continue
     }
+    if (part.special === 'net') {
+      const target = grid(part.anchor)
+      if (Math.abs(target.x) > MAX_COORD || Math.abs(target.y) > MAX_COORD) {
+        throw new LogisimError(t('“{circuit}” reaches further than a drawing can.', { circuit: circuitName }))
+      }
+      const added = addNetLabel(doc, target, part.label ?? '')
+      doc = added.doc
+      note(part.anchor, pin(added.id, NET_PIN))
+      continue
+    }
+    if (part.special === 'splitter') {
+      if (part.spread!.width > 1) buildSplitter(part, directions.get(part) ?? 'split')
+      continue
+    }
+    if (part.special === 'sub') {
+      const id = put(SUB_TYPE, {}, part.rotation, part.anchorPort, part.anchor, { sub: part.sub })
+      for (const at of part.pins) note(at.at, pin(id, at.port))
+      continue
+    }
     let { type, params, pins } = part
     if (GATE_TYPES.has(type)) {
-      const inputs = pins.filter((pin) => pin.port !== 'out' && used(pin))
+      const inputs = pins.filter((at) => at.port !== 'out' && used(at))
       if (inputs.length >= 2) {
         params = { ...params, inputs: inputs.length }
-        pins = [pins[0], ...inputs.map((pin, index) => ({ at: pin.at, port: `in${index}` }))]
+        pins = [pins[0], ...inputs.map((at, index) => ({ at: at.at, port: `in${index}` }))]
       } else if (inputs.length === 1) {
         // One input left: the gate passes it, or turns it over.
         type = type === 'and' || type === 'or' || type === 'xor' ? 'buffer' : 'not'
@@ -364,23 +677,54 @@ function buildCircuit(element: XmlElement, libraries: ReadonlyMap<string, string
         pins = pins.slice(0, 3)
       }
     }
-    // Placed so the pin Logisim places it by lands where Logisim has it.
-    const target = grid(part.anchor)
-    let pos = target
-    if (part.special !== 'net') {
-      const probe = addComponent(emptyDoc(), type, { x: 0, y: 0 }, { params, rotation: part.rotation })
-      const end = terminalEnd(probe.doc, { kind: 'pin', component: probe.id, port: part.anchorPort })
-      if (end) pos = { x: target.x - Math.round(end.pos.x), y: target.y - Math.round(end.pos.y) }
+    const id = put(type, params, part.rotation, part.anchorPort, part.anchor, { label: part.label })
+    for (const at of pins) note(at.at, pin(id, at.port))
+    if (part.port) ports.push({ pin: part.port, id })
+  }
+
+  /**
+   * A splitter as parts of the drawing: one splitter or merger when its ends
+   * hold the bits in order, in groups the way ours are; otherwise a splitter
+   * into single bits and a merger for each end of more than one, or the
+   * other way round for a merger.
+   */
+  function buildSplitter(part: Planned, direction: 'split' | 'merge'): void {
+    const { width, ends } = part.spread!
+    const combined = part.anchor
+    const endAt = (index: number): Point => part.pins[index + 1].at
+    const turned = ((part.rotation + (direction === 'merge' ? 2 : 0)) % 4) as Rotation
+    const each = evenGroups(part.spread!)
+    if (each !== undefined) {
+      const id = direction === 'split'
+        ? put('split', { width, each }, turned, 'in', combined)
+        : put('merge', { width, each }, turned, 'out', combined)
+      note(combined, pin(id, direction === 'split' ? 'in' : 'out'))
+      ends.forEach((_, index) => note(endAt(index), pin(id, `d${index}`)))
+      return
     }
-    if (Math.abs(pos.x) > MAX_COORD || Math.abs(pos.y) > MAX_COORD) {
-      throw new LogisimError(t('“{circuit}” reaches further than a drawing can.', { circuit: circuitName }))
+    if (direction === 'split') {
+      const bits = put('split', { width, each: 1 }, turned, 'in', combined)
+      note(combined, pin(bits, 'in'))
+      ends.forEach((group, index) => {
+        if (group.length === 1) note(endAt(index), pin(bits, `d${group[0]}`))
+        else if (group.length > 1) {
+          const join = put('merge', { width: group.length, each: 1 }, turned, 'out', endAt(index))
+          note(endAt(index), pin(join, 'out'))
+          group.forEach((bit, at) => link(pin(bits, `d${bit}`), pin(join, `d${at}`)))
+        }
+      })
+    } else {
+      const join = put('merge', { width, each: 1 }, turned, 'out', combined)
+      note(combined, pin(join, 'out'))
+      ends.forEach((group, index) => {
+        if (group.length === 1) note(endAt(index), pin(join, `d${group[0]}`))
+        else if (group.length > 1) {
+          const apart = put('split', { width: group.length, each: 1 }, turned, 'in', endAt(index))
+          note(endAt(index), pin(apart, 'in'))
+          group.forEach((bit, at) => link(pin(apart, `d${at}`), pin(join, `d${bit}`)))
+        }
+      })
     }
-    const added =
-      part.special === 'net'
-        ? addNetLabel(doc, pos, part.label ?? '')
-        : addComponent(doc, type, pos, { params, rotation: part.rotation, ...(part.label ? { label: part.label } : {}) })
-    doc = added.doc
-    for (const pin of pins) note(pin.at, { kind: 'pin', component: added.id, port: pin.port })
   }
 
   for (const terminals of nodes.values()) {
@@ -389,7 +733,74 @@ function buildCircuit(element: XmlElement, libraries: ReadonlyMap<string, string
       if (wired) doc = wired.doc
     }
   }
-  return doc
+  return { doc, ports }
+}
+
+/**
+ * The size of each branch when one splitter of ours spreads the bits as
+ * Logisim does: in order, every end but the last of one size. Undefined
+ * when it takes more than one part.
+ */
+function evenGroups({ width, ends }: Spread): number | undefined {
+  const each = ends[0]?.length ?? 0
+  if (each === 0) return undefined
+  let bit = 0
+  for (const group of ends) {
+    const size = Math.min(each, width - bit)
+    if (size <= 0 || group.length !== size || group.some((value, index) => value !== bit + index)) return undefined
+    bit += size
+  }
+  return bit === width ? each : undefined
+}
+
+/**
+ * Which way each splitter passes values: from its bus end to its ends
+ * ("split") or back ("merge"), by the side something drives. A splitter
+ * driven from both sides is refused; one driven from neither splits.
+ */
+function splitterDirections(planned: readonly Planned[], places: Places, circuitName: string): Map<Planned, 'split' | 'merge'> {
+  // Tunnels of one name are one node too, for what drives what.
+  const named = new Places()
+  const firstOf = new Map<string, string>()
+  for (const part of planned) {
+    if (part.special !== 'net') continue
+    const root = places.find(key(part.anchor))
+    const first = firstOf.get(part.label ?? '')
+    if (first === undefined) firstOf.set(part.label ?? '', root)
+    else named.join(root, first)
+  }
+  const nodeOf = (point: Point): string => named.find(places.find(key(point)))
+  const driven = new Set<string>()
+  for (const part of planned) {
+    if (part.special === 'splitter' || part.special === 'text' || part.special === 'net') continue
+    for (const pin of part.pins) {
+      if (pin.drives ?? (part.special !== 'sub' && pin.port === 'out')) driven.add(nodeOf(pin.at))
+    }
+  }
+  const splitters = planned.filter((part) => part.special === 'splitter' && part.spread!.width > 1)
+  const directions = new Map<Planned, 'split' | 'merge'>()
+  for (let changed = true; changed; ) {
+    changed = false
+    for (const part of splitters) {
+      if (directions.has(part)) continue
+      const ends = part.pins.slice(1).filter((_, index) => part.spread!.ends[index].length > 0)
+      const fromBus = driven.has(nodeOf(part.anchor))
+      const fromEnds = ends.some((pin) => driven.has(nodeOf(pin.at)))
+      if (fromBus && fromEnds) {
+        throw new LogisimError(t('A splitter at {place} in “{circuit}” is driven from both sides; that is not read.', { place: `(${part.anchor.x},${part.anchor.y})`, circuit: circuitName }))
+      }
+      if (fromBus) {
+        directions.set(part, 'split')
+        for (const pin of ends) driven.add(nodeOf(pin.at))
+        changed = true
+      } else if (fromEnds) {
+        directions.set(part, 'merge')
+        driven.add(nodeOf(part.anchor))
+        changed = true
+      }
+    }
+  }
+  return directions
 }
 
 /** Whether a file names the Logisim that wrote it as Logisim Evolution (3.x and on). */
@@ -421,23 +832,42 @@ export function logisimCircuits(text: string, nextCircuit = 1): LogisimBuilt | L
     const elements = root.children.filter((child) => child.name === 'circuit')
     if (elements.length === 0) return { problem: t('This Logisim file holds no circuit.') }
     if (elements.length > MAX_CIRCUITS) return { problem: t('A project holds at most {max} circuits, and this file has more.', { max: MAX_CIRCUITS }) }
-    const names = new Set(elements.map((element) => element.attributes.name ?? ''))
     const evolution = isEvolution(root.attributes.source)
     const main = root.children.find((child) => child.name === 'main')?.attributes.name
+    const byName = new Map(elements.map((element) => [element.attributes.name ?? '', element]))
+    // Names and ids in the order of the file, whatever order they are built in.
     const taken = new Set<string>()
-    const circuits: Circuit[] = []
-    let top = ''
-    let next = nextCircuit
-    for (const element of elements) {
-      const doc = buildCircuit(element, libraries, evolution, names)
+    const names = new Map<XmlElement, { id: string; name: string }>()
+    elements.forEach((element, index) => {
       const base = cleanCircuitName(element.attributes.name ?? '') ?? 'Circuit'
       let name = base
       for (let count = 2; taken.has(name); count++) name = `${base.slice(0, MAX_CIRCUIT_NAME - 4)} ${count}`
       taken.add(name)
-      const circuit: Circuit = { id: `k${next++}`, name, doc }
-      if (element.attributes.name === main || top === '') top = circuit.id
-      circuits.push(circuit)
+      names.set(element, { id: `k${nextCircuit + index}`, name })
+    })
+    // A circuit is built after every circuit it uses, so their looks are known.
+    const looks = new Map<string, SubLook>()
+    const built = new Map<XmlElement, Circuit>()
+    const busy = new Set<XmlElement>()
+    const build = (element: XmlElement): void => {
+      if (built.has(element)) return
+      if (busy.has(element)) {
+        throw new LogisimError(t('“{circuit}” is used inside itself, through the circuits it uses.', { circuit: element.attributes.name ?? '' }))
+      }
+      busy.add(element)
+      for (const child of element.children) {
+        const inner = child.name === 'comp' && child.attributes.lib === undefined ? byName.get(child.attributes.name ?? '') : undefined
+        if (inner) build(inner)
+      }
+      const { doc, ports } = buildCircuit(element, libraries, evolution, looks)
+      const circuit: Circuit = { ...names.get(element)!, doc }
+      looks.set(element.attributes.name ?? '', lookOf(element, subRefOf(circuit), ports))
+      built.set(element, circuit)
+      busy.delete(element)
     }
+    for (const element of elements) build(element)
+    const circuits = elements.map((element) => built.get(element)!)
+    const top = circuits[Math.max(0, elements.findIndex((element) => element.attributes.name === main))].id
     return { circuits, top }
   } catch (error) {
     if (error instanceof LogisimError) return { problem: error.message }

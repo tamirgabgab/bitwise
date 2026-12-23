@@ -459,9 +459,15 @@ keeps text files LF in the repository.
   where Logisim's pins and wire ends touch, gate inputs placed as Logisim
   places them (`gateInputOffset`), and a gate keeps only the inputs that
   are reached. It reads gates, NOT, buffer, pins, probes, clocks, one-bit
-  constants, tunnels (as net labels), LEDs, buttons and texts; anything
-  else, a circuit used inside another among them, is refused with its
-  circuit and place.
+  constants, tunnels (as net labels), LEDs, buttons, texts, splitters and
+  circuits used inside others; anything else is refused with its circuit
+  and place. A used circuit is built first and becomes a named circuit,
+  its pins where its Logisim look puts them (classic, Evolution or one
+  drawn by hand, `lookOf`); only the first pin lands on Logisim's place,
+  the rest are joined by wires. A splitter is a splitter or a merger by
+  the side something drives (`splitterDirections`; driven from both is
+  refused), and bits spread out of order become a splitter into single
+  bits and a merger for each end.
 - `scopeExport.ts` takes the timing diagram out: `scopeSvg` draws what is
   on screen through `renderScope` into `SvgContext` (so a new canvas call
   there needs its counterpart, `measureText` included), and `scopeVcd`

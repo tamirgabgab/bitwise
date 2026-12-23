@@ -205,7 +205,17 @@ describe('the other readers against damaged input', () => {
 
   it('read damaged XML, or refuse it with an XmlError', () => {
     const rand = random(5)
-    const xml = `<?xml version="1.0"?><project source="2.7.1"><circuit name="main"><wire from="(100,100)" to="(140,100)"/><comp lib="0" loc="(100,100)" name="Pin"><a name="label" val="A"/></comp><comp lib="1" loc="(200,120)" name="AND Gate"/></circuit></project>`
+    // A named circuit used twice, one of them turned, and a splitter between a bus and two wires.
+    const xml = `<?xml version="1.0"?><project source="3.8.0"><lib desc="#Wiring" name="0"/><lib desc="#Gates" name="1"/><main name="main"/>
+<circuit name="main"><wire from="(100,100)" to="(140,100)"/><wire from="(160,80)" to="(270,80)"/><wire from="(160,90)" to="(270,90)"/>
+<comp lib="0" loc="(100,100)" name="Pin"><a name="label" val="A"/><a name="width" val="2"/></comp>
+<comp lib="0" loc="(140,100)" name="Splitter"><a name="incoming" val="2"/><a name="bit1" val="0"/></comp>
+<comp loc="(300,80)" name="inv"/><comp loc="(400,200)" name="inv"><a name="facing" val="south"/></comp>
+<comp lib="0" loc="(360,80)" name="Pin"><a name="facing" val="west"/><a name="output" val="true"/></comp></circuit>
+<circuit name="inv"><a name="appearance" val="logisim_evolution"/><wire from="(50,100)" to="(160,100)"/>
+<comp lib="0" loc="(50,100)" name="Pin"><a name="label" val="x"/></comp><comp lib="1" loc="(200,100)" name="NOT Gate"/>
+<comp lib="0" loc="(240,100)" name="Pin"><a name="facing" val="west"/><a name="type" val="output"/></comp></circuit></project>`
+    expect(logisimCircuits(xml)).toHaveProperty('circuits')
     for (let round = 0; round < ROUNDS; round++) {
       let text = xml
       for (let n = 0, count = 1 + Math.floor(rand() * 3); n < count; n++) text = damage(text, rand)
@@ -214,8 +224,12 @@ describe('the other readers against damaged input', () => {
       } catch (error) {
         if (!(error instanceof XmlError)) throw error
       }
-      // The Logisim reader answers with a problem; it never throws.
-      expect(() => logisimCircuits(text)).not.toThrow()
+      // The Logisim reader answers with a problem; it never throws, and what it builds runs.
+      const read = logisimCircuits(text)
+      if ('circuits' in read) {
+        const library = Object.fromEntries(read.circuits.map((circuit) => [circuit.id, circuit]))
+        for (const circuit of read.circuits) new SimBridge().sync(circuit.doc, library)
+      }
     }
   })
 
