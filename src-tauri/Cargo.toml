@@ -18,6 +18,8 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 serde = { version = "1", features = ["derive"] }
+# The context `tauri::generate_context!` makes for the plugins' settings uses it.
+serde_json = "1"
 # Finds a newer release, installs it and starts the app again.
 tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
