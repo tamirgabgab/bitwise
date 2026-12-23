@@ -11,6 +11,7 @@ import { SettingsPanel } from './SettingsPanel.tsx'
 import { ProblemsPanel } from './ProblemsPanel.tsx'
 import { LazyOverlays } from './LazyOverlays.tsx'
 import { listenForPresentation } from './presentation.ts'
+import { useOpenName } from './persistence.ts'
 import { StatusBar } from './StatusBar.tsx'
 import { StepsPanel } from './StepsPanel.tsx'
 import { TimingPanel } from './TimingPanel.tsx'
@@ -33,6 +34,11 @@ export function App() {
 
   // Before the first paint, so the chrome never shows at the wrong size.
   useLayoutEffect(() => applyUiSize(uiSize), [uiSize])
+  // The tab says which project it holds, so several open tabs can be told apart.
+  const projectName = useOpenName()
+  useEffect(() => {
+    document.title = projectName ? `${projectName} · Bitwise` : 'Bitwise'
+  }, [projectName])
 
   useEffect(() => listenForChromeKeys(), [])
   useEffect(() => listenForPresentation(), [])

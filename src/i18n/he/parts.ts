@@ -288,6 +288,11 @@ export const parts: Dictionary = {
   'Becomes a value': 'מקבל ערך מסוים',
   'Show in the timing diagram': 'הצגה בדיאגרמת התזמון',
   'Pin to the meter board': 'הצמדה ללוח המדידות',
+  // The menu of a wire (WireMenu.tsx).
+  'Hide from the timing diagram': 'הסתרה מדיאגרמת התזמון',
+  'Take off the meter board': 'הסרה מלוח המדידות',
+  'Net color…': 'צבע הרשת…',
+  'Write it as…': 'אופן הכתיבה…',
   'Values now': 'הערכים עכשיו',
   'in state': 'במצב',
   'kept inside': 'שמור בפנים',

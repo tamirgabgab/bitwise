@@ -10,6 +10,7 @@ import { problemName } from './parts.ts'
 import { ValueLegend } from './ValueLegend.tsx'
 import { TapConnectBar } from './TapConnectBar.tsx'
 import { PartMenu } from './PartMenu.tsx'
+import { WireMenu } from './WireMenu.tsx'
 import { ChallengeBar } from './ChallengeBar.tsx'
 
 export function CanvasView() {
@@ -39,6 +40,7 @@ export function CanvasView() {
       />
       <TapConnectBar />
       <PartMenu />
+      <WireMenu />
       <ChallengeBar />
       {isEmpty && !isPlacing && (
         <div className="empty-hint">

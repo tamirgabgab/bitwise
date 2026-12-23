@@ -101,6 +101,24 @@ describe('keepInSight', () => {
   it('leaves the view alone when the canvas grows', () => {
     expect(keepInSight(view, bounds, { width: 600, height: 400 }, { width: 800, height: 500 })).toBe(view)
   })
+
+  it('keeps the drawing where it was on the screen when a panel opens on the left', () => {
+    // The drawing spans 320 to 480 px; a panel 200 px wide opens on the left of an 800 px canvas.
+    const kept = keepInSight(view, bounds, { width: 800, height: 400 }, { width: 600, height: 400 }, 200)
+    expect(kept.panX).toBe(-200)
+    expect(kept.panY).toBe(0)
+  })
+
+  it('moves a drawing the panel on the left would cover back into sight', () => {
+    // The drawing spans 320 to 480 px; a panel 400 px wide covers 0 to 400.
+    const kept = keepInSight(view, bounds, { width: 800, height: 400 }, { width: 400, height: 400 }, 400)
+    expect(bounds.x0 * UNIT + kept.panX).toBeGreaterThanOrEqual(0)
+    expect(bounds.x1 * UNIT + kept.panX).toBeLessThanOrEqual(400)
+  })
+
+  it('keeps a drawing partly out of sight where it was on the screen', () => {
+    expect(keepInSight(view, bounds, { width: 400, height: 400 }, { width: 200, height: 400 }, 200).panX).toBe(-200)
+  })
 })
 
 describe('pinchView', () => {

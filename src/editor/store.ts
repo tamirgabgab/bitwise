@@ -192,11 +192,20 @@ function existingIds(doc: CircuitDoc, ids: Iterable<string>): Set<string> {
   return kept
 }
 
+/** A step back or forward through the history, as it was taken: the drawing before and after it. */
+export interface StepTaken {
+  readonly kind: 'undo' | 'redo'
+  readonly from: CircuitDoc
+  readonly to: CircuitDoc
+}
+
 export interface EditorState {
   /** The drawing of the circuit that is open. */
   readonly doc: CircuitDoc
   readonly past: readonly CircuitDoc[]
   readonly future: readonly CircuitDoc[]
+  /** The last undo or redo, a new object for each, so the chrome can say what it took back. */
+  readonly lastStep?: StepTaken
   readonly selection: ReadonlySet<string>
   readonly view: View
   readonly clipboard: Fragment | null
@@ -829,6 +838,7 @@ export const useEditor = create<EditorState>()((set, get) => {
         past: past.slice(0, -1),
         future: [doc, ...future],
         selection: existingIds(placed.doc, selection),
+        lastStep: { kind: 'undo', from: doc, to: placed.doc },
       })
     },
 
@@ -842,6 +852,7 @@ export const useEditor = create<EditorState>()((set, get) => {
         past: [...past, doc],
         future: future.slice(1),
         selection: existingIds(placed.doc, selection),
+        lastStep: { kind: 'redo', from: doc, to: placed.doc },
       })
     },
 

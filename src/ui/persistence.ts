@@ -62,12 +62,15 @@ import { toast } from './toasts.ts'
 interface StorageState {
   /** Whether the last attempt to keep the project in the browser worked. */
   readonly ok: boolean
+  /** When the project was last kept in the browser in this tab, or null before the first time. */
+  readonly savedAt: number | null
   /** The projects the browser keeps, as they were last read. */
   readonly library: Library
 }
 
 export const useStorage = create<StorageState>()(() => ({
   ok: true,
+  savedAt: null,
   library: { open: null, projects: [] },
 }))
 
@@ -88,7 +91,8 @@ export function openProjectText(text: string): void {
 
 function saveNow(): void {
   forgetPendingSave()
-  useStorage.setState({ ok: saveLocal(projectText()) })
+  const ok = saveLocal(projectText())
+  useStorage.setState((state) => ({ ok, savedAt: ok ? Date.now() : state.savedAt }))
   if (useKeptFile.getState().name !== null) void writeKeptFile(projectText(true))
 }
 
@@ -177,8 +181,18 @@ export function startPersistence(): void {
 /** The name the open project goes by: its name in the list, or its first circuit's. */
 function openName(): string {
   const { circuits, order } = useEditor.getState()
-  const { library } = useStorage.getState()
-  return library.projects.find((project) => project.id === library.open)?.name ?? circuits[order[0]].name
+  return nameIn(useStorage.getState().library, circuits[order[0]]?.name ?? '')
+}
+
+function nameIn(library: Library, firstCircuit: string): string {
+  return library.projects.find((project) => project.id === library.open)?.name ?? firstCircuit
+}
+
+/** The name the open project goes by, kept current for a component. */
+export function useOpenName(): string {
+  const library = useStorage((state) => state.library)
+  const firstCircuit = useEditor((state) => state.circuits[state.order[0]]?.name ?? '')
+  return nameIn(library, firstCircuit)
 }
 
 /** Asks before something replaces a project that has work in it. */

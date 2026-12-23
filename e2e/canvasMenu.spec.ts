@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dropPart, newProject, onCanvas, partAt, parts, pinAt } from './helpers.ts'
+import { drawWire, dropPart, newProject, onCanvas, partAt, parts, pinAt, wires } from './helpers.ts'
 
 test('a right-click on a part opens its menu, which flips, duplicates and renames it', async ({ page }) => {
   await newProject(page)
@@ -26,4 +26,26 @@ test('a right-click on a part opens its menu, which flips, duplicates and rename
   await name.fill('carry')
   await name.press('Enter')
   await expect.poll(async () => (await parts(page)).find((part) => part.id === copy.id)?.label).toBe('carry')
+})
+
+test('a right-click on a wire opens its menu, which takes the wire away; undo says what it took back', async ({ page }) => {
+  await newProject(page)
+  await expect(page).toHaveTitle(/ · Bitwise$/)
+  const input = await dropPart(page, 'Input', await onCanvas(page, -120, 0))
+  const not = await dropPart(page, 'NOT', await onCanvas(page, 120, 0))
+  const from = await pinAt(page, input, 'out')
+  await drawWire(page, from, await pinAt(page, not, 'in'))
+  await expect.poll(async () => (await wires(page)).length).toBe(1)
+
+  // On the wire, a little way out from the switch.
+  await page.mouse.click(from.x + 24, from.y, { button: 'right' })
+  const menu = page.getByRole('menu', { name: 'Wire' })
+  await expect(menu.getByRole('menuitem', { name: 'Show in the timing diagram' })).toBeVisible()
+  await menu.getByRole('menuitem', { name: /^Disconnect/ }).click()
+  await expect(menu).toHaveCount(0)
+  await expect.poll(async () => (await wires(page)).length).toBe(0)
+
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await wires(page)).length).toBe(1)
+  await expect(page.getByText('Undid: Delete wire')).toBeVisible()
 })

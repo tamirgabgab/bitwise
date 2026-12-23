@@ -335,6 +335,11 @@
     text-overflow: ellipsis;
   }
 
+  /* When the project was saved: a word in passing, kept on one line. */
+  .statusbar .saved {
+    white-space: nowrap;
+  }
+
   /* The file the project goes to, cut short when its name is long. */
   .statusbar .kept-file {
     max-width: 240px;

@@ -125,6 +125,12 @@ export const CloseIcon = () => (
   </Icon>
 )
 
+export const CheckIcon = () => (
+  <Icon>
+    <path d="M4 9.5 7.5 13 14 5.5" />
+  </Icon>
+)
+
 export const PlusIcon = ZoomInIcon
 
 export const LockIcon = () => (

@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { SUB_TYPE, clearHeat, drawingProblems, isAnnotation, useEditor, useSim, valueText } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { useKeptFile } from './keptFile.ts'
 import { problemName } from './parts.ts'
 import { useStorage } from './persistence.ts'
+import { savedWhen } from './projectList.ts'
 
 /** How many parts, in words. */
 function partCount(count: number): string {
@@ -14,6 +15,16 @@ function partCount(count: number): string {
 /** How many wires, in words. */
 function wireCount(count: number): string {
   return count === 1 ? t('1 wire') : t('{count} wires', { count })
+}
+
+/** The time now, again every half minute: enough for "2 minutes ago". */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [])
+  return now
 }
 
 export function StatusBar() {
@@ -34,6 +45,8 @@ export function StatusBar() {
     return state.doc.components[id]?.type === SUB_TYPE
   })
   const stored = useStorage((state) => state.ok)
+  const savedAt = useStorage((state) => state.savedAt)
+  const now = Math.max(useNow(), savedAt ?? 0)
   const running = useSim((state) => state.running)
   const stable = useSim((state) => state.stable)
   const time = useSim((state) => state.time)
@@ -196,7 +209,12 @@ export function StatusBar() {
             {t('Heat map')}
           </button>
         )}
-        {/* Saving is the quiet default; only its failure is worth a word. */}
+        {/* Saving is quiet: a word in passing says when, and a failure says so plainly. */}
+        {stored && savedAt !== null && keptFile === null && (
+          <span className="saved" title={t('Every change is kept in this browser as you work')}>
+            {t('Saved {when}', { when: savedWhen(savedAt, now) })}
+          </span>
+        )}
         {!stored && (
           <span
             className="unsaved"

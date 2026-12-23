@@ -52,7 +52,7 @@ export const SHORTCUTS: readonly ShortcutGroup[] = [
         keys: ['Drag'],
         does: msg('From a pin or a wire: draw a wire. From a selected wire: move that stretch of it. From empty canvas: select an area'),
       },
-      { keys: ['Right-click'], does: msg('On a wire: show it in the timing diagram, or take it away') },
+      { keys: ['Right-click'], does: msg('On a part or a wire: open its menu. On a pin: show it in the timing diagram, or take it away') },
       { keys: ['Double-click'], does: msg('Open the circuit a part stands for') },
     ],
   },

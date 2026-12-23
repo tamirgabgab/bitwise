@@ -520,6 +520,26 @@ QR code for sharing or screenshot tests).
 
 Status: done.
 
+## Phase II: seeing what is joined, and knowing what happened
+
+The owner took the recommended three of a new list of suggestions.
+
+- **The canvas.** The pointer on a pin, a junction or a wire lights the
+  whole node it is on, net labels of one name included; while a wire is
+  drawn, the pins of its width are ringed and those of another get a
+  broken ring, in a drawing with more than one width.
+- **Knowing what happened.** The status bar says when the project was last
+  saved; the tab's title is the project's name; each undo and redo says
+  what it took back or did again.
+- **A menu for a wire.** A right-click or a resting finger on a wire opens
+  its menu: the timing diagram, the meter board, the net color, how a bus
+  is written, the automatic route and disconnecting.
+- **Found on the way.** In Hebrew the inspector opens on the left of the
+  canvas, and the drawing jumped sideways with the canvas's edge; it now
+  stays where it was.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

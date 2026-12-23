@@ -197,8 +197,8 @@ export const panels: Dictionary = {
   'Export as a VCD file, for GTKWave: every change recorded': 'ייצוא כקובץ VCD, ל-GTKWave: כל שינוי שנרשם',
   'VCD holds only 0, 1, X and Z: export it at radix 2': 'קובץ VCD מכיל רק 0, 1, X ו-Z: מייצאים אותו בבסיס 2',
   'Close the timing diagram': 'סגירת דיאגרמת התזמון',
-  'Nothing to follow yet. Add a clock, an input or an output, or right-click a wire, and it gets a row here.':
-    'אין עדיין אחרי מה לעקוב. מוסיפים שעון, כניסה או יציאה, או לוחצים לחיצה ימנית על חוט, והוא מקבל כאן שורה.',
+  'Nothing to follow yet. Add a clock, an input or an output, or show a wire from its menu (right-click it), and it gets a row here.':
+    'אין עדיין אחרי מה לעקוב. מוסיפים שעון, כניסה או יציאה, או מציגים חוט מהתפריט שלו (לחיצה ימנית עליו), והוא מקבל כאן שורה.',
   'Values of 1 signal over the last ticks': 'ערכי אות אחד בטיקים האחרונים',
   'Values of {count} signals over the last ticks': 'ערכי {count} אותות בטיקים האחרונים',
 

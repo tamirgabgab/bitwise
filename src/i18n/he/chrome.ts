@@ -21,6 +21,9 @@ export const chrome: Dictionary = {
   'Copy a picture': 'העתקה כתמונה',
   'Every change goes to this file until the tab closes': 'כל שינוי נכתב לקובץ הזה עד שהלשונית נסגרת',
   'Saving to {name}': 'נשמר אל {name}',
+  'Every change is kept in this browser as you work': 'כל שינוי נשמר בדפדפן הזה תוך כדי עבודה',
+  'Undid: {step}': 'בוטל: {step}',
+  'Redid: {step}': 'שוחזר: {step}',
   'Keep saving to a file': 'שמירה רציפה לקובץ',
   'Every change goes to a file on this computer until the tab closes': 'כל שינוי נכתב לקובץ במחשב הזה עד שהלשונית נסגרת',
   'Stop saving to {name}': 'הפסקת השמירה אל {name}',
@@ -221,7 +224,8 @@ export const chrome: Dictionary = {
   'Pan the canvas': 'הזזת התצוגה על הקנבס',
   'From a pin or a wire: draw a wire. From a selected wire: move that stretch of it. From empty canvas: select an area':
     'מפין או מחוט: ציור חוט. מחוט בחור: הזזת הקטע הזה שלו. ממקום ריק בקנבס: בחירת אזור',
-  'On a wire: show it in the timing diagram, or take it away': 'על חוט: הצגתו בדיאגרמת התזמון, או הסרתו ממנה',
+  'On a part or a wire: open its menu. On a pin: show it in the timing diagram, or take it away':
+    'על רכיב או חוט: פתיחת התפריט שלו. על פין: הצגתו בדיאגרמת התזמון, או הסרתו ממנה',
   'Open the circuit a part stands for': 'פתיחת המעגל שרכיב מייצג',
   'Step a switch to its next value': 'העברת מתג לערך הבא שלו',
   'Step a switch back one value': 'החזרת מתג לערך הקודם שלו',

@@ -87,6 +87,12 @@
     background: var(--hover);
   }
 
+  /* The choice in effect, in a menu of choices. */
+  .menu-check {
+    display: flex;
+    color: var(--accent);
+  }
+
   .menu-text {
     display: flex;
     flex-direction: column;

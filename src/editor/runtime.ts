@@ -40,4 +40,6 @@ export const canvasHooks: {
   partMenu: ((part: string, clientX: number, clientY: number) => void) | null
   /** Asks for a new name for a part: a double-click on it. */
   renamePart: ((part: string) => void) | null
-} = { editMachine: null, partMenu: null, renamePart: null }
+  /** Opens the menu of a wire at a point of the window: a right-click or a long press on it. */
+  wireMenu: ((wire: string, clientX: number, clientY: number) => void) | null
+} = { editMachine: null, partMenu: null, renamePart: null, wireMenu: null }

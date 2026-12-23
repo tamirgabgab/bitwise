@@ -75,30 +75,38 @@ const SIGHT_MARGIN = 16
 
 /**
  * The canvas changed size from `before` to `after` (a panel opened beside or
- * below it). When all of `bounds` was in sight before, it stays in sight: the
- * view moves just enough, or zooms out to fit when the drawing no longer fits
- * at the same zoom. A drawing that was partly out of sight is left alone.
+ * below it), and its left edge moved `moved` pixels to the right on the
+ * screen, as when a panel opens on its left in a right-to-left page. First
+ * the drawing stays where it was on the screen. Then, when all of `bounds`
+ * was in sight before, it stays in sight: the view moves just enough, or
+ * zooms out to fit when the drawing no longer fits at the same zoom. A
+ * drawing that was partly out of sight is left where it was.
  */
 export function keepInSight(
   view: View,
   bounds: Rect,
   before: { readonly width: number; readonly height: number },
   after: { readonly width: number; readonly height: number },
+  moved = 0,
 ): View {
   const { x: left, y: top } = worldToScreen(view, { x: bounds.x0, y: bounds.y0 })
   const { x: right, y: bottom } = worldToScreen(view, { x: bounds.x1, y: bounds.y1 })
   const wasInSight = left >= 0 && top >= 0 && right <= before.width && bottom <= before.height
-  if (!wasInSight) return view
-  // Along one axis: the shift that brings [low, high] inside [0, size].
+  const still = moved === 0 ? view : { ...view, panX: view.panX - moved }
+  if (!wasInSight) return still
   if (right - left > after.width || bottom - top > after.height) {
     const fitted = fitView(bounds, after.width, after.height)
-    return fitted.zoom < view.zoom ? fitted : view
+    return fitted.zoom < view.zoom ? fitted : still
   }
-  const shift = (low: number, high: number, size: number): number =>
-    high > size ? Math.max(size - SIGHT_MARGIN - high, -low) : 0
-  const dx = shift(left, right, after.width)
+  // Along one axis: the shift that brings [low, high] inside [0, size].
+  const shift = (low: number, high: number, size: number): number => {
+    if (high > size) return Math.max(size - SIGHT_MARGIN - high, -low)
+    if (low < 0) return Math.min(SIGHT_MARGIN - low, size - high)
+    return 0
+  }
+  const dx = shift(left - moved, right - moved, after.width)
   const dy = shift(top, bottom, after.height)
-  return dx === 0 && dy === 0 ? view : { ...view, panX: view.panX + dx, panY: view.panY + dy }
+  return dx === 0 && dy === 0 ? still : { ...still, panX: still.panX + dx, panY: still.panY + dy }
 }
 
 /** The same view moved so that the grid point `p` is in the middle of a canvas this size. */

@@ -21,6 +21,7 @@ import { inkOn } from './valueStyle.ts'
 import type { ValueStyle, WireLook } from './valueStyle.ts'
 import type { ConeMarks } from './cone.ts'
 import type { Guide } from './guides.ts'
+import type { PinMarks } from './netMarks.ts'
 import { UNIT } from './view.ts'
 import type { View } from './view.ts'
 import { wireBranches, wirePath } from './wireLayout.ts'
@@ -32,6 +33,10 @@ export interface Scene {
   readonly view: View
   /** A pin, junction or wire point to ring, because a wire can attach there. */
   readonly highlight: Point | null
+  /** The wires of the electrical node under the pointer, lit softly. */
+  readonly hoverWires?: ReadonlySet<string>
+  /** While a wire is drawn: the pins of its width, ringed, and those of another, dimmed. */
+  readonly pins?: PinMarks
   /** Where the selected wire can be dragged by: the middle of each straight stretch. */
   readonly handles?: readonly Point[]
   /** The wire being drawn right now. */
@@ -658,11 +663,23 @@ export function renderScene(
     const path = wirePath(doc, wire)
     if (!path) continue
     ctx.globalAlpha = scene.cone && !scene.cone.wires.has(wire.id) ? FADED : 1
+    const value = live.at(wire.from)
+    const look = wireLook(style, value)
     if (selection.has(wire.id) || scene.critical?.wires.has(wire.id) || scene.cone?.ahead.has(wire.id)) {
       tracePath(ctx, path)
       ctx.strokeStyle = theme.accentSoft
       ctx.lineWidth = selection.has(wire.id) ? 0.6 : 0.8
       ctx.stroke()
+    } else if (scene.hoverWires?.has(wire.id)) {
+      // The node under the pointer: a soft band wider than the wire, a bus's
+      // too, and fainter than a selection, so the two never read alike.
+      tracePath(ctx, path)
+      ctx.save()
+      ctx.globalAlpha *= 0.7
+      ctx.strokeStyle = theme.accentSoft
+      ctx.lineWidth = WIRE_STROKE * look.weight + 0.4
+      ctx.stroke()
+      ctx.restore()
     }
     if (scene.ghost?.onto === wire.id) {
       // The part carried in would go into this wire.
@@ -684,8 +701,6 @@ export function renderScene(
       ctx.stroke()
       ctx.restore()
     }
-    const value = live.at(wire.from)
-    const look = wireLook(style, value)
     strokeWire(ctx, path, look)
     const pulse = scene.pulse?.(wire.id)
     if (pulse) strokePulse(ctx, path, look, pulse, theme)
@@ -887,6 +902,29 @@ export function renderScene(
     ctx.strokeStyle = theme.background
     ctx.lineWidth = 0.1
     ctx.stroke()
+  }
+
+  if (scene.pins) {
+    // Pins of the wire's width are ringed in amber; those of another get a
+    // faint broken ring in the ink, the way a control that is off is drawn.
+    ctx.save()
+    ctx.lineWidth = 0.07
+    ctx.strokeStyle = theme.ink
+    ctx.globalAlpha = 0.45
+    ctx.setLineDash([0.12, 0.12])
+    for (const pin of scene.pins.misfit) {
+      ctx.beginPath()
+      ctx.arc(pin.x, pin.y, 0.3, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.restore()
+    ctx.strokeStyle = theme.accent
+    ctx.lineWidth = 0.07
+    for (const pin of scene.pins.fit) {
+      ctx.beginPath()
+      ctx.arc(pin.x, pin.y, 0.3, 0, Math.PI * 2)
+      ctx.stroke()
+    }
   }
 
   if (scene.highlight) {

@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SUB_TYPE, canvasHooks, canvasRuntime, useEditor, useTapConnect } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
-import { Keys } from './Keys.tsx'
+import { ContextMenu } from './ContextMenu.tsx'
+import type { MenuRow } from './ContextMenu.tsx'
 import { replacementsFor } from './paletteModel.ts'
 import { partName } from './parts.ts'
 import { copyCircuitPicture } from './persistence.ts'
 import { replacePartWith } from './replacing.ts'
 import { useSheet } from './sheet.ts'
-import { chromeLength, uiZoom } from './uiSize.ts'
 
 /** Gives a part a new name: its sheet opens on a phone, and the name field takes the focus. */
 function renamePart(id: string): void {
@@ -20,14 +20,6 @@ function renamePart(id: string): void {
     field?.focus()
     field?.select()
   })
-}
-
-interface Row {
-  readonly name: string
-  readonly keys?: string
-  readonly run: () => void
-  /** Leaves the menu open: a row that turns its page. */
-  readonly stay?: boolean
 }
 
 interface Place {
@@ -44,7 +36,6 @@ export function PartMenu() {
   const [place, setPlace] = useState<Place | null>(null)
   // The second page of the menu: the types the part can be made.
   const [choosing, setChoosing] = useState(false)
-  const menu = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     canvasHooks.partMenu = (id, x, y) => {
@@ -58,43 +49,15 @@ export function PartMenu() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!place) return
-    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-  }, [place, choosing])
-
-  useEffect(() => {
-    if (!place) return
-    const close = (): void => setPlace(null)
-    const onPointer = (event: PointerEvent): void => {
-      if (!menu.current?.contains(event.target as Node)) close()
-    }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.code === 'Escape') close()
-    }
-    window.addEventListener('pointerdown', onPointer, true)
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('resize', close)
-    return () => {
-      window.removeEventListener('pointerdown', onPointer, true)
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', close)
-    }
-  }, [place])
-
   if (!place) return null
   const editor = useEditor.getState()
-  const pick = (action: () => void, stay = false) => (): void => {
-    if (!stay) setPlace(null)
-    action()
-  }
   const type = editor.doc.components[place.id]?.type ?? ''
   const others = replacementsFor(type, editor.settings)
-  const choices: readonly Row[] = [
+  const choices: readonly MenuRow[] = [
     { name: t('Back'), run: () => setChoosing(false), stay: true },
-    ...others.map((other): Row => ({ name: partName(other), run: () => replacePartWith(place.id, other) })),
+    ...others.map((other): MenuRow => ({ name: partName(other), run: () => replacePartWith(place.id, other) })),
   ]
-  const actions: readonly Row[] = [
+  const actions: readonly MenuRow[] = [
     { name: t('Rotate'), keys: 'R', run: editor.rotateSelection },
     { name: t('Flip'), keys: 'F', run: editor.flipSelection },
     { name: t('Duplicate'), keys: 'Ctrl+D', run: () => editor.duplicateSelection(2, 2) },
@@ -108,37 +71,14 @@ export function PartMenu() {
     { name: t('Copy a picture'), run: () => void copyCircuitPicture() },
     { name: t('Delete'), keys: 'Delete', run: editor.deleteSelection },
   ]
-  const rows = choosing ? choices : actions
-  // On the screen, beside the pointer: never off its edge. The menu is
-  // magnified with the chrome, so a place on the screen is divided by the zoom.
-  const zoom = uiZoom()
-  const left = chromeLength(Math.max(8, Math.min(place.x, window.innerWidth - 8 - 240 * zoom)))
-  const top = chromeLength(Math.max(8, Math.min(place.y, window.innerHeight - (40 * rows.length + 16) * zoom)))
-
   return (
-    <div
-      ref={menu}
-      className="menu part-menu"
-      role="menu"
-      aria-label={choosing ? t('Replace with') : t('Part')}
-      style={{ left, top }}
-      onKeyDown={(event) => {
-        const items = [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
-        const at = items.indexOf(document.activeElement as HTMLElement)
-        const by = event.code === 'ArrowDown' ? 1 : event.code === 'ArrowUp' ? -1 : 0
-        if (by === 0) return
-        event.preventDefault()
-        items[(at + by + items.length) % items.length]?.focus()
-      }}
-    >
-      {rows.map((row) => (
-        <button key={row.name} type="button" role="menuitem" className="menu-item" onClick={pick(row.run, row.stay)}>
-          <span className="menu-text">
-            <span className="menu-name">{row.name}</span>
-          </span>
-          {row.keys && <Keys combo={row.keys} />}
-        </button>
-      ))}
-    </div>
+    <ContextMenu
+      x={place.x}
+      y={place.y}
+      label={choosing ? t('Replace with') : t('Part')}
+      page={choosing ? 'replace' : 'actions'}
+      rows={choosing ? choices : actions}
+      onClose={() => setPlace(null)}
+    />
   )
 }

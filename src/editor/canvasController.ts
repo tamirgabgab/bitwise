@@ -7,9 +7,10 @@ import {
   sameTerminal,
   selectionDoc,
   terminalEnd,
+  terminalKey,
   withFrameContents,
 } from './document.ts'
-import type { CircuitDoc, DocComponent, WireEnd } from './document.ts'
+import type { CircuitDoc, DocComponent, Terminal, WireEnd } from './document.ts'
 import { mirrorPoint, rectFromPoints, rectOfPoints, rotatePoint, snapPoint } from './geometry.ts'
 import type { Point, Rotation } from './geometry.ts'
 import { componentBounds, docBounds, frameHandleAt, hitTest, itemsInRect, terminalOfHit } from './hitTest.ts'
@@ -23,6 +24,8 @@ import type { Scene } from './render.ts'
 import { routeWire } from './routing.ts'
 import type { RouteEnd } from './routing.ts'
 import { canvasHooks, canvasMode, canvasRuntime } from './runtime.ts'
+import { nodeWidth, nodeWires, pinMarks } from './netMarks.ts'
+import type { PinMarks } from './netMarks.ts'
 import {
   breakpointMarks,
   criticalMarks,
@@ -170,6 +173,10 @@ export class CanvasController {
   private hoverPoke = false
   /** The pointer rests on the corner that resizes a selected frame. */
   private hoverHandle = false
+  /** The wires of the node under the pointer, kept for the drawing they were found in. */
+  private lit: { doc: CircuitDoc; key: string; wires: ReadonlySet<string> } | null = null
+  /** The pins a wire being drawn fits and does not, kept for the drawing and the wire's start. */
+  private fits: { doc: CircuitDoc; key: string; marks: PinMarks | undefined } | null = null
   /** The document as it would look if the drag in progress ended now. */
   private previewDoc: CircuitDoc | null = null
   /** Where the parts being dragged line up with the others. */
@@ -188,6 +195,8 @@ export class CanvasController {
   private frame = 0
   private spaceDown = false
   private centered = false
+  /** Where the canvas's left edge was on the screen when its size was last taken. */
+  private left = 0
   private readonly pulses = new WirePulses()
   private readonly wheelSteps = new WheelSteps()
   /** Where each finger on the canvas is, in pixels from its corner, in the order they came down. */
@@ -352,14 +361,19 @@ export class CanvasController {
     const rect = this.canvas.getBoundingClientRect()
     if (this.centered && rect.width > 0 && rect.height > 0) {
       // A panel opened beside or below the canvas: keep the drawing in sight.
+      // In a right-to-left page the inspector opens on the left, and moves the canvas's edge.
       const { view, doc, setView } = useEditor.getState()
       const bounds = docBounds(doc)
-      if (bounds) {
-        const before = { width: this.width, height: this.height }
-        const kept = keepInSight(view, bounds, before, rect)
-        if (kept !== view) setView(kept)
-      }
+      const before = { width: this.width, height: this.height }
+      const moved = rect.left - this.left
+      const kept = bounds
+        ? keepInSight(view, bounds, before, rect, moved)
+        : moved === 0
+          ? view
+          : { ...view, panX: view.panX - moved }
+      if (kept !== view) setView(kept)
     }
+    this.left = rect.left
     this.width = rect.width
     this.height = rect.height
     this.pixelRatio = window.devicePixelRatio || 1
@@ -396,6 +410,8 @@ export class CanvasController {
     } else if (mode.kind === 'idle' && this.hover && this.hover.kind !== 'component') {
       highlight = this.hover.pos
     }
+    const hoverWires = mode.kind === 'idle' ? this.hoverWiresOf(doc) : undefined
+    const pins = mode.kind === 'wire' ? this.pinMarksOf(doc, mode.from) : undefined
     // The pin a tap chose, waiting for the second tap.
     const armed = useTapConnect.getState().armed
     if (armed?.kind === 'pin' && mode.kind === 'idle') highlight = terminalEnd(doc, armed.terminal)?.pos ?? highlight
@@ -406,6 +422,8 @@ export class CanvasController {
       selection: state.selection,
       view: state.view,
       highlight,
+      hoverWires,
+      pins,
       handles: mode.kind === 'idle' ? this.handlesOf(doc, state.selection) : undefined,
       wirePreview,
       marquee: mode.kind === 'marquee' ? rectFromPoints(mode.start, mode.current) : null,
@@ -421,6 +439,36 @@ export class CanvasController {
       heat: useSim.getState().heatShown ? heatOfParts() : undefined,
       gates: state.gateStyle,
     })
+  }
+
+  /**
+   * The wires of the electrical node under the pointer, lit so the user sees
+   * at once what a pin, a junction or a wire is joined to. Nothing on a part
+   * or on empty canvas, and nothing for a finger, which does not hover.
+   */
+  private hoverWiresOf(doc: CircuitDoc): ReadonlySet<string> | undefined {
+    const terminal = this.hover?.kind === 'component' ? undefined : terminalOfHit(doc, this.hover)
+    if (!terminal) return undefined
+    const key = terminalKey(terminal)
+    if (this.lit?.doc !== doc || this.lit.key !== key) this.lit = { doc, key, wires: nodeWires(doc, terminal) }
+    return this.lit.wires.size > 0 ? this.lit.wires : undefined
+  }
+
+  /**
+   * While a wire is drawn from `from`: the pins it fits, of its width, and
+   * those of another width, which it could join only as a mixed wire.
+   */
+  private pinMarksOf(doc: CircuitDoc, from: WireEnd): PinMarks | undefined {
+    const terminal: Terminal | undefined =
+      from.kind === 'terminal' ? from.terminal : doc.wires[from.wire]?.from
+    if (!terminal) return undefined
+    const key = terminalKey(terminal)
+    if (this.fits?.doc !== doc || this.fits.key !== key) {
+      const width = nodeWidth(doc, terminal)
+      const except = from.kind === 'terminal' ? key : undefined
+      this.fits = { doc, key, marks: width === undefined ? undefined : pinMarks(doc, width, except) }
+    }
+    return this.fits.marks
   }
 
   /** The cone of influence of the selection in `doc`, worked out again only when either changed. */
@@ -778,11 +826,16 @@ export class CanvasController {
    * wire a row of its own in the timing diagram or takes it away. Whether
    * the place answers to it at all.
    */
-  private secondary(hit: Hit | null, world: Point): boolean {
+  private secondary(hit: Hit | null, world: Point, clientX: number, clientY: number): boolean {
     const doc = useEditor.getState().doc
     const poked = this.pokeTarget(doc, hit, world)
     if (poked !== null) {
       if (doc.components[poked].type === 'input') pokeInput(poked, -1)
+      return true
+    }
+    if (hit?.kind === 'wire' && canvasHooks.wireMenu && !canvasMode.readOnly) {
+      // A wire has a menu; a pin or a junction is watched in the timing diagram at once.
+      this.openWireMenu(hit.id, clientX, clientY)
       return true
     }
     const terminal = hit?.kind === 'component' ? undefined : terminalOfHit(doc, hit)
@@ -799,15 +852,19 @@ export class CanvasController {
     if (mode.hit === null) {
       // On empty canvas the finger now draws a box to select with, where a plain drag moves the view.
       this.mode = { kind: 'marquee', start: mode.world, current: mode.world, additive: false }
-    } else if (this.secondary(mode.hit, mode.world)) {
-      // Lifting the finger is not a tap as well.
-      this.mode = { kind: 'idle' }
-    } else if (mode.hit.kind === 'component') {
-      // A finger has no right button: resting on a part opens its menu.
+    } else {
+      // A finger has no right button: resting on a part or a wire opens its menu.
       const rect = this.canvas.getBoundingClientRect()
       const at = [...this.touches.values()][0]
-      this.openPartMenu(mode.hit.id, rect.left + (at?.x ?? 0), rect.top + (at?.y ?? 0))
-    } else return
+      const clientX = rect.left + (at?.x ?? 0)
+      const clientY = rect.top + (at?.y ?? 0)
+      if (this.secondary(mode.hit, mode.world, clientX, clientY)) {
+        // Lifting the finger is not a tap as well.
+        this.mode = { kind: 'idle' }
+      } else if (mode.hit.kind === 'component') {
+        this.openPartMenu(mode.hit.id, clientX, clientY)
+      } else return
+    }
     navigator.vibrate?.(10)
     this.requestDraw()
   }
@@ -1173,11 +1230,18 @@ export class CanvasController {
     }
     const world = this.toWorld(event)
     const hit = hitTest(useEditor.getState().doc, world)
-    if (this.secondary(hit, world)) event.preventDefault()
+    if (this.secondary(hit, world, event.clientX, event.clientY)) event.preventDefault()
     else if (hit?.kind === 'component') {
       event.preventDefault()
       this.openPartMenu(hit.id, event.clientX, event.clientY)
     }
+  }
+
+  /** Selects a wire and opens its menu at a point of the window. */
+  private openWireMenu(id: string, clientX: number, clientY: number): void {
+    useEditor.getState().setSelection([id])
+    this.mode = { kind: 'idle' }
+    canvasHooks.wireMenu?.(id, clientX, clientY)
   }
 
   /** Selects a part and opens its menu at a point of the window. */

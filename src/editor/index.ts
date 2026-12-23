@@ -164,7 +164,7 @@ export { SIM_SPEEDS } from './simRunner.ts'
 export type { SimSpeed } from './simRunner.ts'
 export { useSim } from './simStore.ts'
 export { CANVAS_LOOKS, useEditor } from './store.ts'
-export type { CanvasLook, ProjectSettings, ThemeChoice } from './store.ts'
+export type { CanvasLook, ProjectSettings, StepTaken, ThemeChoice } from './store.ts'
 export type { GateStyle } from './symbols.ts'
 export {
   SAFE_PALETTE,

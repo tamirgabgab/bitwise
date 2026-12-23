@@ -225,7 +225,7 @@ export function WirePanel({ terminal, wire }: { terminal: Terminal; wire?: strin
         </ul>
       )}
       <BreakField terminal={terminal} width={info.signal.length} format={format} />
-      {/* The same as a right-click on the wire, for the keyboard. */}
+      {/* The same as the first row of the wire's menu, for the keyboard. */}
       <label className="check">
         <input
           type="checkbox"

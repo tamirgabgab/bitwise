@@ -462,7 +462,7 @@ export function TimingPanel() {
       {rows === 0 ? (
         <p className="timing-empty">
           {t(
-            'Nothing to follow yet. Add a clock, an input or an output, or right-click a wire, and it gets a row here.',
+            'Nothing to follow yet. Add a clock, an input or an output, or show a wire from its menu (right-click it), and it gets a row here.',
           )}
         </p>
       ) : listed ? (

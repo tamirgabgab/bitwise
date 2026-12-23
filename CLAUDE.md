@@ -252,7 +252,8 @@ keeps text files LF in the repository.
   (`localLink`); `startLiveWorker` takes a stand-in worker in tests.
 - The timing diagram (`scope.ts`, `scopeRender.ts`) picks its own rows: the
   clocks, switches and outputs of the open circuit, plus any wire the user
-  right-clicked (`toggleWatch` in `session.ts`). Each circuit has its own
+  asked for, from its menu or a right-click on a pin (`toggleWatch` in
+  `session.ts`). Each circuit has its own
   `Recorder`, which keeps only the changes. Zoom, freeze and the cursor are
   a `ScopeView` that lives in `TimingPanel`; freezing stops only the
   scrolling, never the simulation. It is drawn like the screen of a scope:
@@ -392,7 +393,11 @@ keeps text files LF in the repository.
   flips (a switch the user gave F keeps it), Ctrl+D duplicates, `.` zooms
   to the selection (`zoomToSelection` on `canvasRuntime`).
 - A right-click or a long press on a part that does nothing else there opens
-  its menu (`PartMenu.tsx`, through `canvasHooks.partMenu`); a double-click
+  its menu (`PartMenu.tsx`, through `canvasHooks.partMenu`), and on a wire
+  the wire's menu (`WireMenu.tsx`, `canvasHooks.wireMenu`: the timing
+  diagram, the meter board, the net color, the bus format, the automatic
+  route, disconnecting); on a pin or a junction it shows the wire in the
+  timing diagram at once. Both menus are a `ContextMenu`; a double-click
   on a part that is not worked by a click focuses its name in the inspector
   (`canvasHooks.renamePart`, the field marked `data-name-field`).
 - A net can have a color of the user's own (`netColor.ts`): `color`, 1 to
@@ -406,10 +411,17 @@ keeps text files LF in the repository.
   over a key the user gave a switch.
 - The cone of influence (`cone.ts`, `useSim.coneShown`) lights what the
   selection drives and fades what has nothing to do with it.
+- The pointer on a pin, a junction or a wire lights the whole node it is on
+  (`nodeWires` in `netMarks.ts`, net labels of one name joined). While a
+  wire is drawn, the pins of its width are ringed in amber and those of
+  another get a broken ring (`pinMarks`), only in a drawing with pins of
+  more than one width.
 - Undo keeps only drawings. `describeEdit` (`editNames.ts`) names a step
   from the difference between the drawing before and after it ("Add AND",
   "Connect wire"), and `jumpHistory` goes straight to any step; the edit
-  history window (`HistoryDialog.tsx`) lists them.
+  history window (`HistoryDialog.tsx`) lists them. Each undo and redo says
+  what it did in a short message (`lastStep` in the store, `stepNotes.ts`),
+  each replacing the last.
 - A part can be replaced by another of its palette section (`replace.ts`,
   `replacementsFor` in `paletteModel.ts`; the gates of the kit for a gate):
   from its menu, the inspector's Type field or the command search. It keeps
@@ -599,6 +611,12 @@ keeps text files LF in the repository.
 
 ## App chrome
 
+- The status bar says when the project was last kept in the browser
+  (`savedAt` in `useStorage`, written by `savedWhen`), unless a file is
+  kept; the tab's title is the project's name (`useOpenName`).
+- When a panel opens beside the canvas, `keepInSight` (`view.ts`) keeps the
+  drawing where it was on the screen, also when the canvas's left edge
+  moves (the inspector of a right-to-left page), then keeps it in sight.
 - `useChrome` (`src/ui/chrome.ts`) holds what belongs to the app and not to
   the project: the open overlay (command search, shortcuts, tour, home,
   versions), presentation mode, folded

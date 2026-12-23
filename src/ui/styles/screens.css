@@ -342,7 +342,8 @@
     }
 
     .statusbar .cost,
-    .statusbar .kept-file {
+    .statusbar .kept-file,
+    .statusbar .saved {
       display: none;
     }
 
