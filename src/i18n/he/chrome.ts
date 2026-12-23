@@ -53,6 +53,8 @@ export const chrome: Dictionary = {
   'SVG picture': 'תמונת SVG',
   Verilog: 'Verilog',
   'VCD waves': 'גלי VCD',
+  'Words of a memory': 'מילים של זיכרון',
+  'Assembler program': 'תוכנית אסמבלר',
   // commands.ts
   File: 'קובץ',
   Edit: 'עריכה',

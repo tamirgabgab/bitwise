@@ -92,6 +92,8 @@ export {
   isAsmName,
   wordParams,
 } from './assembler.ts'
+export { MAX_MEMORY_FILE, bytesPerWord, hexImage, intelHex, readMemoryFile } from './memoryFile.ts'
+export type { MemoryFileResult } from './memoryFile.ts'
 export type { AsmError, Assembled, Instruction, InstructionSet, MemoryProgram } from './assembler.ts'
 export { MAX_NOTE, MAX_STEPS } from './steps.ts'
 export type { InputValue, Step } from './steps.ts'

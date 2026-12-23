@@ -441,4 +441,9 @@ export const panels: Dictionary = {
   '{name} copy': 'עותק של {name}',
   'Made a copy, “{name}”': 'נוצר עותק, "{name}"',
   'Deleted “{name}”': 'נמחק "{name}"',
+  '“{name}” is longer than a program can be.': '"{name}" ארוך ממה שתוכנית יכולה להיות.',
+  'Put the text of an .asm file in place of this program': 'החלפת התוכנית הזו בטקסט של קובץ ‎.asm',
+  'Open a file': 'פתיחת קובץ',
+  'Save this program as an .asm file': 'שמירת התוכנית הזו כקובץ ‎.asm',
+  'Save as .asm': 'שמירה כ-‎.asm',
 }

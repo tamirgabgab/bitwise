@@ -41,6 +41,8 @@ function kindOf(extension: string): string {
   if (extension === 'circ') return t('Logisim circuit')
   if (extension === 'v') return t('Verilog')
   if (extension === 'vcd') return t('VCD waves')
+  if (extension === 'hex' || extension === 'ihex' || extension === 'ihx' || extension === 'raw') return t('Words of a memory')
+  if (extension === 'asm' || extension === 's') return t('Assembler program')
   return t('File')
 }
 

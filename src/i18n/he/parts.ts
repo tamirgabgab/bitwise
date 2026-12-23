@@ -560,4 +560,13 @@ export const parts: Dictionary = {
   'Pure Kleene logic': 'לוגיקת קלייני טהורה',
   'NOT, AND and OR alone. Above radix 2 some tables cannot be built.':
     'השערים NOT, ‏AND ו-OR לבדם. מעל בסיס 2 יש טבלאות שאי אפשר לבנות.',
+  '“{name}” is too large to be the words of a memory.': '"{name}" גדול מכדי להיות המילים של זיכרון.',
+  '“{name}”: {problem}': '"{name}": {problem}',
+  'Read the words from a hex image (Logisim) or an Intel HEX file. Undo brings back the old words': 'קריאת המילים מקובץ hex ‏(Logisim) או מקובץ Intel HEX. ביטול מחזיר את המילים הקודמות',
+  'Load a file': 'טעינת קובץ',
+  'Save the words as a hex image, which Logisim reads too': 'שמירת המילים כקובץ hex, ש-Logisim קורא גם הוא',
+  'Save as hex': 'שמירה כ-hex',
+  'Save the words as Intel HEX, for a programmer or another simulator': 'שמירת המילים כ-Intel HEX, לצורב או לסימולטור אחר',
+  'Save as Intel HEX': 'שמירה כ-Intel HEX',
+  'Files: hex, Intel HEX': 'קבצים: hex, ‏Intel HEX',
 }

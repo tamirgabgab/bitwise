@@ -3,6 +3,7 @@ import { formatSignal, wordCount } from '../core/index.ts'
 import {
   MAX_CODE,
   MAX_INSTRUCTIONS,
+  MAX_PROGRAM_LENGTH,
   accumulatorSet,
   assemble,
   disassemble,
@@ -12,6 +13,7 @@ import {
 } from '../editor/index.ts'
 import type { DocComponent, Instruction, InstructionSet } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
+import { downloadText, pickTextFile, safeFileName } from '../io/index.ts'
 import { useChrome } from './chrome.ts'
 import { addressText } from './memoryWords.ts'
 import { CloseIcon } from './icons.tsx'
@@ -54,6 +56,18 @@ function AssemblerBody({ part, radix, close }: { part: DocComponent; radix: numb
 
   const change = (next: InstructionSet): void => {
     setSet(next)
+    setDone(false)
+  }
+  const [fileProblem, setFileProblem] = useState<string | null>(null)
+  const open = async (): Promise<void> => {
+    const file = await pickTextFile('.asm,.s,.txt,text/plain', MAX_PROGRAM_LENGTH)
+    if (!file) return
+    if (file.text === undefined) {
+      setFileProblem(t('“{name}” is longer than a program can be.', { name: file.name }))
+      return
+    }
+    setFileProblem(null)
+    setSource(file.text)
     setDone(false)
   }
   const write = (): void => {
@@ -105,7 +119,23 @@ function AssemblerBody({ part, radix, close }: { part: DocComponent; radix: numb
             <button type="button" className="button button-main" disabled={result.errors.length > 0} onClick={write}>
               {t('Assemble into the memory')}
             </button>
+            <button type="button" className="button" title={t('Put the text of an .asm file in place of this program')} onClick={() => void open()}>
+              {t('Open a file')}
+            </button>
+            <button
+              type="button"
+              className="button"
+              title={t('Save this program as an .asm file')}
+              onClick={() => downloadText(`${safeFileName(name, 'program')}.asm`, source, 'text/plain')}
+            >
+              {t('Save as .asm')}
+            </button>
           </div>
+          {fileProblem && (
+            <p className="tests-error" role="alert">
+              {fileProblem}
+            </p>
+          )}
           <Listing result={result} digits={address} radix={radix} />
         </div>
         <InstructionTable set={set} width={width} onChange={change} />

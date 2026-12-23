@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { addressOf, formatSignal, memoryCell, wordCount } from '../core/index.ts'
-import { readPart, useEditor, useSim } from '../editor/index.ts'
+import { MAX_MEMORY_FILE, hexImage, intelHex, readMemoryFile, readPart, useEditor, useSim } from '../editor/index.ts'
 import type { DocComponent } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
+import { downloadText, pickTextFile, safeFileName } from '../io/index.ts'
 import { useChrome } from './chrome.ts'
 import { addressText, typedWord, wordText, wordsFromText } from './memoryWords.ts'
 
@@ -87,18 +88,38 @@ export function MemoryEditor({ component }: { component: DocComponent }) {
     return true
   }
 
+  /** Puts every word in at once, one edit; the words not given become 0. */
+  const putAll = (words: readonly number[]): void => {
+    const changes: Record<string, number> = {}
+    for (let place = 0; place < count; place++) changes[memoryCell(place)] = words[place] ?? 0
+    setParams(component.id, changes)
+    setProblem(null)
+  }
+
   const fill = (): void => {
     const words = wordsFromText(pasted, width, radix, count)
     if (typeof words === 'string') {
       setProblem(words)
       return
     }
-    const changes: Record<string, number> = {}
-    for (let place = 0; place < count; place++) changes[memoryCell(place)] = words[place] ?? 0
-    setParams(component.id, changes)
-    setProblem(null)
+    putAll(words)
     setPasting(false)
     setPasted('')
+  }
+
+  const words = (): number[] => Array.from({ length: count }, (_, place) => component.params[memoryCell(place)])
+  const fileName = safeFileName(component.label ?? '', component.type)
+
+  const load = async (): Promise<void> => {
+    const file = await pickTextFile('.hex,.ihex,.ihx,.raw,.txt,text/plain', MAX_MEMORY_FILE)
+    if (!file) return
+    if (file.text === undefined) {
+      setProblem(t('“{name}” is too large to be the words of a memory.', { name: file.name }))
+      return
+    }
+    const result = readMemoryFile(file.text, width, radix, count)
+    if ('problem' in result) setProblem(t('“{name}”: {problem}', { name: file.name, problem: result.problem }))
+    else putAll(result.words)
   }
 
   return (
@@ -181,6 +202,37 @@ export function MemoryEditor({ component }: { component: DocComponent }) {
             {t('Fill from text')}
           </button>
         </div>
+      )}
+      {!pasting && (
+        <details className="memory-files">
+          <summary>{t('Files: hex, Intel HEX')}</summary>
+          <div className="memory-actions">
+            <button
+              type="button"
+              className="button"
+              title={t('Read the words from a hex image (Logisim) or an Intel HEX file. Undo brings back the old words')}
+              onClick={() => void load()}
+            >
+              {t('Load a file')}
+            </button>
+            <button
+              type="button"
+              className="button"
+              title={t('Save the words as a hex image, which Logisim reads too')}
+              onClick={() => downloadText(`${fileName}.hex`, hexImage(words()), 'text/plain')}
+            >
+              {t('Save as hex')}
+            </button>
+            <button
+              type="button"
+              className="button"
+              title={t('Save the words as Intel HEX, for a programmer or another simulator')}
+              onClick={() => downloadText(`${fileName}.ihex`, intelHex(words(), width, radix), 'text/plain')}
+            >
+              {t('Save as Intel HEX')}
+            </button>
+          </div>
+        </details>
       )}
     </section>
   )
