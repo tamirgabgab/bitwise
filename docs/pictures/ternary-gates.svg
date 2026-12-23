@@ -43,8 +43,8 @@
 <text x="84" y="275.78" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="16.32" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">B</text>
 <path d="M480 120L504 120" fill="none" stroke="#2f6fed" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M720 120L696 120" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M511.2 48L688.8 48A7.2 7.2 0 0 1 696 55.2L696 148.8A7.2 7.2 0 0 1 688.8 156L511.2 156A7.2 7.2 0 0 1 504 148.8L504 55.2A7.2 7.2 0 0 1 511.2 48Z" fill="#ffffff"/>
-<path d="M511.2 48L688.8 48A7.2 7.2 0 0 1 696 55.2L696 148.8A7.2 7.2 0 0 1 688.8 156L511.2 156A7.2 7.2 0 0 1 504 148.8L504 55.2A7.2 7.2 0 0 1 511.2 48Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M504 148.8L504 55.2A7.2 7.2 0 0 1 511.2 48L688.8 48L688.8 48A7.2 7.2 0 0 1 696 55.2L696 148.8L696 148.8A7.2 7.2 0 0 1 688.8 156L511.2 156L511.2 156A7.2 7.2 0 0 1 504 148.8Z" fill="#ffffff"/>
+<path d="M504 148.8L504 55.2A7.2 7.2 0 0 1 511.2 48L688.8 48L688.8 48A7.2 7.2 0 0 1 696 55.2L696 148.8L696 148.8A7.2 7.2 0 0 1 688.8 156L511.2 156L511.2 156A7.2 7.2 0 0 1 504 148.8Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M504 84L696 84" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="600" y="68.32" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="18.72" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Is zero</text>
 <text x="530.4" y="120.86" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="14.4" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">X</text>
@@ -53,8 +53,8 @@
 <text x="709.2" y="106.64" font-family="&quot;IBM Plex Mono&quot;, &quot;IBM Plex Sans&quot;, system-ui, sans-serif" font-size="17.28" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">0</text>
 <path d="M480 312L504 312" fill="none" stroke="#e03131" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M720 312L696 312" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M511.2 240L688.8 240A7.2 7.2 0 0 1 696 247.2L696 340.8A7.2 7.2 0 0 1 688.8 348L511.2 348A7.2 7.2 0 0 1 504 340.8L504 247.2A7.2 7.2 0 0 1 511.2 240Z" fill="#ffffff"/>
-<path d="M511.2 240L688.8 240A7.2 7.2 0 0 1 696 247.2L696 340.8A7.2 7.2 0 0 1 688.8 348L511.2 348A7.2 7.2 0 0 1 504 340.8L504 247.2A7.2 7.2 0 0 1 511.2 240Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M504 340.8L504 247.2A7.2 7.2 0 0 1 511.2 240L688.8 240L688.8 240A7.2 7.2 0 0 1 696 247.2L696 340.8L696 340.8A7.2 7.2 0 0 1 688.8 348L511.2 348L511.2 348A7.2 7.2 0 0 1 504 340.8Z" fill="#ffffff"/>
+<path d="M504 340.8L504 247.2A7.2 7.2 0 0 1 511.2 240L688.8 240L688.8 240A7.2 7.2 0 0 1 696 247.2L696 340.8L696 340.8A7.2 7.2 0 0 1 688.8 348L511.2 348L511.2 348A7.2 7.2 0 0 1 504 340.8Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M504 276L696 276" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="600" y="260.32" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="18.72" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Is zero</text>
 <text x="530.4" y="312.86" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="14.4" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">X</text>
@@ -84,8 +84,8 @@
 <text x="349.2" y="730.64" font-family="&quot;IBM Plex Mono&quot;, &quot;IBM Plex Sans&quot;, system-ui, sans-serif" font-size="17.28" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">1</text>
 <path d="M480 552L504 552" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M720 552L696 552" fill="none" stroke="#e03131" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M511.2 480L688.8 480A7.2 7.2 0 0 1 696 487.2L696 580.8A7.2 7.2 0 0 1 688.8 588L511.2 588A7.2 7.2 0 0 1 504 580.8L504 487.2A7.2 7.2 0 0 1 511.2 480Z" fill="#ffffff"/>
-<path d="M511.2 480L688.8 480A7.2 7.2 0 0 1 696 487.2L696 580.8A7.2 7.2 0 0 1 688.8 588L511.2 588A7.2 7.2 0 0 1 504 580.8L504 487.2A7.2 7.2 0 0 1 511.2 480Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M504 580.8L504 487.2A7.2 7.2 0 0 1 511.2 480L688.8 480L688.8 480A7.2 7.2 0 0 1 696 487.2L696 580.8L696 580.8A7.2 7.2 0 0 1 688.8 588L511.2 588L511.2 588A7.2 7.2 0 0 1 504 580.8Z" fill="#ffffff"/>
+<path d="M504 580.8L504 487.2A7.2 7.2 0 0 1 511.2 480L688.8 480L688.8 480A7.2 7.2 0 0 1 696 487.2L696 580.8L696 580.8A7.2 7.2 0 0 1 688.8 588L511.2 588L511.2 588A7.2 7.2 0 0 1 504 580.8Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M504 516L696 516" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="600" y="500.32" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="18.72" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Is zero</text>
 <text x="530.4" y="552.86" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="14.4" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">X</text>
@@ -94,8 +94,8 @@
 <text x="709.2" y="538.64" font-family="&quot;IBM Plex Mono&quot;, &quot;IBM Plex Sans&quot;, system-ui, sans-serif" font-size="17.28" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">2</text>
 <path d="M480 744L504 744" fill="none" stroke="#2f6fed" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M720 744L696 744" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M511.2 672L688.8 672A7.2 7.2 0 0 1 696 679.2L696 772.8A7.2 7.2 0 0 1 688.8 780L511.2 780A7.2 7.2 0 0 1 504 772.8L504 679.2A7.2 7.2 0 0 1 511.2 672Z" fill="#ffffff"/>
-<path d="M511.2 672L688.8 672A7.2 7.2 0 0 1 696 679.2L696 772.8A7.2 7.2 0 0 1 688.8 780L511.2 780A7.2 7.2 0 0 1 504 772.8L504 679.2A7.2 7.2 0 0 1 511.2 672Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M504 772.8L504 679.2A7.2 7.2 0 0 1 511.2 672L688.8 672L688.8 672A7.2 7.2 0 0 1 696 679.2L696 772.8L696 772.8A7.2 7.2 0 0 1 688.8 780L511.2 780L511.2 780A7.2 7.2 0 0 1 504 772.8Z" fill="#ffffff"/>
+<path d="M504 772.8L504 679.2A7.2 7.2 0 0 1 511.2 672L688.8 672L688.8 672A7.2 7.2 0 0 1 696 679.2L696 772.8L696 772.8A7.2 7.2 0 0 1 688.8 780L511.2 780L511.2 780A7.2 7.2 0 0 1 504 772.8Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M504 708L696 708" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="600" y="692.32" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="18.72" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Is zero</text>
 <text x="530.4" y="744.86" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="14.4" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">X</text>
@@ -125,8 +125,8 @@
 <text x="349.2" y="1162.64" font-family="&quot;IBM Plex Mono&quot;, &quot;IBM Plex Sans&quot;, system-ui, sans-serif" font-size="17.28" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">0</text>
 <path d="M480 984L504 984" fill="none" stroke="#e03131" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M720 984L696 984" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M511.2 912L688.8 912A7.2 7.2 0 0 1 696 919.2L696 1012.8A7.2 7.2 0 0 1 688.8 1020L511.2 1020A7.2 7.2 0 0 1 504 1012.8L504 919.2A7.2 7.2 0 0 1 511.2 912Z" fill="#ffffff"/>
-<path d="M511.2 912L688.8 912A7.2 7.2 0 0 1 696 919.2L696 1012.8A7.2 7.2 0 0 1 688.8 1020L511.2 1020A7.2 7.2 0 0 1 504 1012.8L504 919.2A7.2 7.2 0 0 1 511.2 912Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M504 1012.8L504 919.2A7.2 7.2 0 0 1 511.2 912L688.8 912L688.8 912A7.2 7.2 0 0 1 696 919.2L696 1012.8L696 1012.8A7.2 7.2 0 0 1 688.8 1020L511.2 1020L511.2 1020A7.2 7.2 0 0 1 504 1012.8Z" fill="#ffffff"/>
+<path d="M504 1012.8L504 919.2A7.2 7.2 0 0 1 511.2 912L688.8 912L688.8 912A7.2 7.2 0 0 1 696 919.2L696 1012.8L696 1012.8A7.2 7.2 0 0 1 688.8 1020L511.2 1020L511.2 1020A7.2 7.2 0 0 1 504 1012.8Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M504 948L696 948" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="600" y="932.32" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="18.72" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Is zero</text>
 <text x="530.4" y="984.86" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="14.4" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">X</text>
@@ -135,8 +135,8 @@
 <text x="709.2" y="970.64" font-family="&quot;IBM Plex Mono&quot;, &quot;IBM Plex Sans&quot;, system-ui, sans-serif" font-size="17.28" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">0</text>
 <path d="M480 1176L504 1176" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M720 1176L696 1176" fill="none" stroke="#e03131" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M511.2 1104L688.8 1104A7.2 7.2 0 0 1 696 1111.2L696 1204.8A7.2 7.2 0 0 1 688.8 1212L511.2 1212A7.2 7.2 0 0 1 504 1204.8L504 1111.2A7.2 7.2 0 0 1 511.2 1104Z" fill="#ffffff"/>
-<path d="M511.2 1104L688.8 1104A7.2 7.2 0 0 1 696 1111.2L696 1204.8A7.2 7.2 0 0 1 688.8 1212L511.2 1212A7.2 7.2 0 0 1 504 1204.8L504 1111.2A7.2 7.2 0 0 1 511.2 1104Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M504 1204.8L504 1111.2A7.2 7.2 0 0 1 511.2 1104L688.8 1104L688.8 1104A7.2 7.2 0 0 1 696 1111.2L696 1204.8L696 1204.8A7.2 7.2 0 0 1 688.8 1212L511.2 1212L511.2 1212A7.2 7.2 0 0 1 504 1204.8Z" fill="#ffffff"/>
+<path d="M504 1204.8L504 1111.2A7.2 7.2 0 0 1 511.2 1104L688.8 1104L688.8 1104A7.2 7.2 0 0 1 696 1111.2L696 1204.8L696 1204.8A7.2 7.2 0 0 1 688.8 1212L511.2 1212L511.2 1212A7.2 7.2 0 0 1 504 1204.8Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M504 1140L696 1140" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="600" y="1124.32" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="18.72" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Is zero</text>
 <text x="530.4" y="1176.86" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="14.4" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">X</text>
@@ -153,8 +153,8 @@
 <path d="M1152 408L1176 408" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1152 456L1176 456" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1392 432L1368 432" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M1183.2 360L1360.8 360A7.2 7.2 0 0 1 1368 367.2L1368 460.8A7.2 7.2 0 0 1 1360.8 468L1183.2 468A7.2 7.2 0 0 1 1176 460.8L1176 367.2A7.2 7.2 0 0 1 1183.2 360Z" fill="#ffffff"/>
-<path d="M1183.2 360L1360.8 360A7.2 7.2 0 0 1 1368 367.2L1368 460.8A7.2 7.2 0 0 1 1360.8 468L1183.2 468A7.2 7.2 0 0 1 1176 460.8L1176 367.2A7.2 7.2 0 0 1 1183.2 360Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1176 460.8L1176 367.2A7.2 7.2 0 0 1 1183.2 360L1360.8 360L1360.8 360A7.2 7.2 0 0 1 1368 367.2L1368 460.8L1368 460.8A7.2 7.2 0 0 1 1360.8 468L1183.2 468L1183.2 468A7.2 7.2 0 0 1 1176 460.8Z" fill="#ffffff"/>
+<path d="M1176 460.8L1176 367.2A7.2 7.2 0 0 1 1183.2 360L1360.8 360L1360.8 360A7.2 7.2 0 0 1 1368 367.2L1368 460.8L1368 460.8A7.2 7.2 0 0 1 1360.8 468L1183.2 468L1183.2 468A7.2 7.2 0 0 1 1176 460.8Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1176 396L1368 396" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1272" y="380.32" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="18.72" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Max</text>
 <text x="1202.4" y="408.86" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="14.4" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A</text>
@@ -165,8 +165,8 @@
 <path d="M1488 816L1512 816" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1488 864L1512 864" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1728 840L1704 840" fill="none" stroke="#14181b" stroke-width="3.36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M1519.2 768L1696.8 768A7.2 7.2 0 0 1 1704 775.2L1704 868.8A7.2 7.2 0 0 1 1696.8 876L1519.2 876A7.2 7.2 0 0 1 1512 868.8L1512 775.2A7.2 7.2 0 0 1 1519.2 768Z" fill="#ffffff"/>
-<path d="M1519.2 768L1696.8 768A7.2 7.2 0 0 1 1704 775.2L1704 868.8A7.2 7.2 0 0 1 1696.8 876L1519.2 876A7.2 7.2 0 0 1 1512 868.8L1512 775.2A7.2 7.2 0 0 1 1519.2 768Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1512 868.8L1512 775.2A7.2 7.2 0 0 1 1519.2 768L1696.8 768L1696.8 768A7.2 7.2 0 0 1 1704 775.2L1704 868.8L1704 868.8A7.2 7.2 0 0 1 1696.8 876L1519.2 876L1519.2 876A7.2 7.2 0 0 1 1512 868.8Z" fill="#ffffff"/>
+<path d="M1512 868.8L1512 775.2A7.2 7.2 0 0 1 1519.2 768L1696.8 768L1696.8 768A7.2 7.2 0 0 1 1704 775.2L1704 868.8L1704 868.8A7.2 7.2 0 0 1 1696.8 876L1519.2 876L1519.2 876A7.2 7.2 0 0 1 1512 868.8Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1512 804L1704 804" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1608" y="788.32" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="18.72" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Max</text>
 <text x="1538.4" y="816.86" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="14.4" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A</text>

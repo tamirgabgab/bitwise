@@ -70,6 +70,13 @@ describe('circuitSvg', () => {
     expect(svg).toContain('Turns A &lt;around&gt; &amp; back')
   })
 
+  it('writes Hebrew right to left, so Latin letters in it keep their place', () => {
+    const doc = addText(sample(), { x: 10, y: 8 }, 'S הוא הסכום').doc
+    const svg = picture(doc)
+    expect(svg).toMatch(/direction="rtl"[^>]*>S הוא הסכום<\/text>/)
+    expect(svg).not.toMatch(/direction="rtl"[^>]*>Turns A/)
+  })
+
   it('draws gates in the style it is given', () => {
     const doc = addComponent(sample(), 'and', { x: 10, y: 8 }).doc
     expect(picture(doc)).not.toContain('>&amp;</text>')
@@ -171,6 +178,32 @@ describe('projectSvg', () => {
       expect(svg.startsWith('<svg'), example.name).toBe(true)
       expect(svg, example.name).not.toMatch(/NaN|undefined|Infinity/)
     }
+  })
+
+  it('draws a small picture to its box, with heavier lines and no writing too small to read', () => {
+    const example = EXAMPLES.find((item) => item.id === 'small-processor')!
+    const project = fromProjectData(example.build())
+    const fit = { width: 320, height: 200 }
+    const small = projectSvg(project, THEME, undefined, fit)
+    const [, width, height] = /width="(\d+)" height="(\d+)"/.exec(small)!.map(Number)
+    expect(width).toBeLessThanOrEqual(fit.width + 1)
+    expect(height).toBeLessThanOrEqual(fit.height + 1)
+    // The processor is large: its names and values are too small for the box and left out.
+    expect(projectSvg(project, THEME)).toContain('<text')
+    expect(small).not.toContain('<text')
+    // Its outlines come out at about the weight the box needs, heavier than its scale would make them.
+    const widths = [...small.matchAll(/stroke-width="([\d.]+)"/g)].map((match) => Number(match[1]))
+    expect(Math.max(...widths)).toBeGreaterThan(1.4)
+  })
+
+  it('never draws a circuit larger than its natural size to fill the box', () => {
+    const doc = addComponent(emptyDoc(), 'not', { x: 0, y: 0 }).doc
+    const bridge = new SimBridge()
+    bridge.sync(doc, {})
+    const draw = (fit?: { width: number; height: number }): string =>
+      circuitSvg(doc, THEME, makeValueStyle(DEFAULT_SETTINGS, THEME), readLiveValues(doc, bridge), undefined, fit)
+    const size = (svg: string): string => /width="\d+" height="\d+"/.exec(svg)![0]
+    expect(size(draw({ width: 3200, height: 2000 }))).toBe(size(draw()))
   })
 })
 

@@ -66,6 +66,7 @@ export { EXAMPLES, LESSONS } from './examples.ts'
 export type { Example } from './examples.ts'
 export { DEFAULT_SETTINGS, MAX_CIRCUITS, MAX_ID_NUMBER, fromProjectData, isBlankProject, isSafeId, toProjectData } from './project.ts'
 export { projectSvg } from './svgExport.ts'
+export type { PictureFit } from './svgExport.ts'
 export { scopeSvg, scopeVcd } from './scopeExport.ts'
 export {
   MACHINE_SPACE,

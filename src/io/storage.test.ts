@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { setLanguage } from '../i18n/index.ts'
 import {
   chooseLocal,
   createLocal,
@@ -57,6 +58,16 @@ describe('projects kept in the browser', () => {
     expect(projects[0].name).toBe('Untitled project')
     expect(open).toBe(projects[0].id)
     expect(loadLocal()).toBe('one')
+  })
+
+  it('names the first project in the open language', () => {
+    setLanguage('he', { 'Untitled project': 'פרויקט ללא שם' })
+    try {
+      expect(saveLocal('one')).toBe(true)
+      expect(listLocal().projects[0].name).toBe('פרויקט ללא שם')
+    } finally {
+      setLanguage('en')
+    }
   })
 
   it('takes over the single project of earlier versions', () => {

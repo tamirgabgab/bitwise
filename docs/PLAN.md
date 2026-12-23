@@ -490,6 +490,17 @@ version 0.2.0 of the site and the desktop app.
 Status: FF1 to FF9 done. The update bundles are made once the secret
 `TAURI_SIGNING_PRIVATE_KEY` is set in the repository.
 
+## Small fixes after phase FF
+
+From a look at the home screen and the processor example: the first
+project, the examples' circuits and their notes are named in the open
+language, and Hebrew on the canvas is written right to left; a pin's name
+never crosses the edge of its box; an empty project says so on the home
+screen, and the pictures there are drawn for their size, so a large circuit
+reads as a clear shape.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

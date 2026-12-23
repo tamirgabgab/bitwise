@@ -258,6 +258,7 @@ export const panels: Dictionary = {
     'הדפדפן הזה לא שומר את הפרויקטים כרגע. כדי לא לאבד את העבודה, שומרים אותה בקובץ.',
   Examples: 'דוגמאות',
   'No picture': 'אין תמונה',
+  'Still empty': 'עדיין ריק',
   'just now': 'זה עתה',
   '1 minute ago': 'לפני דקה',
   '{count} minutes ago': 'לפני {count} דקות',

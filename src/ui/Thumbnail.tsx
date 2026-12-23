@@ -11,6 +11,11 @@ import { useResolvedTheme } from './useResolvedTheme.ts'
  * they are made one at a time after the window shows, and kept.
  */
 
+/** A project whose open circuit has no parts: there is nothing to draw. */
+const EMPTY = 'empty'
+/** The box a picture is drawn for: about the size it is shown at, so its lines and writing are in proportion. */
+const FIT = { width: 320, height: 200 } as const
+
 const pictures = new Map<string, string | null>()
 /** At most this many pictures are kept; then the oldest are drawn again when needed. */
 const KEPT = 120
@@ -23,10 +28,13 @@ function keyOf(key: string): string {
 
 function draw(data: () => ProjectData | null): string | null {
   try {
-    const project = data()
-    if (!project) return null
+    const saved = data()
+    if (!saved) return null
+    const project = fromProjectData(saved)
+    const open = project.circuits[project.active] ?? project.circuits[project.order[0]]
+    if (Object.keys(open.doc.components).length === 0) return EMPTY
     const theme = readCanvasTheme(document.documentElement)
-    const svg = projectSvg(fromProjectData(project), theme, useEditor.getState().gateStyle)
+    const svg = projectSvg(project, theme, useEditor.getState().gateStyle, FIT)
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   } catch {
     return null
@@ -74,7 +82,13 @@ export function Thumbnail({ cacheKey, data }: ThumbnailProps) {
   const url = known ? (pictures.get(full) ?? null) : undefined
   return (
     <span className="thumb" aria-hidden="true">
-      {url ? <img src={url} alt="" /> : url === null ? <span className="thumb-none">{t('No picture')}</span> : null}
+      {url === EMPTY ? (
+        <span className="thumb-none">{t('Still empty')}</span>
+      ) : url ? (
+        <img src={url} alt="" />
+      ) : url === null ? (
+        <span className="thumb-none">{t('No picture')}</span>
+      ) : null}
     </span>
   )
 }

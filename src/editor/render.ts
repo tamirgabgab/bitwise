@@ -15,7 +15,7 @@ import { wireColors } from './netColor.ts'
 import type { Point, Rect } from './geometry.ts'
 import type { LiveValues, WireValue } from './liveValues.ts'
 import { DEFAULT_FRAME, FRAME_SIZE, FRAME_TITLE, inStyle, leadEnd, symbolOf } from './symbols.ts'
-import type { ComponentSymbol, GateStyle, PinGeometry, SymbolFace, SymbolReadout } from './symbols.ts'
+import type { ComponentSymbol, GateStyle, PinGeometry, SymbolFace, SymbolLabel, SymbolReadout } from './symbols.ts'
 import type { CanvasTheme } from './theme.ts'
 import { inkOn } from './valueStyle.ts'
 import type { ValueStyle, WireLook } from './valueStyle.ts'
@@ -85,7 +85,7 @@ export interface WirePulse {
   readonly direction: number
 }
 
-const STROKE = 0.13
+export const STROKE = 0.13
 const WIRE_STROKE = 0.14
 const PIN_DOT = 0.12
 const CORNER_RADIUS = 0.4
@@ -216,6 +216,9 @@ export function textPixels(designed: number, floor: number): number {
  */
 const textFloors = new WeakMap<CanvasRenderingContext2D, number>()
 
+/** A letter of a script written right to left (Hebrew, Arabic and their neighbours). */
+const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/
+
 /**
  * Writes text centred on a point given in the current coordinates, upright
  * and at a real pixel size whatever rotation and scale are in effect. Text
@@ -243,6 +246,8 @@ function drawText(
   ctx.font = `600 ${pixels}px ${family}`
   ctx.textAlign = align
   ctx.textBaseline = 'middle'
+  // The canvas is left to right; Hebrew mixed with Latin letters keeps its order only written right to left.
+  ctx.direction = RIGHT_TO_LEFT.test(text) ? 'rtl' : 'ltr'
   // The visual middle of digits and capitals sits a little above the em middle.
   const baseline = y + pixels * 0.06
   if (halo) {
@@ -254,6 +259,40 @@ function drawText(
   ctx.fillStyle = color
   ctx.fillText(text, x, baseline)
   ctx.restore()
+}
+
+/** The room left between a pin's name and the edge of its box, in grid units. */
+export const EDGE_GAP = 0.3
+
+/** Widths of names in pixels, by font size and text, so a frame measures each one once. */
+const textWidths = new Map<string, number>()
+
+/**
+ * Where a note set against an edge is written: in from `note.pos` along
+ * `inward` until none of it crosses the edge. A part turned a quarter needs
+ * room for the height of the writing, not its length, because `drawText`
+ * always writes level.
+ */
+export function insideEdge(ctx: CanvasRenderingContext2D, note: SymbolLabel, inward: Point): Point {
+  const matrix = ctx.getTransform()
+  const scale = Math.hypot(matrix.a, matrix.b)
+  const pixels = textPixels(note.size * scale, textFloors.get(ctx) ?? MIN_TEXT_PX)
+  if (pixels === 0) return note.pos
+  const key = `${pixels}|${note.text}`
+  let width = textWidths.get(key)
+  if (width === undefined) {
+    ctx.save()
+    ctx.font = `600 ${pixels}px ${FONT}`
+    width = ctx.measureText(note.text).width
+    ctx.restore()
+    if (textWidths.size > 2000) textWidths.clear()
+    textWidths.set(key, width)
+  }
+  // How the way in lies on the screen, where the writing is level.
+  const across = Math.abs(matrix.a * inward.x + matrix.c * inward.y) / scale
+  const down = Math.abs(matrix.b * inward.x + matrix.d * inward.y) / scale
+  const reach = EDGE_GAP + (across * width + down * pixels * 0.72) / (2 * scale)
+  return { x: note.pos.x + inward.x * reach, y: note.pos.y + inward.y * reach }
 }
 
 /** Writes a value (a digit, a bus, a display reading) the way `drawText` does, in the value face. */
@@ -495,7 +534,7 @@ function drawPart(
     drawText(ctx, text, label.pos, text.length > 2 ? label.size * 0.82 : label.size, look.stroke)
   }
   for (const note of symbol.notes ?? []) {
-    drawText(ctx, note.text, note.pos, note.size, look.stroke)
+    drawText(ctx, note.text, note.inward ? insideEdge(ctx, note, note.inward) : note.pos, note.size, look.stroke)
   }
   if (symbol.readout) {
     drawReadout(ctx, symbol.readout, number?.digits, number?.radix ?? 2, theme, number)

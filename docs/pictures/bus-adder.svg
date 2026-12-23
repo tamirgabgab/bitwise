@@ -57,11 +57,11 @@
 <path d="M415.2 163.2L544.8 163.2A7.2 7.2 0 0 1 552 170.4L552 276A7.2 7.2 0 0 1 544.8 283.2L415.2 283.2A7.2 7.2 0 0 1 408 276L408 170.4A7.2 7.2 0 0 1 415.2 163.2Z" fill="#ffffff"/>
 <path d="M415.2 163.2L544.8 163.2A7.2 7.2 0 0 1 552 170.4L552 276A7.2 7.2 0 0 1 544.8 283.2L415.2 283.2A7.2 7.2 0 0 1 408 276L408 170.4A7.2 7.2 0 0 1 415.2 163.2Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="480" y="184.67" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="17.76" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Adder</text>
-<text x="426" y="212.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A</text>
-<text x="426" y="236.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">B</text>
-<text x="426" y="260.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Cin</text>
-<text x="534" y="236.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Sum</text>
-<text x="534" y="260.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Cout</text>
+<text x="419.38" y="212.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A</text>
+<text x="419.38" y="236.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">B</text>
+<text x="427.73" y="260.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Cin</text>
+<text x="532.27" y="236.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Sum</text>
+<text x="528.1" y="260.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Cout</text>
 <path d="M386.88 259.2A2.88 2.88 0 0 1 381.12 259.2A2.88 2.88 0 0 1 386.88 259.2" fill="#1c2925"/>
 <path d="M384 499.2L408 499.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M384 523.2L408 523.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -71,11 +71,11 @@
 <path d="M415.2 427.2L544.8 427.2A7.2 7.2 0 0 1 552 434.4L552 540A7.2 7.2 0 0 1 544.8 547.2L415.2 547.2A7.2 7.2 0 0 1 408 540L408 434.4A7.2 7.2 0 0 1 415.2 427.2Z" fill="#ffffff"/>
 <path d="M415.2 427.2L544.8 427.2A7.2 7.2 0 0 1 552 434.4L552 540A7.2 7.2 0 0 1 544.8 547.2L415.2 547.2A7.2 7.2 0 0 1 408 540L408 434.4A7.2 7.2 0 0 1 415.2 427.2Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="480" y="448.67" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="17.76" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">Compare</text>
-<text x="426" y="500.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A</text>
-<text x="426" y="524.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">B</text>
-<text x="534" y="476.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A&lt;B</text>
-<text x="534" y="500.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A=B</text>
-<text x="534" y="524.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A&gt;B</text>
+<text x="419.38" y="500.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A</text>
+<text x="419.38" y="524.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">B</text>
+<text x="532.27" y="476.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A&lt;B</text>
+<text x="532.27" y="500.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A=B</text>
+<text x="532.27" y="524.04" font-family="&quot;IBM Plex Sans&quot;, system-ui, &quot;Segoe UI&quot;, sans-serif" font-size="13.92" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1c2925">A&gt;B</text>
 <path d="M696 235.2L720 235.2" fill="none" stroke="#33433e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M744 211.2L792 211.2A24 24 0 0 1 816 235.2L816 235.2A24 24 0 0 1 792 259.2L744 259.2A24 24 0 0 1 720 235.2L720 235.2A24 24 0 0 1 744 211.2Z" fill="#ffffff"/>
 <path d="M744 211.2L792 211.2A24 24 0 0 1 816 235.2L816 235.2A24 24 0 0 1 792 259.2L744 259.2A24 24 0 0 1 720 235.2L720 235.2A24 24 0 0 1 744 211.2Z" fill="none" stroke="#1c2925" stroke-width="3.12" stroke-linecap="round" stroke-linejoin="round"/>

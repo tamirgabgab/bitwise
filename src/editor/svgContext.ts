@@ -23,6 +23,7 @@ interface State {
   font: string
   textAlign: string
   textBaseline: string
+  direction: string
 }
 
 interface Spot {
@@ -72,6 +73,9 @@ export class SvgContext {
   font = '10px sans-serif'
   textAlign = 'start'
   textBaseline = 'alphabetic'
+  direction = 'inherit'
+  /** Every stroke drawn this many times heavier than asked, for a picture shown small. */
+  lineScale = 1
 
   private matrix: Matrix = IDENTITY
   private dash: readonly number[] = []
@@ -102,6 +106,7 @@ export class SvgContext {
       font: this.font,
       textAlign: this.textAlign,
       textBaseline: this.textBaseline,
+      direction: this.direction,
     })
   }
 
@@ -119,6 +124,7 @@ export class SvgContext {
     this.font = state.font
     this.textAlign = state.textAlign
     this.textBaseline = state.textBaseline
+    this.direction = state.direction
   }
 
   setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void {
@@ -321,7 +327,7 @@ export class SvgContext {
 
   stroke(): void {
     if (this.path.length === 0) return
-    const scale = this.unit
+    const scale = this.unit * this.lineScale
     const dash =
       this.dash.length > 0
         ? ` stroke-dasharray="${this.dash.map((length) => num(length * scale)).join(' ')}"`
@@ -365,12 +371,16 @@ export class SvgContext {
     const size = Number(/([\d.]+)px/.exec(this.font)?.[1] ?? 10) * this.unit
     const weight = /^\s*(\d{3}|bold)\b/.exec(this.font)?.[1] ?? '400'
     const family = this.font.replace(/^.*?px\s*/, '')
+    // In right-to-left writing the start of a line is its right end, in SVG as on a canvas.
+    const rtl = this.direction === 'rtl'
+    const align = this.textAlign
     const anchor =
-      this.textAlign === 'center' ? 'middle' : this.textAlign === 'right' ? 'end' : 'start'
+      align === 'center' ? 'middle' : align === 'end' || align === (rtl ? 'left' : 'right') ? 'end' : 'start'
     const baseline = this.textBaseline === 'middle' ? ' dominant-baseline="central"' : ''
+    const direction = rtl ? ' direction="rtl"' : ''
     this.out.push(
       `<text x="${num(at.x)}" y="${num(at.y)}" font-family="${escapeXml(family)}" ` +
-        `font-size="${num(size)}" font-weight="${weight}" text-anchor="${anchor}"${baseline} ` +
+        `font-size="${num(size)}" font-weight="${weight}" text-anchor="${anchor}"${baseline}${direction} ` +
         `${paint}>${escapeXml(text)}</text>`,
     )
   }

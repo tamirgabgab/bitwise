@@ -148,6 +148,11 @@ keeps text files LF in the repository.
   from scratch on an edit.
 - Symbols (`symbols.ts`) own the pin positions. Pin names must match the
   port names in `src/core`; a test checks this for every built-in type.
+- A pin's name inside a box (`blockSymbol`) has `inward` on its
+  `SymbolLabel`: its `pos` is on the box's edge, and `insideEdge` in
+  `render.ts` measures the writing and pushes it in as far as it needs at
+  any turn. Writing that holds Hebrew (or another right-to-left script) is
+  drawn right to left (`ctx.direction`; `direction="rtl"` in `SvgContext`).
 - A symbol does not draw the leads of its pins. Each pin says how long its
   lead is (`lead`, 1 by default), and `drawPart` in `render.ts` draws it
   under the body: in the look of the wire on the pin when it has one, so a
@@ -636,7 +641,10 @@ keeps text files LF in the repository.
   top of `RELEASES`. It lists the
   projects the browser keeps and the examples, each with a picture
   (`Thumbnail.tsx`, from `projectSvg` in `svgExport.ts`), drawn one at a
-  time after the screen shows and kept in memory.
+  time after the screen shows and kept in memory. A picture is drawn for
+  the box it is shown in (`fit`): writing too small there is left out and
+  lines are heavier (`lineScale` on `SvgContext`); a project with no parts
+  says it is still empty.
 - Presentation mode (`presentation.ts`, `useChrome.presenting`) hides the
   chrome with the `.presenting` class, asks for the browser's full screen,
   opens the steps when the circuit has some, and draws the pointer as an

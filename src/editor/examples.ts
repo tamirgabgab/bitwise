@@ -120,9 +120,9 @@ function binaryAdder(): ProjectData {
     half.wire(`${b}.out`, `${and}.in1`)
     half.wire(`${xor}.out`, `${sum}.in`)
     half.wire(`${and}.out`, `${carry}.in`)
-    half.note('S is the sum, C the carry', 9, -4)
+    half.note(t(msg('S is the sum, C the carry')), 9, -4)
   }
-  const halfAdder = half.done('k1', 'Half adder')
+  const halfAdder = half.done('k1', t(msg('Half adder')))
 
   const full = sketch()
   {
@@ -144,7 +144,7 @@ function binaryAdder(): ProjectData {
     full.wire(`${first}.C`, `${or}.in1`)
     full.wire(`${or}.out`, `${carryOut}.in`)
   }
-  const fullAdder = full.done('k2', 'Full adder')
+  const fullAdder = full.done('k2', t(msg('Full adder')))
 
   const top = sketch()
   const walk: Step[] = []
@@ -177,7 +177,7 @@ function binaryAdder(): ProjectData {
     show('2 + 1 = 3. No carry anywhere.', 2, 1)
     show('3 + 3 = 6. The sum no longer fits in two bits, so C comes on.', 3, 3)
   }
-  const adder = top.done('k3', 'Two-bit adder', walk)
+  const adder = top.done('k3', t(msg('Two-bit adder')), walk)
 
   return project([adder, fullAdder, halfAdder], adder, {})
 }
@@ -204,7 +204,7 @@ function ternaryGates(): ProjectData {
     max.wire(`${and}.out`, `${not}.in`)
     max.wire(`${not}.out`, `${out}.in`)
   }
-  const maxGate = max.done('k1', 'Max')
+  const maxGate = max.done('k1', t(msg('Max')))
 
   // The top value when the input is 0, otherwise 0.
   const is = sketch()
@@ -224,7 +224,7 @@ function ternaryGates(): ProjectData {
     is.wire(`${back}.out`, `${not}.in`)
     is.wire(`${not}.out`, `${out}.in`)
   }
-  const isZero = is.done('k2', 'Is zero')
+  const isZero = is.done('k2', t(msg('Is zero')))
 
   // The top value when both inputs are equal: for each value, shift it down
   // to 0 on both sides, test both for 0, and take the largest of the three.
@@ -262,7 +262,7 @@ function ternaryGates(): ProjectData {
   eq.wire(`${first}.Max`, `${second}.A`)
   eq.wire(rows[2], `${second}.B`)
   eq.wire(`${second}.Max`, `${out}.in`)
-  const equal = eq.done('k3', 'Equal')
+  const equal = eq.done('k3', t(msg('Equal')))
 
   return project([equal, isZero, maxGate], equal, {
     radix: 3,
@@ -346,7 +346,7 @@ function rippleCounter(options: {
     counter.wire(below, `${flip}.reset`)
     rail = below
   }
-  return counter.done('k1', 'Counter')
+  return counter.done('k1', t(msg('Counter')))
 }
 
 function binaryCounter(): ProjectData {
@@ -382,13 +382,13 @@ function busAdder(): ProjectData {
   sheet.wire(`${compare}.lt`, `${less}.in`)
   sheet.run(`${compare}.eq`, sheet.bend(22, 14), sheet.bend(22, 15), `${equal}.in`)
   sheet.run(`${compare}.gt`, sheet.bend(21, 15), sheet.bend(21, 18), `${more}.in`)
-  sheet.note('A heavy line is a bus: four wires in one', 13, -5)
+  sheet.note(t(msg('A heavy line is a bus: four wires in one')), 13, -5)
   const steps: Step[] = [
     { note: 'A and B are four bits wide. 3 + 2 = 5', inputs: { [a]: '0011', [b]: '0010' } },
     { note: '9 + 9 = 18 does not fit four bits: the carry comes on', inputs: { [a]: '1001', [b]: '1001' } },
     { note: 'Equal numbers: A=B lights up', inputs: { [a]: '0110', [b]: '0110' } },
   ]
-  const circuit = sheet.done('k1', 'Bus adder', steps)
+  const circuit = sheet.done('k1', t(msg('Bus adder')), steps)
   return project([circuit], circuit, {})
 }
 
@@ -411,8 +411,8 @@ function busCounter(): ProjectData {
   sheet.run(tap, sheet.bend(22, 12), `${register}.d`)
   sheet.run(`${keep}.out`, sheet.bend(20, 18), sheet.bend(20, 13), `${register}.clk`)
   sheet.wire(`${register}.q`, `${kept}.in`)
-  sheet.note('Press Keep to copy the count into the register', 26, 20)
-  const circuit = sheet.done('k1', 'Bus counter')
+  sheet.note(t(msg('Press Keep to copy the count into the register')), 26, 20)
+  const circuit = sheet.done('k1', t(msg('Bus counter')))
   return project([circuit], circuit, { radix: 3, preset: 'kleene', showDigits: true })
 }
 
@@ -518,7 +518,7 @@ function processorCircuit(radix: 2 | 3, source: string, manual: boolean, steps?:
   cpu.wire(`${stay}.out`, `${load}.in`)
   cpu.wire(`${load}.out`, `${pc}.load`)
   if (manual) for (const ref of [`${acc}.q`, `${pc}.q`]) cpu.decimal(ref)
-  const circuit = cpu.done('k1', manual ? t(msg('A processor, step by step')) : 'Processor', steps?.(clock))
+  const circuit = cpu.done('k1', manual ? t(msg('A processor, step by step')) : t(msg('Processor')), steps?.(clock))
   return { circuit, clock }
 }
 

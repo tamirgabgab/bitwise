@@ -206,6 +206,13 @@ export interface SymbolLabel {
   readonly pos: Point
   /** Height of the writing, in grid units. */
   readonly size: number
+  /**
+   * Set for a pin's name inside a box: `pos` is then on the box's edge, and
+   * this is the way into the box (a unit vector). The drawing pushes the
+   * writing in by as much as it needs, whatever its length and however the
+   * part is turned, so no letter crosses the edge.
+   */
+  readonly inward?: Point
 }
 
 export interface SymbolFace {
@@ -759,11 +766,9 @@ function blockSymbol(
     if (from.clock || from.text === '') continue
     notes.push({
       text: from.text,
-      pos:
-        pin.dir === DOWN
-          ? { x: pin.pos.x, y: bottom - 0.55 }
-          : { x: pin.pos.x - 1.75 * pin.dir.x, y: pin.pos.y },
+      pos: pin.dir === DOWN ? { x: pin.pos.x, y: bottom } : { x: 3 * pin.dir.x, y: pin.pos.y },
       size: 0.58,
+      inward: { x: -pin.dir.x, y: -pin.dir.y },
     })
   }
 

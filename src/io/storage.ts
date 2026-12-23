@@ -7,6 +7,7 @@
  * last, which is where a new tab starts.
  */
 
+import { t } from '../i18n/index.ts'
 import { versionsKey } from './versions.ts'
 
 const INDEX_KEY = 'cedar-logic.projects'
@@ -164,7 +165,7 @@ function update(change: (library: Library, store: Storage) => Library): boolean 
 /** A name that no project of `taken` has: `base`, or `base 2`, `base 3` ... */
 export function freshName(base: string, taken: readonly { readonly name: string }[]): string {
   const names = new Set(taken.map((project) => project.name))
-  const name = base.trim().slice(0, MAX_PROJECT_NAME) || 'Untitled project'
+  const name = base.trim().slice(0, MAX_PROJECT_NAME) || t('Untitled project')
   if (!names.has(name)) return name
   for (let n = 2; ; n++) {
     if (!names.has(`${name} ${n}`)) return `${name} ${n}`
@@ -191,7 +192,7 @@ export function saveLocal(text: string): boolean {
     const current =
       library.open !== null
         ? library
-        : createIn(library, freshName('Untitled project', library.projects))
+        : createIn(library, freshName(t('Untitled project'), library.projects))
     const open = current.open as string
     store.setItem(textKey(open), text)
     const saved = Date.now()

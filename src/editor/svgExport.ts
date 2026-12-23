@@ -4,7 +4,7 @@ import { readLiveValues } from './liveValues.ts'
 import type { LiveValues } from './liveValues.ts'
 import type { Project } from './project.ts'
 import { SimBridge } from './simBridge.ts'
-import { renderScene } from './render.ts'
+import { STROKE, renderScene } from './render.ts'
 import type { Scene } from './render.ts'
 import { SvgContext } from './svgContext.ts'
 import type { GateStyle } from './symbols.ts'
@@ -19,18 +19,38 @@ const MARGIN = 2
 /** Pixels per grid unit at the picture's natural size. */
 const SCALE = UNIT * 1.5
 
+/** The box a small picture is drawn for, in pixels. */
+export interface PictureFit {
+  readonly width: number
+  readonly height: number
+}
+
+/**
+ * How heavy an outline looks in a small picture, in its pixels: lines
+ * thinner than this are thickened, up to `MAX_LINE_SCALE` times.
+ */
+const FIT_STROKE = 1.4
+const MAX_LINE_SCALE = 4
+
 interface Picture {
   readonly width: number
   readonly height: number
   readonly scene: Scene
+  /** How many times heavier than on the canvas its lines are drawn. */
+  readonly lineScale: number
 }
 
-/** The size of a picture of a drawing, and the scene that draws it. */
+/**
+ * The size of a picture of a drawing, and the scene that draws it. With
+ * `fit` the drawing is shrunk to that box at most, so writing too small to
+ * read there is left out, and its lines are made heavier to stay seen.
+ */
 function pictureOf(
   doc: CircuitDoc,
   style: ValueStyle,
   live: LiveValues,
   gates?: GateStyle,
+  fit?: PictureFit,
 ): Picture {
   let { x0, y0, x1, y1 } = docBounds(doc) ?? { x0: 0, y0: 0, x1: 0, y1: 0 }
   // A wire can run outside the box of the parts it joins.
@@ -47,13 +67,15 @@ function pictureOf(
   y0 -= MARGIN
   x1 += MARGIN
   y1 += MARGIN
+  const scale = fit ? Math.min(SCALE, fit.width / (x1 - x0), fit.height / (y1 - y0)) : SCALE
   return {
-    width: Math.ceil((x1 - x0) * SCALE),
-    height: Math.ceil((y1 - y0) * SCALE),
+    width: Math.ceil((x1 - x0) * scale),
+    height: Math.ceil((y1 - y0) * scale),
+    lineScale: fit ? Math.min(MAX_LINE_SCALE, Math.max(1, FIT_STROKE / (STROKE * scale))) : 1,
     scene: {
       doc,
       selection: new Set(),
-      view: { panX: -x0 * SCALE, panY: -y0 * SCALE, zoom: SCALE / UNIT },
+      view: { panX: -x0 * scale, panY: -y0 * scale, zoom: scale / UNIT },
       highlight: null,
       wirePreview: null,
       marquee: null,
@@ -78,9 +100,11 @@ export function circuitSvg(
   style: ValueStyle,
   live: LiveValues,
   gates?: GateStyle,
+  fit?: PictureFit,
 ): string {
-  const { width, height, scene } = pictureOf(doc, style, live, gates)
+  const { width, height, scene, lineScale } = pictureOf(doc, style, live, gates, fit)
   const ctx = new SvgContext()
+  ctx.lineScale = lineScale
   renderScene(ctx as unknown as CanvasRenderingContext2D, width, height, 1, theme, scene)
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
@@ -120,7 +144,7 @@ const PICTURE_TICKS = 200
  * with its switches at rest and the values that gives once it settles (or
  * after a while, for a circuit with a clock).
  */
-export function projectSvg(project: Project, theme: CanvasTheme, gates?: GateStyle): string {
+export function projectSvg(project: Project, theme: CanvasTheme, gates?: GateStyle, fit?: PictureFit): string {
   const doc = project.circuits[project.active]?.doc ?? project.circuits[project.order[0]].doc
   const bridge = new SimBridge()
   bridge.sim.setRadix(project.settings.radix)
@@ -132,6 +156,7 @@ export function projectSvg(project: Project, theme: CanvasTheme, gates?: GateSty
     makeValueStyle(project.settings, theme),
     readLiveValues(doc, bridge),
     gates,
+    fit,
   )
 }
 
