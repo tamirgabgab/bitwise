@@ -6,7 +6,7 @@ import { Keys } from './Keys.tsx'
 import { useSheet } from './sheet.ts'
 
 /** Gives a part a new name: its sheet opens on a phone, and the name field takes the focus. */
-export function renamePart(id: string): void {
+function renamePart(id: string): void {
   useEditor.getState().setSelection([id])
   useSheet.getState().setOpen(true)
   // The inspector draws the part's panel on the next frame.

@@ -2,7 +2,7 @@
 import './domTesting.ts'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { Stepper } from './Inspector.tsx'
+import { Stepper } from './Stepper.tsx'
 
 function stepper(value = 3) {
   const onSet = vi.fn()

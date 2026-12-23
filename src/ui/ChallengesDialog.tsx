@@ -2,7 +2,7 @@ import { CHALLENGES, CHALLENGE_TRACKS, openLevels, trackLevels } from '../editor
 import type { Challenge } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
-import { solvedText } from './ChallengeBar.tsx'
+import { solvedText } from './challengeText.ts'
 import { useProgress } from './challengeProgress.ts'
 import { CloseIcon, LockIcon } from './icons.tsx'
 import { openChallenge } from './persistence.ts'

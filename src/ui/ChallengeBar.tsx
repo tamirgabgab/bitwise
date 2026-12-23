@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { solvedText } from './challengeText.ts'
 import type { RefObject } from 'react'
 import { challengeById, checkChallenge, nextLevel, radixOf, trackLevels, useEditor } from '../editor/index.ts'
 import type { ChallengeResult } from '../editor/index.ts'
@@ -15,13 +16,12 @@ import { openChallenge } from './persistence.ts'
 export function ChallengeBar() {
   const id = useEditor((state) => state.circuits[state.active]?.challenge)
   const doc = useEditor((state) => state.doc)
-  const [result, setResult] = useState<ChallengeResult | null>(null)
+  // A check holds only for the drawing it was made on.
+  const [checked, setChecked] = useState<{ result: ChallengeResult; doc: typeof doc; id: typeof id } | null>(null)
+  const result = checked && checked.doc === doc && checked.id === id ? checked.result : null
   const challenge = challengeById(id)
   const bar = useRef<HTMLElement>(null)
   useToastLift(bar, challenge !== undefined)
-
-  // What was checked no longer holds once the drawing changes.
-  useEffect(() => setResult(null), [doc, id])
 
   if (!challenge) return null
   const index = trackLevels(radixOf(challenge)).indexOf(challenge)
@@ -31,7 +31,7 @@ export function ChallengeBar() {
     const state = useEditor.getState()
     const outcome = checkChallenge(challenge, state.doc, state.circuits)
     if (outcome.kind === 'solved') useProgress.getState().record(challenge.id, outcome.gates)
-    setResult(outcome)
+    setChecked({ result: outcome, doc: state.doc, id })
   }
 
   return (
@@ -82,14 +82,6 @@ function useToastLift(bar: RefObject<HTMLElement | null>, shown: boolean): void 
       root.style.removeProperty('--toast-lift')
     }
   }, [bar, shown])
-}
-
-/** How a level was solved: in how many gates, against the fewest known. */
-export function solvedText(gates: number, best: number): string {
-  if (gates <= best) {
-    return gates === 1 ? t('Solved with one gate: the fewest known.') : t('Solved in {gates} gates: the fewest known.', { gates })
-  }
-  return t('Solved in {gates} gates. It can be done in {best}.', { gates, best })
 }
 
 function Outcome({ result }: { result: ChallengeResult }) {

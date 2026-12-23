@@ -15,7 +15,7 @@ import { t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
 import { addressText } from './memoryWords.ts'
 import { CloseIcon } from './icons.tsx'
-import { Stepper } from './Inspector.tsx'
+import { Stepper } from './Stepper.tsx'
 import { useModal } from './useModal.ts'
 
 /**

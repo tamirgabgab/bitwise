@@ -142,7 +142,10 @@ only.
   `CanvasView`, `Minimap`, `NameInput`, `useModal`, `panelSize`, `icons`,
   `language`.
 - **parts:** parts and their properties: `src/ui/` `parts`, `Palette`,
-  `paletteModel`, `PartPicker`, `Inspector`, `InspectorSheet`,
+  `paletteModel`, `PartPicker`, `Inspector`, `PartInspector`,
+  `NoteInspector`, `SubInspector`, `WireInspector`, `ArrangePanel`,
+  `ChipLookPanel`, `inspectorFields`, `netColorNames`, `Stepper`,
+  `InspectorSheet`,
   `TapConnectBar`, `PartMenu`, `GateTable`, `TableEditor`, `MemoryEditor`,
   `memoryWords`, `TruthTablePanel`, `tableAnswers`, `MachineSummary`,
   `wholeNumber`, `probeText`, `ProbeBubble`, `placing`, `swatch`,
@@ -150,7 +153,7 @@ only.
 - **panels:** panels and windows in `src/ui`: `SettingsPanel`,
   `TimingPanel`, `TimingList`, `EmbedView`, `embed`, `InsideDialog`, `LibraryDialog`, `circuitLibrary`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
   `HomeScreen`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,
-  `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`, `AssemblerDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeProgress`,
+  `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`, `AssemblerDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeText`, `challengeProgress`,
   `BaseCalculator`, `calculator`, `MachineEditor`, `persistence`,
   `projectList`, `LazyOverlays`, `useResolvedTheme`.
 - **editor:** `src/editor` without the Verilog files, and `src/io`.
