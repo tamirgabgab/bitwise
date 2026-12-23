@@ -26,6 +26,7 @@ import {
   downloadBlob,
   downloadText,
   duplicateLocal,
+  emptyTrashLocal,
   freshName,
   listLocal,
   listVersions,
@@ -37,13 +38,16 @@ import {
   readLocal,
   readShareFragment,
   renameLocal,
+  restoreLocal,
   safeFileName,
   saveLocal,
   serializeProject,
   setAsideLocal,
   shareFragment,
+  trashLocal,
   unpackShared,
   watchLocal,
+  watchTrashDrops,
 } from '../io/index.ts'
 import type { BackupEntry, Library, PickedFile } from '../io/index.ts'
 import { msg, t } from '../i18n/index.ts'
@@ -71,7 +75,7 @@ interface StorageState {
 export const useStorage = create<StorageState>()(() => ({
   ok: true,
   savedAt: null,
-  library: { open: null, projects: [] },
+  library: { open: null, projects: [], trash: [] },
 }))
 
 /** How long the project is left to settle before it is written. */
@@ -122,12 +126,24 @@ function reasonOf(error: unknown): string {
 export function startPersistence(): void {
   // Every change to the list reaches the projects window from here on.
   watchLocal((library) => useStorage.setState({ library }))
+  // Nothing leaves the trash by itself, unless a save needs the room.
+  watchTrashDrops((names) =>
+    toast(
+      names.length === 1
+        ? t('The browser’s storage was full, so “{name}” was deleted from the trash for good.', { name: names[0] })
+        : t('The browser’s storage was full, so {count} projects were deleted from the trash for good.', { count: names.length }),
+    ),
+  )
   const stored = loadLocal()
+  // The store's first project was made before the language was known, so
+  // the empty one is made again: its circuit is named in the open language.
+  if (stored === null) useEditor.getState().newProject()
   if (stored !== null) {
     try {
       openProjectText(stored)
       noteOpened(stored)
     } catch (error) {
+      useEditor.getState().newProject()
       // Kept under another name, so the next save does not wipe it out.
       setAsideLocal()
       void ask({
@@ -639,28 +655,75 @@ export function duplicateProject(id: string): void {
 }
 
 /**
- * Removes a project from the browser. The caller has asked the user first,
- * by name. When it is the open one, the latest of the others opens, or a new
- * empty project.
+ * Moves a project to the trash, at once: a message offers to undo it. When
+ * it is the open one, the latest of the others opens, or a new empty project.
  */
-export async function deleteProject(id: string): Promise<void> {
+export async function trashProject(id: string): Promise<void> {
   const name = nameOf(id)
   const wasOpen = id === listLocal().open
   if (wasOpen) {
-    forgetPendingSave()
+    // Its latest changes go with it.
+    flush()
     releaseKeptFile()
   }
-  deleteLocal(id)
-  if (wasOpen) {
-    const { projects } = listLocal()
-    const next = latestFirst(projects)[0]
-    if (!next || !(await switchProject(next.id))) {
-      createLocal(freshName(t('Untitled project'), projects))
-      useEditor.getState().newProject()
-      saveNow()
-    }
+  if (!trashLocal(id)) {
+    toast(t('Could not move “{name}” to the trash.', { name }))
+    return
   }
-  toast(t('Deleted “{name}”', { name }))
+  const stopgap = wasOpen ? await openAnother() : null
+  toast(t('Moved “{name}” to the trash', { name }), {
+    action: t('Undo'),
+    brief: true,
+    run: () => void restoreProject(id, wasOpen, stopgap),
+  })
+}
+
+/** An empty project made to stand in for one that went away, and its text then. */
+interface Stopgap {
+  readonly id: string
+  readonly text: string | null
+}
+
+/**
+ * Opens the project saved last, or a new empty one when there is none, and
+ * returns that empty one.
+ */
+async function openAnother(): Promise<Stopgap | null> {
+  const { projects } = listLocal()
+  const next = latestFirst(projects)[0]
+  if (next && (await switchProject(next.id))) return null
+  const id = createLocal(freshName(t('Untitled project'), projects))
+  useEditor.getState().newProject()
+  saveNow()
+  return id === null ? null : { id, text: readLocal(id) }
+}
+
+/**
+ * Brings a project back from the trash, and opens it again when `reopen`.
+ * An empty project that stood in for it goes, unless it was changed since.
+ */
+export async function restoreProject(id: string, reopen = false, stopgap: Stopgap | null = null): Promise<void> {
+  const unchanged = stopgap !== null && readLocal(stopgap.id) === stopgap.text ? stopgap.id : undefined
+  // It keeps its own name when the empty one that took it is about to go.
+  const name = restoreLocal(id, unchanged)
+  if (name === null) return
+  if (reopen) await switchProject(id)
+  if (unchanged !== undefined && listLocal().open !== unchanged) deleteLocal(unchanged)
+  toast(t('Brought back “{name}”', { name }))
+}
+
+/** Deletes a project in the trash for good. The caller has asked the user first, by name. */
+export function deleteForGood(id: string): void {
+  const name = listLocal().trash.find((project) => project.id === id)?.name
+  if (name !== undefined && deleteLocal(id)) toast(t('Deleted “{name}” for good', { name }))
+}
+
+/** Deletes every project in the trash for good. The caller has asked the user first. */
+export function emptyTrash(): void {
+  const count = listLocal().trash.length
+  if (count > 0 && emptyTrashLocal()) {
+    toast(count === 1 ? t('Emptied the trash: one project deleted for good') : t('Emptied the trash: {count} projects deleted for good', { count }))
+  }
 }
 
 /**

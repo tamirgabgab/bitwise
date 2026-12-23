@@ -181,3 +181,22 @@ export function recentIn(recent: readonly string[], sections: readonly PaletteSe
   const offered = new Set(sections.flatMap((section) => section.types))
   return recent.filter((type) => offered.has(type))
 }
+
+/**
+ * The sections the palette shows when nothing is searched: the favorites it
+ * offers now, then the parts used lately that are not favorites, then the
+ * rest. A section with nothing in it is left out.
+ */
+export function withPersonalSections(
+  sections: readonly PaletteSection[],
+  favorites: readonly string[],
+  recent: readonly string[],
+): PaletteSection[] {
+  const liked = recentIn(favorites, sections)
+  const lately = recentIn(recent, sections).filter((type) => !liked.includes(type))
+  return [
+    ...(liked.length > 0 ? [{ id: 'favorites', title: msg('Favorites'), types: liked }] : []),
+    ...(lately.length > 0 ? [{ id: 'recent', title: msg('Used lately'), types: lately }] : []),
+    ...sections,
+  ]
+}

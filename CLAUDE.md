@@ -360,7 +360,18 @@ keeps text files LF in the repository.
 - A table gate (`components/table.ts`, type `table`) keeps its answers in
   the parameters `c0` to `c255`, laid out for radix 16 (`tableCell`), so it
   keeps them when the radix changes; one it has no room for reads as X. The
-  inspector edits them (`TableEditor.tsx`).
+  inspector edits them (`TableEditor.tsx`), and a table of its shape pasted
+  there (Ctrl+V on an answer, or its Paste button) fills them in one edit
+  (`tableGateParams`), the rows it leaves out X.
+- A table pasted on the canvas (`pastedTable.ts`: tabs, commas, semicolons
+  or a Markdown table, `looksLikeTable`; a first line of names when it is
+  not values; `-`, X or nothing is any value) opens `TableDialog.tsx`, also
+  from the command search, with a preview and the number of input columns.
+  `tableCircuit` builds it as a new circuit (`tableToCircuit` in the
+  store): a switch per input, an output per output column, each output a
+  sum of products; two rows that disagree are refused by line. Up to
+  `MAX_TABLE_COLUMNS` columns, `MAX_EXPRESSION_ROWS` input rows and
+  `MAX_TABLE_TEXT` characters.
 - `sumOfProducts.ts` builds a function of digits from gates as a sum of
   products (`minimize`, after Quine and McCluskey, at any radix); the state
   machine and the expressions both use it. `expression.ts` reads an
@@ -676,7 +687,9 @@ keeps text files LF in the repository.
   a test checks it.
 - Overlays are native `<dialog>` elements opened with `showModal()`
   through `useModal` (`src/ui/useModal.ts`). The
-  canvas ignores keys whose target is inside a dialog.
+  canvas ignores keys whose target is inside a dialog. Everything outside
+  an open modal is inert, so `useOpenModals` keeps the stack of open ones
+  and `ToastHost` draws the short messages inside the topmost.
 - The inspector is docked on the right and is there only while something
   is selected. On a phone it is a bottom sheet (`InspectorSheet.tsx`) that
   comes up low, with only what is selected, and opens to the settings with
@@ -691,6 +704,12 @@ keeps text files LF in the repository.
   the first letter of a word of four letters or more. On a phone the search
   sits at the start of the strip with a button to `PartPicker.tsx`, a
   window of every part.
+- Favorites (`favorites` in `useChrome`, at most `MAX_FAVORITES`) lead the
+  palette in a section of their own, before the parts used lately, which
+  leave them out (`withPersonalSections`). A part's star shows while the
+  pointer is on it (out of the tab order: the part's menu, a right-click
+  or the menu key, does the same); on a phone a long press picks a part
+  up, so the star is in `PartPicker.tsx`, always shown.
 - `paletteModel.ts` decides the palette sections and the search;
   `minimap.ts` the overview map, shown only when part of the drawing is out
   of sight; `toasts.ts` the short messages (one that offers a button,
@@ -780,6 +799,18 @@ keeps text files LF in the repository.
   open one; `persistence.ts` asks before replacing only when storage is off.
   Each tab has its own open project; the index remembers only the one
   opened last, where a new tab starts.
+- Deleting a project moves it to the trash at once (`trashLocal`, `trash`
+  in the index beside `projects`; its text and versions stay under their
+  keys), and a short message offers Undo (`brief`, `OFFER_TIME`); Undo
+  also takes away the empty project that opened in its place if nothing
+  changed it. The home screen lists the trash (`HomeTrash.tsx`): bring
+  back (`restoreLocal`, under a free name), delete for good and empty the
+  trash, the last two asked in place. Nothing leaves the trash by itself,
+  except when storage is too full for a save: then the oldest go first
+  (`setMakingRoom`) and `watchTrashDrops` says which.
+- A new circuit is named in the open language ("Main" for the first,
+  "Circuit {number}" after it), through `t`; the store's first project is
+  made again once the language is known (`startPersistence`).
 - A share link (`src/io/shareLink.ts`) carries the whole project in the
   address fragment, `#n=<name>&p=<data>`: the text of the project file,
   raw deflate, base64url. It is a file from anyone: unpacking stops past

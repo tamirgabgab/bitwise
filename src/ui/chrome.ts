@@ -26,6 +26,7 @@ export type Overlay =
   | 'machine'
   | 'assembler'
   | 'expression'
+  | 'table'
   | 'verilog'
   | 'parts'
   | 'tests'
@@ -51,6 +52,8 @@ interface ChromeState {
   readonly collapsed: readonly string[]
   /** Types of the parts placed last, the latest first. */
   readonly recent: readonly string[]
+  /** Types of the parts marked as favorites, in the order they were marked. */
+  readonly favorites: readonly string[]
   /** The height the timing diagram was dragged to, or null for its own. */
   readonly timingHeight: number | null
   /** How many ticks the Run ticks button of the transport moves a paused circuit on. */
@@ -70,6 +73,8 @@ interface ChromeState {
   readonly presenting: boolean
   /** The state machine part the machine editor works on. */
   readonly machinePart: string | null
+  /** The text the table window opens with, such as a table pasted on the canvas. Not kept. */
+  readonly tableText: string
   /** The ROM or RAM the assembler works on. */
   readonly assemblerPart: string | null
   /** The use of a named circuit being looked into: part ids from the open circuit inwards. */
@@ -85,6 +90,8 @@ interface ChromeState {
   openDescribe(): void
   /** Opens the window that builds a circuit from an expression. */
   openExpression(): void
+  /** Opens the window that builds a circuit from a table, with `text` in it. */
+  openTable(text?: string): void
   /** Opens the window that builds circuits from Verilog text. */
   openVerilog(): void
   /** The window with every part, to search and add one. */
@@ -109,6 +116,8 @@ interface ChromeState {
   setPresenting(presenting: boolean): void
   toggleSection(id: string): void
   noteUsed(type: string): void
+  /** Marks a part as a favorite, or takes the mark away. */
+  toggleFavorite(type: string): void
   setTimingHeight(height: number | null): void
   setRunCount(count: number): void
   setProjectOrder(order: ProjectOrder): void
@@ -120,9 +129,20 @@ const KEY = 'cedar-logic.chrome'
 /** Ticks the Run ticks button moves on until the user picks another number. */
 export const DEFAULT_RUN_COUNT = 100
 
+/** How many parts can be favorites at once. */
+export const MAX_FAVORITES = 24
+
 type Kept = Pick<
   ChromeState,
-  'collapsed' | 'recent' | 'timingHeight' | 'runCount' | 'tourDone' | 'seenRelease' | 'projectOrder' | 'uiSize'
+  | 'collapsed'
+  | 'recent'
+  | 'favorites'
+  | 'timingHeight'
+  | 'runCount'
+  | 'tourDone'
+  | 'seenRelease'
+  | 'projectOrder'
+  | 'uiSize'
 >
 
 function strings(value: unknown): string[] {
@@ -139,6 +159,7 @@ function load(): Kept {
       return {
         collapsed: strings(data.collapsed),
         recent: strings(data.recent),
+        favorites: strings(data.favorites).slice(0, MAX_FAVORITES),
         timingHeight: typeof height === 'number' && height > 0 ? height : null,
         runCount: Number.isInteger(count) && (count as number) >= 1 && (count as number) <= MAX_RUN_TICKS ? (count as number) : DEFAULT_RUN_COUNT,
         tourDone: data.tourDone === true,
@@ -153,6 +174,7 @@ function load(): Kept {
   return {
     collapsed: [],
     recent: [],
+    favorites: [],
     timingHeight: null,
     runCount: DEFAULT_RUN_COUNT,
     tourDone: false,
@@ -162,11 +184,11 @@ function load(): Kept {
   }
 }
 
-function save({ collapsed, recent, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize }: Kept): void {
+function save({ collapsed, recent, favorites, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize }: Kept): void {
   try {
     globalThis.localStorage?.setItem(
       KEY,
-      JSON.stringify({ collapsed, recent, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize }),
+      JSON.stringify({ collapsed, recent, favorites, timingHeight, runCount, tourDone, seenRelease, projectOrder, uiSize }),
     )
   } catch {
     // Not being able to remember the palette is harmless.
@@ -181,6 +203,7 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   problemsOpen: false,
   presenting: false,
   machinePart: null,
+  tableText: '',
   assemblerPart: null,
   insidePath: [],
   ...load(),
@@ -211,6 +234,9 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   openExpression() {
     set({ overlay: 'expression' })
+  },
+  openTable(text = '') {
+    set({ overlay: 'table', tableText: text })
   },
   openVerilog() {
     set({ overlay: 'verilog' })
@@ -270,6 +296,15 @@ export const useChrome = create<ChromeState>()((set, get) => ({
   },
   noteUsed(type) {
     set({ recent: withRecent(get().recent, type) })
+    save(get())
+  },
+  toggleFavorite(type) {
+    const { favorites } = get()
+    set({
+      favorites: favorites.includes(type)
+        ? favorites.filter((item) => item !== type)
+        : [...favorites, type].slice(-MAX_FAVORITES),
+    })
     save(get())
   },
   setTimingHeight(timingHeight) {

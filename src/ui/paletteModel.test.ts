@@ -7,6 +7,7 @@ import {
   matchesQuery,
   paletteSections,
   recentIn,
+  withPersonalSections,
   replacementsFor,
   searchSections,
   withRecent,
@@ -150,5 +151,23 @@ describe('recent parts', () => {
   it('offers only the remembered parts the palette shows now', () => {
     const sections = paletteSections({ radix: 3, preset: 'kleene', sandbox: false })
     expect(recentIn(['xor', 'counter', 'gone'], sections)).toEqual(['counter'])
+  })
+})
+
+describe('favorites in the palette', () => {
+  const sections = paletteSections({ radix: 2, preset: 'classic', sandbox: false })
+
+  it('puts the favorites first, then the parts used lately that are not favorites', () => {
+    const shown = withPersonalSections(sections, ['counter', 'gone', 'and'], ['and', 'ram'])
+    expect(shown.slice(0, 2)).toEqual([
+      { id: 'favorites', title: 'Favorites', types: ['counter', 'and'] },
+      { id: 'recent', title: 'Used lately', types: ['ram'] },
+    ])
+    expect(shown.slice(2)).toEqual(sections)
+  })
+
+  it('leaves out a section with nothing in it', () => {
+    expect(withPersonalSections(sections, [], [])).toEqual(sections)
+    expect(withPersonalSections(sections, ['and'], ['and']).map((section) => section.id)[1]).toBe('gates')
   })
 })

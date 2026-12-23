@@ -2,6 +2,29 @@ import type { Dictionary } from '../index.ts'
 
 /** Hebrew for the messages of the files listed in `docs/hebrew.md` under "editor". */
 export const editor: Dictionary = {
+  // Names of new circuits (src/editor/project.ts, store.ts).
+  'Main': 'מעגל ראשי',
+  'Circuit {number}': 'מעגל {number}',
+  // Reading a pasted table (src/editor/pastedTable.ts, store.ts).
+  'Circuit from a table': 'מעגל מטבלה',
+  'The table is longer than {most} characters.': 'הטבלה ארוכה מ-{most} תווים.',
+  'There is no table to read.': 'אין טבלה לקרוא.',
+  'A table needs two columns or more: inputs, then outputs.': 'טבלה צריכה שתי עמודות לפחות: כניסות, ואחריהן יציאות.',
+  'The table has {count} columns; at most {most} are read.': 'בטבלה יש {count} עמודות; נקראות לכל היותר {most}.',
+  'Line {line} has {count} cells, not {width} like the first.': 'בשורה {line} יש {count} תאים, ולא {width} כמו בראשונה.',
+  'Line {line}: “{cell}” is not a digit at radix {radix}.': 'שורה {line}: "{cell}" אינו ספרה בבסיס {radix}.',
+  'The table has names but no rows of values.': 'בטבלה יש שמות אבל אין שורות של ערכים.',
+  'Choose between 1 and {most} inputs.': 'בוחרים בין 1 ל-{most} כניסות.',
+  '{count} inputs at radix {radix} make {rows} rows; at most {most} are built.':
+    '{count} כניסות בבסיס {radix} הן {rows} שורות; נבנות לכל היותר {most}.',
+  'The table stands for too many rows to build.': 'הטבלה מייצגת יותר מדי שורות לבנייה.',
+  'A table gate of one input takes two columns: the input, then the answer.':
+    'שער טבלה עם כניסה אחת מקבל שתי עמודות: הכניסה, ואחריה התשובה.',
+  'A table gate of two inputs takes three columns: the inputs, then the answer.':
+    'שער טבלה עם שתי כניסות מקבל שלוש עמודות: הכניסות, ואחריהן התשובה.',
+  'Lines {first} and {second} give {name} different values for the same inputs.':
+    'השורות {first} ו-{second} נותנות ל-{name} ערכים שונים לאותן כניסות.',
+  'The circuit of this table is larger than a project can hold.': 'המעגל של הטבלה הזו גדול ממה שפרויקט יכול להכיל.',
   '{where}: the place of the circuit in the library is not one this app could give.':
     '{where}: המקום של המעגל בספרייה אינו מקום שהאפליקציה הזו יכולה לתת.',
   '{where}: the look of the circuit is not one this app could give it.':

@@ -245,6 +245,11 @@
     font-size: var(--text-sm);
   }
 
+  .table-editor-paste {
+    display: flex;
+    margin-block-start: 6px;
+  }
+
   .table-editor-scroll {
     max-width: 100%;
     overflow-x: auto;

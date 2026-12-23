@@ -10,11 +10,11 @@ import { useStorage } from './persistence.ts'
 afterEach(() => {
   act(() => useChrome.getState().closeOverlay())
   useChrome.getState().setProjectOrder('saved')
-  useStorage.setState({ ok: true, library: { open: null, projects: [] } })
+  useStorage.setState({ ok: true, library: { open: null, projects: [], trash: [] } })
 })
 
 function home(projects: readonly { id: string; name: string; saved: number }[] = []) {
-  useStorage.setState({ ok: true, library: { open: null, projects } })
+  useStorage.setState({ ok: true, library: { open: null, projects, trash: [] } })
   render(<HomeScreen />)
   act(() => useChrome.getState().openHome())
 }
@@ -62,16 +62,43 @@ describe('the home screen', () => {
     expect(names()).toHaveLength(3)
   })
 
-  it('asks in place before a project is deleted, and keeps it on no', () => {
+  it('shows the trash only when something is in it', () => {
     home([{ id: 'p1', name: 'Adder', saved: 1000 }])
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Adder' }))
-    const question = screen.getByRole('group', { name: 'Delete Adder' })
-    expect(question.textContent).toMatch(/It cannot be brought back/)
+    expect(screen.queryByRole('heading', { name: /Trash/ })).toBeNull()
+  })
+
+  it('asks in place before the trash is emptied or one project deleted for good, and keeps them on no', () => {
+    useStorage.setState({
+      ok: true,
+      library: {
+        open: null,
+        projects: [],
+        trash: [
+          { id: 'p1', name: 'Adder', saved: 1000, deleted: 2000 },
+          { id: 'p2', name: 'Counter', saved: 1000, deleted: 3000 },
+        ],
+      },
+    })
+    render(<HomeScreen />)
+    act(() => useChrome.getState().openHome())
+    const trash = screen.getByRole('region', { name: /Trash/ })
+    // The latest deleted first.
+    expect([...trash.querySelectorAll('.home-name')].map((name) => name.textContent)).toEqual(['Counter', 'Adder'])
+
+    fireEvent.click(within(trash).getByRole('button', { name: 'Empty the trash' }))
+    const question = within(trash).getByRole('group', { name: 'Empty the trash' })
+    expect(question.textContent).toMatch(/Delete all 2 projects in the trash for good/)
     // No second window opens over this one.
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    fireEvent.click(within(question).getByRole('button', { name: 'Keep it' }))
-    expect(screen.queryByRole('group', { name: 'Delete Adder' })).toBeNull()
-    expect(useStorage.getState().library.projects).toHaveLength(1)
+    fireEvent.click(within(question).getByRole('button', { name: 'Keep them' }))
+    expect(within(trash).queryByRole('group', { name: 'Empty the trash' })).toBeNull()
+
+    fireEvent.click(within(trash).getByRole('button', { name: 'Delete Adder for good' }))
+    const one = within(trash).getByRole('group', { name: 'Delete Adder for good' })
+    expect(one.textContent).toMatch(/Delete “Adder” for good\? It cannot be brought back/)
+    fireEvent.click(within(one).getByRole('button', { name: 'Keep it' }))
+    expect(useStorage.getState().library.trash).toHaveLength(2)
+    expect(within(trash).getByRole('button', { name: 'Bring back Adder' })).toBeTruthy()
   })
 
   it('warns when the browser is not keeping projects', () => {

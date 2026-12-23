@@ -50,6 +50,7 @@ import { NET_COLORS } from './netColor.ts'
 import { challengeById } from './challenges.ts'
 import { cleanChipLook } from './chipLook.ts'
 import type { ChipLook } from './chipLook.ts'
+import { t } from '../i18n/index.ts'
 
 /*
  * A whole project as plain data: what is written to a file and read back.
@@ -421,7 +422,8 @@ function inputsOf(value: unknown, doc: CircuitDoc, radix: number): Record<string
 export function emptyProject(): LoadedProject {
   const doc: CircuitDoc = { components: {}, junctions: {}, wires: {}, nextId: 1 }
   return {
-    circuits: { k1: { id: 'k1', name: 'Main', doc } },
+    // Named in the open language; the store's first project is made again once it is known.
+    circuits: { k1: { id: 'k1', name: t('Main'), doc } },
     order: ['k1'],
     active: 'k1',
     settings: DEFAULT_SETTINGS,
@@ -501,7 +503,7 @@ export function fromProjectData(data: ProjectData): LoadedProject {
     const library = cleanLibraryMark(item.library)
     circuits[item.id] = {
       id: item.id,
-      name: name ?? `Circuit ${order.length + 1}`,
+      name: name ?? t('Circuit {number}', { number: order.length + 1 }),
       doc: docFromData(item as unknown as CircuitData),
       ...(look ? { look } : {}),
       ...(library ? { library } : {}),

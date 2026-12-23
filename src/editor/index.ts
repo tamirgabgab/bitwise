@@ -194,3 +194,13 @@ export { fillTestsOffline, runTestsOffline } from './offline.ts'
 export { cutForClipboard } from './clipboardCut.ts'
 export type { ClipboardCut } from './clipboardCut.ts'
 export { escapeXml } from './svgContext.ts'
+export {
+  MAX_TABLE_COLUMNS,
+  MAX_TABLE_TEXT,
+  columnNames,
+  isTableProblem,
+  looksLikeTable,
+  parseTable,
+  tableGateParams,
+} from './pastedTable.ts'
+export type { Cell, PastedTable } from './pastedTable.ts'

@@ -147,9 +147,66 @@
     -webkit-touch-callout: none;
   }
 
-  .part:hover {
+  .part:hover,
+  .part-cell:hover > .part {
     border-color: var(--accent);
     background: var(--hover);
+  }
+
+  /* A part with its star (Palette.tsx, PartPicker.tsx). */
+  .part-cell {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+
+  .part-cell > .part {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* The star marks a favorite. It shows while the pointer is on the part, and on a favorite in amber. */
+  .part-star {
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-end: 1px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  .part-star svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .part-cell:hover > .part-star,
+  .part-cell:focus-within > .part-star {
+    opacity: 1;
+  }
+
+  .part-star:hover {
+    color: var(--text);
+    background: var(--hover);
+  }
+
+  .part-star[aria-pressed='true'] {
+    color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .part-star {
+      transition: none;
+    }
   }
 
   .part canvas {

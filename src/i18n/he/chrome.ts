@@ -96,6 +96,9 @@ export const chrome: Dictionary = {
   'Build a circuit from an expression': 'בניית מעגל מביטוי',
   'Type a & ~b | c and get the fewest gates as a new circuit':
     'מקלידים ביטוי כמו a & ~b | c ומקבלים מעגל חדש עם מספר השערים הקטן ביותר',
+  'Build a circuit from a table': 'בניית מעגל מטבלה',
+  'Paste a truth table from a spreadsheet and get its gates as a new circuit':
+    'מדביקים טבלת אמת מגיליון אלקטרוני ומקבלים את השערים שלה כמעגל חדש',
   'Build circuits from Verilog': 'בניית מעגלים מ-Verilog',
   'Paste modules or open a .v file, and get each module as a new circuit. Radix 2 only':
     'מדביקים מודולים או פותחים קובץ Verilog, וכל מודול נעשה מעגל חדש. בבסיס 2 בלבד',

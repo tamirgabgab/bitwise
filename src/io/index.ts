@@ -48,16 +48,20 @@ export {
   createLocal,
   deleteLocal,
   duplicateLocal,
+  emptyTrashLocal,
   freshName,
   listLocal,
   loadLocal,
   readLocal,
   renameLocal,
+  restoreLocal,
   saveLocal,
   setAsideLocal,
+  trashLocal,
   watchLocal,
+  watchTrashDrops,
 } from './storage.ts'
-export type { Library, StoredProject } from './storage.ts'
+export type { Library, StoredProject, TrashedProject } from './storage.ts'
 export { MAX_BACKUP_LENGTH, makeBackup, parseBackup } from './backup.ts'
 export type { BackupEntry } from './backup.ts'
 export {

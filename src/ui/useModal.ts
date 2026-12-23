@@ -1,5 +1,20 @@
 import { useEffect, useRef } from 'react'
 import type { MouseEvent, SyntheticEvent } from 'react'
+import { create } from 'zustand'
+
+/**
+ * The modal windows open now, the topmost last. While one is open the rest
+ * of the page cannot be clicked, so the short messages are drawn inside the
+ * topmost (`ToastHost.tsx`), where an offer such as Undo still works.
+ */
+export const useOpenModals = create<{ readonly stack: readonly HTMLDialogElement[] }>()(() => ({ stack: [] }))
+
+function noteOpen(dialog: HTMLDialogElement, open: boolean): void {
+  useOpenModals.setState((state) => {
+    const rest = state.stack.filter((item) => item !== dialog)
+    return { stack: open ? [...rest, dialog] : rest }
+  })
+}
 
 /**
  * What a native `<dialog>` needs to be a modal window while `open` is true:
@@ -18,9 +33,21 @@ export function useModal(open: boolean, close: () => void, backdrop = true) {
     if (open && !dialog.open) {
       dialog.showModal()
       dialog.querySelector<HTMLElement>('[data-first]')?.focus()
+      noteOpen(dialog, true)
     }
-    if (!open && dialog.open) dialog.close()
+    if (!open && dialog.open) {
+      dialog.close()
+      noteOpen(dialog, false)
+    }
   }, [open])
+
+  // A window that goes away while open is no longer on top.
+  useEffect(() => {
+    const dialog = ref.current
+    return () => {
+      if (dialog) noteOpen(dialog, false)
+    }
+  }, [])
 
   return {
     ref,

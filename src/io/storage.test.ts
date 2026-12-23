@@ -5,14 +5,19 @@ import {
   createLocal,
   deleteLocal,
   duplicateLocal,
+  emptyTrashLocal,
   freshName,
   listLocal,
   loadLocal,
   readLocal,
   renameLocal,
+  restoreLocal,
   saveLocal,
   setAsideLocal,
+  trashLocal,
+  watchTrashDrops,
 } from './storage.ts'
+import { versionsKey } from './versions.ts'
 
 /** A stand-in for the browser's storage, kept in a map. */
 function memoryStorage(): Storage {
@@ -50,7 +55,7 @@ describe('freshName', () => {
 
 describe('projects kept in the browser', () => {
   it('starts empty, and the first save makes an open project', () => {
-    expect(listLocal()).toEqual({ open: null, projects: [] })
+    expect(listLocal()).toEqual({ open: null, projects: [], trash: [] })
     expect(loadLocal()).toBeNull()
     expect(saveLocal('one')).toBe(true)
     const { open, projects } = listLocal()
@@ -105,14 +110,14 @@ describe('projects kept in the browser', () => {
     expect(listLocal().projects.map((project) => project.name)).toEqual(['Counter', 'Counter copy'])
 
     expect(deleteLocal(id)).toBe(true)
-    expect(listLocal()).toEqual({ open: null, projects: [expect.objectContaining({ id: copy })] })
+    expect(listLocal()).toEqual({ open: null, projects: [expect.objectContaining({ id: copy })], trash: [] })
     expect(readLocal(id)).toBeNull()
   })
 
   it('sets an unreadable project aside, out of the list', () => {
     saveLocal('garbled')
     setAsideLocal()
-    expect(listLocal()).toEqual({ open: null, projects: [] })
+    expect(listLocal()).toEqual({ open: null, projects: [], trash: [] })
     expect(store.getItem('cedar-logic.project.unreadable')).toBe('garbled')
   })
 
@@ -142,6 +147,85 @@ describe('projects kept in the browser', () => {
     saveLocal('kept, changed')
     expect(listLocal().projects).toHaveLength(1)
     expect(readLocal(id)).toBe('kept, changed')
+  })
+
+  it('moves a project to the trash and brings it back, its text and versions kept', () => {
+    saveLocal('adder')
+    const id = listLocal().open as string
+    renameLocal(id, 'Adder')
+    store.setItem(versionsKey(id), '[]')
+    expect(trashLocal(id)).toBe(true)
+    const library = listLocal()
+    expect(library.open).toBeNull()
+    expect(library.projects).toEqual([])
+    expect(library.trash).toEqual([expect.objectContaining({ id, name: 'Adder', deleted: expect.any(Number) })])
+    expect(readLocal(id)).toBe('adder')
+    expect(store.getItem(versionsKey(id))).toBe('[]')
+
+    // Another project took the name meanwhile, so it comes back under a free one.
+    createLocal('Adder')
+    expect(restoreLocal(id)).toBe('Adder 2')
+    expect(listLocal().trash).toEqual([])
+    expect(listLocal().projects.map((project) => project.name)).toEqual(['Adder', 'Adder 2'])
+    expect(readLocal(id)).toBe('adder')
+    expect(restoreLocal(id)).toBeNull()
+  })
+
+  it('deletes from the trash for good, one or all', () => {
+    const ids = ['a', 'b', 'c'].map((text) => {
+      createLocal(text)
+      saveLocal(text)
+      return listLocal().open as string
+    })
+    for (const id of ids) trashLocal(id)
+    expect(listLocal().trash).toHaveLength(3)
+    expect(deleteLocal(ids[0])).toBe(true)
+    expect(readLocal(ids[0])).toBeNull()
+    expect(listLocal().trash.map((project) => project.id)).toEqual(ids.slice(1))
+    expect(emptyTrashLocal()).toBe(true)
+    expect(listLocal().trash).toEqual([])
+    expect(ids.map(readLocal)).toEqual([null, null, null])
+  })
+
+  it('reads a list written before the trash, and one with damaged trash', () => {
+    store.setItem('cedar-logic.projects', JSON.stringify({ open: null, projects: [{ id: 'p1', name: 'Old', saved: 5 }] }))
+    expect(listLocal().trash).toEqual([])
+    store.setItem(
+      'cedar-logic.projects',
+      JSON.stringify({
+        open: null,
+        projects: [{ id: 'p1', name: 'Old', saved: 5 }],
+        trash: [{ id: 'p1', name: 'Twice', saved: 1 }, { id: 'p2', name: 'Gone', saved: 2 }, { id: '../x', name: 'Bad', saved: 3 }, 7],
+      }),
+    )
+    // One id is never in both lists, and a trashed entry without a time counts from its save.
+    expect(listLocal().trash).toEqual([{ id: 'p2', name: 'Gone', saved: 2, deleted: 2 }])
+  })
+
+  it('makes room for a save by deleting the oldest in the trash for good, and says so', () => {
+    for (const name of ['Old', 'Older']) {
+      createLocal(name)
+      saveLocal('x'.repeat(10))
+      trashLocal(listLocal().open as string)
+    }
+    const [older] = [...listLocal().trash].sort((a, b) => a.deleted - b.deleted)
+    createLocal('Now')
+    // Storage that refuses a write while it holds more than two project texts.
+    const setItem = store.setItem.bind(store)
+    store.setItem = (key, value) => {
+      const texts = Array.from({ length: store.length }, (_, i) => store.key(i)).filter(
+        (k) => k !== null && /^cedar-logic\.project\.p/.test(k) && k !== key,
+      )
+      if (key.startsWith('cedar-logic.project.p') && texts.length >= 2) throw new DOMException('full', 'QuotaExceededError')
+      setItem(key, value)
+    }
+    const heard: string[][] = []
+    watchTrashDrops((names) => heard.push([...names]))
+    expect(saveLocal('latest')).toBe(true)
+    expect(heard).toEqual([[older.name]])
+    expect(listLocal().trash).toHaveLength(1)
+    expect(readLocal(older.id)).toBeNull()
+    expect(loadLocal()).toBe('latest')
   })
 
   it('never throws without storage', () => {

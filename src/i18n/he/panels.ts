@@ -290,8 +290,23 @@ export const panels: Dictionary = {
   'Saved {when}': 'נשמר {when}',
   'Project name': 'שם הפרויקט',
   'Delete {name}': 'מחיקת {name}',
-  'Delete “{name}”? It cannot be brought back.': 'למחוק את "{name}"? אי אפשר לשחזר אותו.',
-  'Delete project': 'מחיקת הפרויקט',
+  'Move {name} to the trash': 'העברת {name} לסל המחזור',
+  'Move to the trash': 'העברה לסל המחזור',
+  // The trash on the home screen (src/ui/HomeTrash.tsx).
+  'Trash': 'סל מחזור',
+  'Empty the trash': 'ריקון סל המחזור',
+  'Delete the one project in the trash for good? It cannot be brought back.':
+    'למחוק לצמיתות את הפרויקט היחיד שבסל? אי אפשר לשחזר אותו.',
+  'Delete all {count} projects in the trash for good? They cannot be brought back.':
+    'למחוק לצמיתות את כל {count} הפרויקטים שבסל? אי אפשר לשחזר אותם.',
+  'Keep them': 'השארה',
+  'Deleted projects stay here until you empty the trash.': 'פרויקטים שנמחקו נשארים כאן עד שמרוקנים את הסל.',
+  'Deleted {when}': 'נמחק {when}',
+  'Delete {name} for good': 'מחיקת {name} לצמיתות',
+  'Delete “{name}” for good? It cannot be brought back.': 'למחוק את "{name}" לצמיתות? אי אפשר לשחזר אותו.',
+  'Delete for good': 'מחיקה לצמיתות',
+  'Bring back {name}': 'שחזור {name}',
+  'Bring back': 'שחזור',
   'Rename {name}': 'שינוי השם של {name}',
   'Make a copy of {name}': 'יצירת עותק של {name}',
   'Make a copy': 'יצירת עותק',
@@ -355,6 +370,19 @@ export const panels: Dictionary = {
   none: 'אין',
   'Name of the output': 'שם היציאה',
   'Build circuit': 'בניית המעגל',
+  // Building from a table (src/ui/TableDialog.tsx).
+  'Built “{name}” from the table': 'המעגל "{name}" נבנה מהטבלה',
+  'Build from a table': 'בנייה מטבלה',
+  'Table at radix {radix}': 'טבלה בבסיס {radix}',
+  'Paste rows from a spreadsheet, CSV or a Markdown table: one digit a cell, the inputs first. A dash or X is any value.':
+    'מדביקים שורות מגיליון אלקטרוני, מ-CSV או מטבלת Markdown: ספרה אחת בכל תא, הכניסות קודם. מקף או X הם כל ערך.',
+  'Preview': 'תצוגה מקדימה',
+  '{count} rows; the first {shown} are shown.': '{count} שורות; מוצגות {shown} הראשונות.',
+  '1 row.': 'שורה אחת.',
+  '{count} rows.': '{count} שורות.',
+  'The first columns are inputs; the rest are outputs.': 'העמודות הראשונות הן כניסות, והשאר יציאות.',
+  'The first line names the columns': 'השורה הראשונה היא שמות העמודות',
+  'Name of the circuit': 'שם המעגל',
 
   // VerilogDialog
   'Verilog is read only at radix 2, where a digit is a bit. This project is at radix {radix}.':
@@ -482,7 +510,16 @@ export const panels: Dictionary = {
   '{reason}\nThe project you had open is unchanged.': '{reason}\nהפרויקט שהיה פתוח לא השתנה.',
   '{name} copy': 'עותק של {name}',
   'Made a copy, “{name}”': 'נוצר עותק, "{name}"',
-  'Deleted “{name}”': 'נמחק "{name}"',
+  'Could not move “{name}” to the trash.': 'לא ניתן היה להעביר את "{name}" לסל המחזור.',
+  'Moved “{name}” to the trash': '"{name}" הועבר לסל המחזור',
+  'Brought back “{name}”': '"{name}" שוחזר',
+  'Deleted “{name}” for good': '"{name}" נמחק לצמיתות',
+  'Emptied the trash: one project deleted for good': 'סל המחזור רוקן: פרויקט אחד נמחק לצמיתות',
+  'Emptied the trash: {count} projects deleted for good': 'סל המחזור רוקן: {count} פרויקטים נמחקו לצמיתות',
+  'The browser’s storage was full, so “{name}” was deleted from the trash for good.':
+    'האחסון של הדפדפן התמלא, ולכן "{name}" נמחק מסל המחזור לצמיתות.',
+  'The browser’s storage was full, so {count} projects were deleted from the trash for good.':
+    'האחסון של הדפדפן התמלא, ולכן {count} פרויקטים נמחקו מסל המחזור לצמיתות.',
   '“{name}” is longer than a program can be.': '"{name}" ארוך ממה שתוכנית יכולה להיות.',
   'Put the text of an .asm file in place of this program': 'החלפת התוכנית הזו בטקסט של קובץ ‎.asm',
   'Open a file': 'פתיחת קובץ',

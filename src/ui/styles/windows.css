@@ -473,6 +473,11 @@
     gap: 4px;
   }
 
+  /* No hover on a phone: the star is always there, and amber on a favorite. */
+  .part-picker .part-star {
+    opacity: 1;
+  }
+
   /* A button beside the title: connecting a part, disconnecting a wire. */
   .inspector .connect-button {
     margin-bottom: 8px;

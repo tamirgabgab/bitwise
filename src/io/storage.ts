@@ -5,6 +5,11 @@
  *
  * Every tab has its own open project. The list remembers only the one opened
  * last, which is where a new tab starts.
+ *
+ * A deleted project goes to the trash first: out of the list, its text and
+ * versions still kept, until it is deleted for good or the trash is emptied.
+ * Nothing leaves the trash by itself, except when storage is too full for a
+ * save: then the oldest in the trash go first, and `watchTrashDrops` hears it.
  */
 
 import { t } from '../i18n/index.ts'
@@ -28,13 +33,20 @@ export interface StoredProject {
   readonly saved: number
 }
 
+/** A project in the trash: deleted, but kept until the trash is emptied. */
+export interface TrashedProject extends StoredProject {
+  /** When it went to the trash, in milliseconds since 1970. */
+  readonly deleted: number
+}
+
 export interface Library {
   /** The project open in this tab, or null when none is yet. */
   readonly open: string | null
   readonly projects: readonly StoredProject[]
+  readonly trash: readonly TrashedProject[]
 }
 
-const EMPTY: Library = { open: null, projects: [] }
+const EMPTY: Library = { open: null, projects: [], trash: [] }
 
 function textKey(id: string): string {
   return `${OLD_KEY}.${id}`
@@ -49,25 +61,32 @@ function storage(): Storage | undefined {
 }
 
 function parseIndex(text: string): Library {
-  const data = JSON.parse(text) as { open?: unknown; projects?: unknown }
-  const projects: StoredProject[] = []
+  const data = JSON.parse(text) as { open?: unknown; projects?: unknown; trash?: unknown }
   const seen = new Set<string>()
-  if (Array.isArray(data.projects)) {
-    for (const item of data.projects as Record<string, unknown>[]) {
-      if (
+  const entries = (list: unknown): Record<string, unknown>[] =>
+    (Array.isArray(list) ? (list as Record<string, unknown>[]) : []).filter((item) => {
+      const fine =
         typeof item?.id === 'string' &&
         /^[a-z0-9]+$/.test(item.id) &&
         typeof item.name === 'string' &&
         typeof item.saved === 'number' &&
         !seen.has(item.id)
-      ) {
-        seen.add(item.id)
-        projects.push({ id: item.id, name: item.name, saved: item.saved })
-      }
-    }
-  }
+      if (fine) seen.add(item.id as string)
+      return fine
+    })
+  const projects: StoredProject[] = entries(data.projects).map((item) => ({
+    id: item.id as string,
+    name: item.name as string,
+    saved: item.saved as number,
+  }))
+  const trash: TrashedProject[] = entries(data.trash).map((item) => ({
+    id: item.id as string,
+    name: item.name as string,
+    saved: item.saved as number,
+    deleted: typeof item.deleted === 'number' ? item.deleted : (item.saved as number),
+  }))
   const open = projects.some((project) => project.id === data.open) ? (data.open as string) : null
-  return { open, projects }
+  return { open, projects, trash }
 }
 
 function writeIndex(store: Storage, library: Library): void {
@@ -77,7 +96,7 @@ function writeIndex(store: Storage, library: Library): void {
 function newId(library: Library): string {
   for (;;) {
     const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-    if (!library.projects.some((project) => project.id === id)) return id
+    if (![...library.projects, ...library.trash].some((project) => project.id === id)) return id
   }
 }
 
@@ -97,7 +116,7 @@ function rebuildIndex(store: Storage, damaged: string): Library {
     const name = freshName('Recovered project', projects)
     projects.push({ id, name, saved: Date.now() })
   }
-  const library = { open: null, projects }
+  const library = { open: null, projects, trash: [] }
   writeIndex(store, library)
   return library
 }
@@ -118,7 +137,7 @@ function readIndex(store: Storage): Library {
   const old = store.getItem(OLD_KEY)
   if (old === null) return EMPTY
   const id = newId(EMPTY)
-  const library = { open: id, projects: [{ id, name: 'My project', saved: Date.now() }] }
+  const library = { open: id, projects: [{ id, name: 'My project', saved: Date.now() }], trash: [] }
   store.setItem(textKey(id), old)
   writeIndex(store, library)
   store.removeItem(OLD_KEY)
@@ -140,10 +159,18 @@ function readHere(store: Storage): Library {
 }
 
 let listener: ((library: Library) => void) | undefined
+let dropListener: ((names: readonly string[]) => void) | undefined
+/** The names of the projects the change under way deleted from the trash for room. */
+let dropped: string[] = []
 
 /** Calls `onChange` with the list, as this tab sees it, after every change made here. */
 export function watchLocal(onChange: (library: Library) => void): void {
   listener = onChange
+}
+
+/** Calls `onDrop` with the names of projects deleted from the trash for good to make room for a save. */
+export function watchTrashDrops(onDrop: (names: readonly string[]) => void): void {
+  dropListener = onDrop
 }
 
 /** Runs `change` on the list and writes what it returns. False if it could not. */
@@ -151,6 +178,7 @@ function update(change: (library: Library, store: Storage) => Library): boolean 
   const store = storage()
   if (!store) return false
   let next: Library
+  dropped = []
   try {
     next = change(readHere(store), store)
     here = { store, id: next.open }
@@ -159,7 +187,35 @@ function update(change: (library: Library, store: Storage) => Library): boolean 
     return false
   }
   listener?.(next)
+  if (dropped.length > 0) dropListener?.(dropped)
   return true
+}
+
+/** Takes a project's text and versions out of storage. */
+function removeTexts(store: Storage, id: string): void {
+  store.removeItem(textKey(id))
+  store.removeItem(versionsKey(id))
+}
+
+/**
+ * Writes `text` under `key`. While storage is too full for it, the oldest
+ * project in the trash is deleted for good to make room. Throws when the
+ * trash is empty and it still does not fit.
+ */
+function setMakingRoom(store: Storage, library: Library, key: string, text: string): Library {
+  let trash = library.trash
+  for (;;) {
+    try {
+      store.setItem(key, text)
+      return trash === library.trash ? library : { ...library, trash }
+    } catch (error) {
+      if (trash.length === 0) throw error
+      const oldest = trash.reduce((first, item) => (item.deleted < first.deleted ? item : first))
+      removeTexts(store, oldest.id)
+      trash = trash.filter((item) => item !== oldest)
+      dropped.push(oldest.name)
+    }
+  }
 }
 
 /** A name that no project of `taken` has: `base`, or `base 2`, `base 3` ... */
@@ -194,20 +250,18 @@ export function saveLocal(text: string): boolean {
         ? library
         : createIn(library, freshName(t('Untitled project'), library.projects))
     const open = current.open as string
-    store.setItem(textKey(open), text)
+    const room = setMakingRoom(store, current, textKey(open), text)
     const saved = Date.now()
     return {
-      open,
-      projects: current.projects.map((project) =>
-        project.id === open ? { ...project, saved } : project,
-      ),
+      ...room,
+      projects: room.projects.map((project) => (project.id === open ? { ...project, saved } : project)),
     }
   })
 }
 
 function createIn(library: Library, name: string): Library {
   const id = newId(library)
-  return { open: id, projects: [...library.projects, { id, name, saved: Date.now() }] }
+  return { ...library, open: id, projects: [...library.projects, { id, name, saved: Date.now() }] }
 }
 
 /** The text of the open project, or null if there is none. */
@@ -264,13 +318,10 @@ export function duplicateLocal(id: string, name: string): string | null {
   let copy: string | null = null
   const done = update((library, store) => {
     copy = newId(library)
-    store.setItem(textKey(copy), text)
+    const room = setMakingRoom(store, library, textKey(copy), text)
     return {
-      ...library,
-      projects: [
-        ...library.projects,
-        { id: copy, name: name.slice(0, MAX_PROJECT_NAME), saved: Date.now() },
-      ],
+      ...room,
+      projects: [...room.projects, { id: copy, name: name.slice(0, MAX_PROJECT_NAME), saved: Date.now() }],
     }
   })
   return done ? copy : null
@@ -285,24 +336,71 @@ export function addLocal(name: string, text: string, saved: number): string | nu
   let id: string | null = null
   const done = update((library, store) => {
     id = newId(library)
-    store.setItem(textKey(id), text)
+    const room = setMakingRoom(store, library, textKey(id), text)
     return {
-      ...library,
-      projects: [...library.projects, { id, name: name.slice(0, MAX_PROJECT_NAME), saved }],
+      ...room,
+      projects: [...room.projects, { id, name: name.slice(0, MAX_PROJECT_NAME), saved }],
     }
   })
   return done ? id : null
 }
 
-/** Removes a project, and its versions, from the browser. If it was open, none is open after. */
+/**
+ * Removes a project, and its versions, from the browser for good, from the
+ * list or from the trash. If it was open, none is open after.
+ */
 export function deleteLocal(id: string): boolean {
   return update((library, store) => {
-    store.removeItem(textKey(id))
-    store.removeItem(versionsKey(id))
+    removeTexts(store, id)
     return {
       open: library.open === id ? null : library.open,
       projects: library.projects.filter((project) => project.id !== id),
+      trash: library.trash.filter((project) => project.id !== id),
     }
+  })
+}
+
+/** Moves a project from the list to the trash, its text and versions kept. If it was open, none is open after. */
+export function trashLocal(id: string): boolean {
+  return update((library) => {
+    const project = library.projects.find((item) => item.id === id)
+    if (!project) return library
+    return {
+      open: library.open === id ? null : library.open,
+      projects: library.projects.filter((item) => item !== project),
+      trash: [...library.trash, { ...project, deleted: Date.now() }],
+    }
+  })
+}
+
+/**
+ * Brings a project back from the trash into the list, under a free name if
+ * another project took its name meanwhile (`passing`, one about to go, does
+ * not count). Returns the name it has now, or null if it is not in the trash.
+ */
+export function restoreLocal(id: string, passing?: string): string | null {
+  let name: string | null = null
+  const done = update((library) => {
+    const item = library.trash.find((project) => project.id === id)
+    if (!item) return library
+    name = freshName(
+      item.name,
+      library.projects.filter((project) => project.id !== passing),
+    )
+    return {
+      ...library,
+      projects: [...library.projects, { id: item.id, name, saved: item.saved }],
+      trash: library.trash.filter((project) => project !== item),
+    }
+  })
+  return done ? name : null
+}
+
+/** Deletes every project in the trash for good. */
+export function emptyTrashLocal(): boolean {
+  return update((library, store) => {
+    for (const project of library.trash) removeTexts(store, project.id)
+    return { ...library, trash: [] }
   })
 }
 
@@ -317,6 +415,7 @@ export function setAsideLocal(): void {
     if (text !== null) store.setItem(UNREADABLE_KEY, text)
     store.removeItem(textKey(library.open))
     return {
+      ...library,
       open: null,
       projects: library.projects.filter((project) => project.id !== library.open),
     }

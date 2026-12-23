@@ -205,6 +205,14 @@ export function listCommands(): Command[] {
       run: chrome.openExpression,
     },
     {
+      id: 'circuits.table',
+      group: t('Circuits'),
+      ...titled(msg('Build a circuit from a table')),
+      detail: t('Paste a truth table from a spreadsheet and get its gates as a new circuit'),
+      keywords: 'table truth spreadsheet excel csv paste columns rows synthesize sum of products',
+      run: () => chrome.openTable(),
+    },
+    {
       id: 'circuits.verilog',
       group: t('Circuits'),
       ...titled(msg('Build circuits from Verilog')),

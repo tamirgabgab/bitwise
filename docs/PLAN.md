@@ -562,6 +562,25 @@ guiding questions.
 
 Status: done.
 
+## Phase KK: names, a trash, tables and favorites
+
+The owner chose four items and answered four guiding questions.
+
+- **Names in the open language.** The first circuit of a new project and
+  every circuit added after it are named in the language of the interface.
+- **A trash.** Deleting a project moves it to the trash at once, with Undo
+  on a short message; the home screen brings it back, deletes it for good
+  or empties the trash, asking first for the last two. Nothing leaves the
+  trash by itself unless storage is too full for a save. Short messages
+  now show inside an open window, where their buttons work.
+- **Pasting a table.** A table pasted on the canvas, from a spreadsheet, a
+  CSV file or Markdown, is built as a new circuit after a preview; a table
+  gate takes a table of its shape into its answers.
+- **Favorites.** A star on a part of the palette, or its menu, puts it in a
+  section at the top; on a phone the star is in the window of every part.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

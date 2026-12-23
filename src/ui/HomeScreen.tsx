@@ -6,7 +6,6 @@ import { useChrome } from './chrome.ts'
 import { BrandMark, CloseIcon, CopyIcon, DeleteIcon, NewIcon, OpenIcon, RenameIcon } from './icons.tsx'
 import {
   backUpProjects,
-  deleteProject,
   duplicateProject,
   openExample,
   openLesson,
@@ -15,8 +14,10 @@ import {
   restoreBackup,
   startNewProject,
   switchProject,
+  trashProject,
   useStorage,
 } from './persistence.ts'
+import { HomeTrash } from './HomeTrash.tsx'
 import { NameInput } from './NameInput.tsx'
 import { arrangeProjects, savedWhen } from './projectList.ts'
 import { Thumbnail } from './Thumbnail.tsx'
@@ -35,9 +36,6 @@ function HomeBox({ close }: { close: () => void }) {
   const library = useStorage((state) => state.library)
   const ok = useStorage((state) => state.ok)
   const [renaming, setRenaming] = useState<string | null>(null)
-  // The project whose delete waits for a yes, asked in its own card so no
-  // second window opens over this one.
-  const [deleting, setDeleting] = useState<string | null>(null)
   // Times are told from when the screen opened.
   const [now] = useState(() => Date.now())
   const then = (action: () => Promise<unknown>) => (): void => {
@@ -169,54 +167,35 @@ function HomeBox({ close }: { close: () => void }) {
                       }}
                     />
                   )}
-                  {deleting === project.id ? (
-                    <div className="home-confirm" role="group" aria-label={t('Delete {name}', { name: project.name })}>
-                      <p>{t('Delete “{name}”? It cannot be brought back.', { name: project.name })}</p>
-                      <button type="button" className="button" autoFocus onClick={() => setDeleting(null)}>
-                        {t('Keep it')}
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-danger"
-                        onClick={() => {
-                          setDeleting(null)
-                          void deleteProject(project.id)
-                        }}
-                      >
-                        {t('Delete project')}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="home-tools">
-                      <button
-                        type="button"
-                        className="tool"
-                        aria-label={t('Rename {name}', { name: project.name })}
-                        title={t('Rename')}
-                        onClick={() => setRenaming(project.id)}
-                      >
-                        <RenameIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className="tool"
-                        aria-label={t('Make a copy of {name}', { name: project.name })}
-                        title={t('Make a copy')}
-                        onClick={() => duplicateProject(project.id)}
-                      >
-                        <CopyIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className="tool"
-                        aria-label={t('Delete {name}', { name: project.name })}
-                        title={t('Delete')}
-                        onClick={() => setDeleting(project.id)}
-                      >
-                        <DeleteIcon />
-                      </button>
-                    </div>
-                  )}
+                  <div className="home-tools">
+                    <button
+                      type="button"
+                      className="tool"
+                      aria-label={t('Rename {name}', { name: project.name })}
+                      title={t('Rename')}
+                      onClick={() => setRenaming(project.id)}
+                    >
+                      <RenameIcon />
+                    </button>
+                    <button
+                      type="button"
+                      className="tool"
+                      aria-label={t('Make a copy of {name}', { name: project.name })}
+                      title={t('Make a copy')}
+                      onClick={() => duplicateProject(project.id)}
+                    >
+                      <CopyIcon />
+                    </button>
+                    <button
+                      type="button"
+                      className="tool"
+                      aria-label={t('Move {name} to the trash', { name: project.name })}
+                      title={t('Move to the trash')}
+                      onClick={() => void trashProject(project.id)}
+                    >
+                      <DeleteIcon />
+                    </button>
+                  </div>
                 </li>
               )
             })}
@@ -241,6 +220,8 @@ function HomeBox({ close }: { close: () => void }) {
           </p>
         )}
       </section>
+
+      {library.trash.length > 0 && <HomeTrash trash={library.trash} now={now} />}
 
       <section aria-labelledby="home-lessons">
         <h2 id="home-lessons">

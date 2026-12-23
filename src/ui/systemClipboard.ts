@@ -1,5 +1,6 @@
-import { canvasHooks, cutForClipboard, fromProjectData, toProjectData, useEditor } from '../editor/index.ts'
+import { canvasHooks, cutForClipboard, fromProjectData, looksLikeTable, toProjectData, useEditor } from '../editor/index.ts'
 import { parseProject, serializeProject } from '../io/index.ts'
+import { useChrome } from './chrome.ts'
 import { toast } from './toasts.ts'
 
 /*
@@ -9,6 +10,8 @@ import { toast } from './toasts.ts'
  * text that this tab did not write is read like any file from anyone
  * (`parseProject`) and goes in through `pasteCircuits`. Text this tab wrote
  * or took already pastes the tab's own clipboard, so the copies stagger.
+ * A table, such as rows copied from a spreadsheet, opens the window that
+ * builds it as a new circuit (`TableDialog.tsx`).
  */
 
 let written: string | undefined
@@ -43,7 +46,13 @@ export function copyToSystem(): void {
  * own clipboard should be pasted instead.
  */
 export function pasteFromSystem(text: string): boolean {
-  if (text === written || text === taken || !text.trimStart().startsWith('{')) return false
+  if (text === written || text === taken) return false
+  // A table from a spreadsheet opens the window that builds it as a circuit.
+  if (looksLikeTable(text)) {
+    useChrome.getState().openTable(text)
+    return true
+  }
+  if (!text.trimStart().startsWith('{')) return false
   let project
   try {
     project = fromProjectData(parseProject(text))

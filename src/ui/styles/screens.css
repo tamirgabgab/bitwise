@@ -332,6 +332,10 @@
       padding: 0 8px;
     }
 
+    .part-cell {
+      flex: none;
+    }
+
     .part {
       flex: none;
       width: 72px;

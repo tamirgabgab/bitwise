@@ -10,6 +10,8 @@ import { create } from 'zustand'
 export interface ToastAction {
   readonly action: string
   readonly run: () => void
+  /** An offer that may pass unanswered, such as Undo: it goes after `OFFER_TIME`. */
+  readonly brief?: boolean
 }
 
 export interface Toast {
@@ -27,6 +29,9 @@ export const TOAST_TIME = 4000
 /** How long a short message stays on a phone, where it covers more of the screen, in ms. */
 export const PHONE_TOAST_TIME = 2500
 
+/** How long a brief offer, such as Undo, stays, in milliseconds: long enough to reach its button. */
+export const OFFER_TIME = 8000
+
 export const useToasts = create<{ toasts: readonly Toast[] }>()(() => ({ toasts: [] }))
 
 let nextId = 1
@@ -38,7 +43,8 @@ export function dismissToast(id: number): void {
 
 /**
  * Shows a message for a few seconds, or, with a button that offers
- * something, until it is answered or dismissed. Returns its id.
+ * something, until it is answered or dismissed (a brief offer goes by
+ * itself, a little later). Returns its id.
  */
 export function toast(message: string, offer?: ToastAction): number {
   const id = nextId++
@@ -46,6 +52,7 @@ export function toast(message: string, offer?: ToastAction): number {
     toasts: [...state.toasts, { id, message, offer }].slice(-TOAST_LIMIT),
   }))
   const phone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches
-  if (!offer) setTimeout(() => dismissToast(id), phone ? PHONE_TOAST_TIME : TOAST_TIME)
+  if (offer?.brief) setTimeout(() => dismissToast(id), OFFER_TIME)
+  else if (!offer) setTimeout(() => dismissToast(id), phone ? PHONE_TOAST_TIME : TOAST_TIME)
   return id
 }

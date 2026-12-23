@@ -55,6 +55,7 @@ import type { MemoryProgram } from './assembler.ts'
 import type { Machine } from './machine.ts'
 import { machineCircuit } from './machineCircuit.ts'
 import { expressionCircuit, isExpressionError, parseExpression } from './expression.ts'
+import { isTableProblem, parseTable, tableCircuit } from './pastedTable.ts'
 import { extractCircuit } from './extract.ts'
 import { changeStep, cleanNote, insertStep, removeStep } from './steps.ts'
 import { placementParams } from './placement.ts'
@@ -331,6 +332,17 @@ export interface EditorState {
     text: string,
     output: string,
   ): { readonly circuit: string } | { readonly problem: string; readonly column?: number }
+  /**
+   * Builds a table (`pastedTable.ts`) as a new circuit named `name` and
+   * opens it: its first `inputs` columns are inputs, and its first line names
+   * the columns when `header` says so. Gives the reason when it cannot.
+   */
+  tableToCircuit(
+    text: string,
+    inputs: number,
+    header: boolean,
+    name: string,
+  ): { readonly circuit: string } | { readonly problem: string }
   /**
    * Adds circuits built for the user, such as the modules of a Verilog text,
    * and opens `open`. Their ids go on from `nextCircuit`. Nothing is added,
@@ -707,8 +719,8 @@ export const useEditor = create<EditorState>()((set, get) => {
       const id = `k${state.nextCircuit}`
       const names = new Set(Object.values(state.circuits).map((circuit) => circuit.name))
       let number = state.order.length + 1
-      while (names.has(`Circuit ${number}`)) number++
-      const name = `Circuit ${number}`
+      while (names.has(t('Circuit {number}', { number }))) number++
+      const name = t('Circuit {number}', { number })
       const result = extractCircuit(state.doc, state.selection, id, name)
       if (!result) return null
       set({
@@ -829,6 +841,17 @@ export const useEditor = create<EditorState>()((set, get) => {
         return { problem: t('The output cannot be called “{name}”, like an input.', { name }) }
       }
       return addBuiltCircuit(expressionCircuit(parsed, settings.radix, name), name)
+    },
+
+    tableToCircuit(text, inputs, header, name) {
+      const { settings, order } = get()
+      if (order.length >= MAX_CIRCUITS) return { problem: t('A project holds at most {most} circuits.', { most: MAX_CIRCUITS }) }
+      const table = parseTable(text, settings.radix, header)
+      if (isTableProblem(table)) return table
+      const doc = tableCircuit(table, inputs, settings.radix)
+      if (isTableProblem(doc)) return doc
+      if (!withinBounds(doc)) return { problem: t('The circuit of this table is larger than a project can hold.') }
+      return addBuiltCircuit(doc, cleanCircuitName(name) ?? t('Circuit from a table'))
     },
 
     addBuiltCircuits(built, open) {
@@ -1053,7 +1076,8 @@ export const useEditor = create<EditorState>()((set, get) => {
       const names = new Set(Object.values(state.circuits).map((circuit) => circuit.name))
       let chosen = cleanCircuitName(name ?? '')
       for (let number = state.order.length + 1; chosen === undefined; number++) {
-        if (!names.has(`Circuit ${number}`)) chosen = `Circuit ${number}`
+        const free = t('Circuit {number}', { number })
+        if (!names.has(free)) chosen = free
       }
       const doc: CircuitDoc = { components: {}, junctions: {}, wires: {}, nextId: 1 }
       set({

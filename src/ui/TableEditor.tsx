@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
+import type { ClipboardEvent, CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import { X, tableCell } from '../core/index.ts'
 import {
   digitColor,
   inkOn,
+  isTableProblem,
+  parseTable,
   readCanvasTheme,
   readPart,
+  tableGateParams,
   useEditor,
   useSim,
   valueText,
@@ -13,7 +16,25 @@ import {
 import type { DocComponent } from '../editor/index.ts'
 import { t } from '../i18n/index.ts'
 import { nextAnswer, typedAnswer } from './tableAnswers.ts'
+import { toast } from './toasts.ts'
 import { useResolvedTheme } from './useResolvedTheme.ts'
+
+/**
+ * Fills a table gate from a table pasted as text: its inputs, then the
+ * answer, as one edit. Says what was wrong otherwise.
+ */
+export function pasteIntoTableGate(component: DocComponent, text: string): void {
+  const { settings, setParams } = useEditor.getState()
+  const inputs = component.params.inputs === 2 ? 2 : 1
+  const table = parseTable(text, settings.radix)
+  const params = isTableProblem(table) ? table : tableGateParams(table, inputs, settings.radix)
+  if (isTableProblem(params)) {
+    toast(params.problem)
+    return
+  }
+  setParams(component.id, params)
+  toast(t('Filled the table from the pasted rows'))
+}
 
 /**
  * The table of a table gate, to fill in. A click steps an answer on, a
@@ -97,8 +118,21 @@ export function TableEditor({ component }: { component: DocComponent }) {
   const size = radix <= 6 ? 26 : radix <= 10 ? 19 : 12
   const [focusRow, focusColumn] = [Math.min(focus[0], rows - 1), Math.min(focus[1], radix - 1)]
 
+  // Ctrl+V on a cell pastes a table of the gate's shape.
+  const onPaste = (event: ClipboardEvent): void => {
+    const text = event.clipboardData.getData('text/plain')
+    if (!text) return
+    event.preventDefault()
+    pasteIntoTableGate(component, text)
+  }
+  const pasteButton = async (): Promise<void> => {
+    const text = await navigator.clipboard?.readText().catch(() => '')
+    if (text) pasteIntoTableGate(component, text)
+    else toast(t('The browser did not hand over the clipboard. Click an answer and press Ctrl+V.'))
+  }
+
   return (
-    <section className="table-editor" aria-label={t('Table')}>
+    <section className="table-editor" aria-label={t('Table')} onPaste={onPaste}>
       <h3>{t('Table')}</h3>
       <div className="table-editor-scroll" style={{ ['--cell' as string]: `${size}px` }}>
         <table ref={grid} role="grid" aria-label={inputs === 2 ? t('Answers by in0 and in1') : t('Answers by in0')}>
@@ -151,6 +185,16 @@ export function TableEditor({ component }: { component: DocComponent }) {
       <p className="note">
         {t('Click an answer to step it, or type a digit.')} {t('X leaves it unknown.')}
       </p>
+      <div className="table-editor-paste">
+        <button
+          type="button"
+          className="button"
+          title={inputs === 2 ? t('Rows of in0, in1 and the answer, from a spreadsheet') : t('Rows of in0 and the answer, from a spreadsheet')}
+          onClick={() => void pasteButton()}
+        >
+          {t('Paste a table')}
+        </button>
+      </div>
     </section>
   )
 }

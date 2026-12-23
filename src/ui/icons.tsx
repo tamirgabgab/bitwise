@@ -355,3 +355,13 @@ export const PresentIcon = () => (
   </Icon>
 )
 
+
+/** A star, outlined, or filled when `on`: a part marked as a favorite. */
+export const StarIcon = ({ on = false }: { on?: boolean }) => (
+  <Icon>
+    <path
+      d="M9 2.6 10.73 7.22 15.66 7.44 11.8 10.51 13.11 15.26 9 12.54 4.89 15.26 6.2 10.51 2.34 7.44 7.27 7.22Z"
+      fill={on ? 'currentColor' : 'none'}
+    />
+  </Icon>
+)

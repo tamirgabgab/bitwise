@@ -153,8 +153,8 @@ only.
   `ValueLegend`; and `src/core`.
 - **panels:** panels and windows in `src/ui`: `SettingsPanel`, `appInfo`,
   `TimingPanel`, `TimingList`, `EmbedView`, `embed`, `InsideDialog`, `LibraryDialog`, `circuitLibrary`, `StepsPanel`, `ProblemsPanel`, `MeterBoard`,
-  `HomeScreen`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,
-  `DescribeDialog`, `ExpressionDialog`, `VerilogDialog`, `TestsDialog`, `AssemblerDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeText`, `challengeProgress`,
+  `HomeScreen`, `HomeTrash`, `Thumbnail`, `VersionsDialog`, `HistoryDialog`,
+  `DescribeDialog`, `ExpressionDialog`, `TableDialog`, `VerilogDialog`, `TestsDialog`, `AssemblerDialog`, `ChallengesDialog`, `ChallengeBar`, `challengeText`, `challengeProgress`,
   `BaseCalculator`, `calculator`, `MachineEditor`, `persistence`, `keptFile`,
   `projectList`, `LazyOverlays`, `useResolvedTheme`.
 - **editor:** `src/editor` without the Verilog files, and `src/io`.

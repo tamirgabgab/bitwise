@@ -35,6 +35,18 @@
       height: 44px;
     }
 
+    /* A long press on the strip picks a part up, so the star lives in the all-parts window. */
+    .palette .part-star {
+      display: none;
+    }
+
+    .part-picker .part-star {
+      width: 40px;
+      height: 40px;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+    }
+
     .palette-head,
     .check {
       min-height: 40px;

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useEditor } from '../editor/index.ts'
-import { t } from '../i18n/index.ts'
+import { msg, t } from '../i18n/index.ts'
 import { useChrome } from './chrome.ts'
-import { CloseIcon, SearchIcon } from './icons.tsx'
+import { CloseIcon, SearchIcon, StarIcon } from './icons.tsx'
 import { SymbolIcon } from './Palette.tsx'
-import { matchRank, paletteSections, searchSections } from './paletteModel.ts'
+import { matchRank, paletteSections, recentIn, searchSections } from './paletteModel.ts'
 import { partName } from './parts.ts'
 import { placeAtCenter } from './placing.ts'
 import { useModal } from './useModal.ts'
@@ -12,7 +12,9 @@ import { useModal } from './useModal.ts'
 /**
  * Every part in one window, by its section, with a search on top. A tap on
  * a part adds it mid-canvas and closes the window. Made for a phone, where
- * the palette is a strip that shows a few parts at a time.
+ * the palette is a strip that shows a few parts at a time; the star beside
+ * each part marks it as a favorite, which a long press on the strip cannot
+ * do, as it picks the part up.
  */
 export function PartPicker() {
   const open = useChrome((state) => state.overlay === 'parts')
@@ -21,11 +23,15 @@ export function PartPicker() {
   const radix = useEditor((state) => state.settings.radix)
   const preset = useEditor((state) => state.settings.preset)
   const sandbox = useEditor((state) => state.settings.sandbox)
+  const favorites = useChrome((state) => state.favorites)
   const [query, setQuery] = useState('')
 
   const all = paletteSections({ radix, preset, sandbox })
   const searching = query.trim() !== ''
-  const sections = searchSections(all, query, radix).map((section) =>
+  const liked = recentIn(favorites, all)
+  const found = searchSections(all, query, radix)
+  const listed = !searching && liked.length > 0 ? [{ id: 'favorites', title: msg('Favorites'), types: liked }, ...found] : found
+  const sections = listed.map((section) =>
     searching
       ? {
           ...section,
@@ -81,12 +87,27 @@ export function PartPicker() {
               <section key={section.id}>
                 <h3>{t(section.title)}</h3>
                 <div className="part-picker-grid">
-                  {section.types.map((type) => (
-                    <button key={type} type="button" className="part" onClick={() => add(type)}>
-                      <SymbolIcon type={type} />
-                      {partName(type)}
-                    </button>
-                  ))}
+                  {section.types.map((type) => {
+                    const favorite = favorites.includes(type)
+                    const name = partName(type)
+                    return (
+                      <div key={type} className="part-cell">
+                        <button type="button" className="part" onClick={() => add(type)}>
+                          <SymbolIcon type={type} />
+                          {name}
+                        </button>
+                        <button
+                          type="button"
+                          className="part-star"
+                          aria-pressed={favorite}
+                          aria-label={favorite ? t('Remove {name} from favorites', { name }) : t('Add {name} to favorites', { name })}
+                          onClick={() => useChrome.getState().toggleFavorite(type)}
+                        >
+                          <StarIcon on={favorite} />
+                        </button>
+                      </div>
+                    )
+                  })}
                 </div>
               </section>
             ))}

@@ -221,6 +221,13 @@ export const parts: Dictionary = {
   '{name} has {open} inside it, so it cannot go in here.':
     '"{name}" מכיל את "{open}", ולכן אי אפשר להכניס אותו לכאן.',
   'Used lately': 'בשימוש לאחרונה',
+  // Favorites in the palette (src/ui/Palette.tsx, PartPicker.tsx).
+  'Favorites': 'מועדפים',
+  'Add to favorites': 'הוספה למועדפים',
+  'Remove from favorites': 'הסרה מהמועדפים',
+  'Add {name} to favorites': 'הוספת {name} למועדפים',
+  'Remove {name} from favorites': 'הסרת {name} מהמועדפים',
+  'Add to the canvas': 'הוספה לקנבס',
   'No built-in part matches “{query}”.': 'אין רכיב מובנה שמתאים ל-"{query}".',
   '{search} or {clear}.': '{search} או {clear}.',
   'Search all actions': 'חיפוש בכל הפעולות',
@@ -503,6 +510,12 @@ export const parts: Dictionary = {
   'Answers by in0': 'תשובות לפי in0',
   '{at} gives {answer}': '{at} נותן {answer}',
   'Click an answer to step it, or type a digit.': 'לוחצים על תשובה כדי לקדם אותה, או מקלידים ספרה.',
+  'Filled the table from the pasted rows': 'הטבלה מולאה מהשורות שהודבקו',
+  'The browser did not hand over the clipboard. Click an answer and press Ctrl+V.':
+    'הדפדפן לא מסר את הלוח. לוחצים על תשובה ואז על Ctrl+V.',
+  'Rows of in0, in1 and the answer, from a spreadsheet': 'שורות של in0, in1 והתשובה, מגיליון אלקטרוני',
+  'Rows of in0 and the answer, from a spreadsheet': 'שורות של in0 והתשובה, מגיליון אלקטרוני',
+  'Paste a table': 'הדבקת טבלה',
   'X leaves it unknown.': 'X משאיר אותה לא ידועה.',
 
   // ROM and RAM.

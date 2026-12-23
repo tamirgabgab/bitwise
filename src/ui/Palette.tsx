@@ -10,9 +10,10 @@ import {
 } from '../editor/index.ts'
 import { useChrome } from './chrome.ts'
 import { GateTable } from './GateTable.tsx'
-import { ChevronIcon, ChipIcon, PartsIcon, SearchIcon } from './icons.tsx'
-import { matchesQuery, paletteSections, recentIn, searchSections } from './paletteModel.ts'
-import { msg, t } from '../i18n/index.ts'
+import { ContextMenu } from './ContextMenu.tsx'
+import { ChevronIcon, ChipIcon, PartsIcon, SearchIcon, StarIcon } from './icons.tsx'
+import { matchesQuery, paletteSections, searchSections, withPersonalSections } from './paletteModel.ts'
+import { t } from '../i18n/index.ts'
 import { hasGateTable, inputCount, outputCount, partHint, partName } from './parts.ts'
 import { beginPlacing, placeAtCenter, tapAdds } from './placing.ts'
 import { useResolvedTheme } from './useResolvedTheme.ts'
@@ -140,31 +141,60 @@ function CircuitParts({ query }: { query: string }) {
 interface PartButtonProps {
   type: string
   radix: number
+  favorite: boolean
   onShowTable(type: string, button: HTMLElement): void
   onHideTable(): void
+  onMenu(type: string, x: number, y: number): void
 }
 
-function PartButton({ type, radix, onShowTable, onHideTable }: PartButtonProps) {
+/**
+ * A part to drag onto the canvas, with a star beside it that marks it as a
+ * favorite. The star shows while the pointer is on the part; a keyboard
+ * reaches the same through the part's menu (the menu key, or Shift+F10).
+ */
+function PartButton({ type, radix, favorite, onShowTable, onHideTable, onMenu }: PartButtonProps) {
+  const name = partName(type)
   return (
-    <button
-      type="button"
-      className="part"
-      title={t('{name}: {shape}. Drag onto the canvas, or click.', { name: partName(type), shape: partHint(type, radix) })}
-      onPointerDown={(event) => {
-        onHideTable()
-        beginPlacing(type, event)
-      }}
-      onClick={() => {
-        if (tapAdds()) placeAtCenter(type)
-      }}
-      onPointerEnter={(event) => onShowTable(type, event.currentTarget)}
-      onPointerLeave={onHideTable}
-      onFocus={(event) => onShowTable(type, event.currentTarget)}
-      onBlur={onHideTable}
-    >
-      <SymbolIcon type={type} />
-      {partName(type)}
-    </button>
+    <div className="part-cell">
+      <button
+        type="button"
+        className="part"
+        title={t('{name}: {shape}. Drag onto the canvas, or click.', { name, shape: partHint(type, radix) })}
+        onPointerDown={(event) => {
+          onHideTable()
+          beginPlacing(type, event)
+        }}
+        onClick={() => {
+          if (tapAdds()) placeAtCenter(type)
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          onHideTable()
+          const box = event.currentTarget.getBoundingClientRect()
+          // A menu key gives no place of its own, so the menu opens on the part.
+          const keyed = event.clientX === 0 && event.clientY === 0
+          onMenu(type, keyed ? box.left + box.width / 2 : event.clientX, keyed ? box.bottom : event.clientY)
+        }}
+        onPointerEnter={(event) => onShowTable(type, event.currentTarget)}
+        onPointerLeave={onHideTable}
+        onFocus={(event) => onShowTable(type, event.currentTarget)}
+        onBlur={onHideTable}
+      >
+        <SymbolIcon type={type} />
+        {name}
+      </button>
+      <button
+        type="button"
+        className="part-star"
+        tabIndex={-1}
+        aria-pressed={favorite}
+        aria-label={favorite ? t('Remove {name} from favorites', { name }) : t('Add {name} to favorites', { name })}
+        title={favorite ? t('Remove from favorites') : t('Add to favorites')}
+        onClick={() => useChrome.getState().toggleFavorite(type)}
+      >
+        <StarIcon on={favorite} />
+      </button>
+    </div>
   )
 }
 
@@ -174,15 +204,14 @@ export function Palette() {
   const sandbox = useEditor((state) => state.settings.sandbox)
   const collapsed = useChrome((state) => state.collapsed)
   const recent = useChrome((state) => state.recent)
+  const favorites = useChrome((state) => state.favorites)
   const [query, setQuery] = useState('')
   const [tip, setTip] = useState<TableTip | null>(null)
+  const [menu, setMenu] = useState<{ type: string; x: number; y: number } | null>(null)
 
   const searching = query.trim() !== ''
   const all = paletteSections({ radix, preset, sandbox })
-  const lately = recentIn(recent, all)
-  const sections = searching
-    ? searchSections(all, query, radix)
-    : [...(lately.length > 0 ? [{ id: 'recent', title: msg('Used lately'), types: lately }] : []), ...all]
+  const sections = searching ? searchSections(all, query, radix) : withPersonalSections(all, favorites, recent)
 
   const showTable = (type: string, button: HTMLElement): void => {
     if (!hasGateTable(type)) return
@@ -252,8 +281,10 @@ export function Palette() {
                   key={type}
                   type={type}
                   radix={radix}
+                  favorite={favorites.includes(type)}
                   onShowTable={showTable}
                   onHideTable={hideTable}
+                  onMenu={(part, x, y) => setMenu({ type: part, x, y })}
                 />
               ))}
             </div>
@@ -283,6 +314,21 @@ export function Palette() {
         </p>
       )}
       {tip && <GateTable type={tip.type} anchor={tip} />}
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          label={partName(menu.type)}
+          page={menu.type}
+          rows={[
+            favorites.includes(menu.type)
+              ? { name: t('Remove from favorites'), run: () => useChrome.getState().toggleFavorite(menu.type) }
+              : { name: t('Add to favorites'), run: () => useChrome.getState().toggleFavorite(menu.type) },
+            { name: t('Add to the canvas'), run: () => placeAtCenter(menu.type) },
+          ]}
+          onClose={() => setMenu(null)}
+        />
+      )}
     </nav>
   )
 }
