@@ -29,6 +29,7 @@ export { replaceable } from './replace.ts'
 export type { Armed, Link } from './tapConnect.ts'
 export type { FindMatch, TypeWords } from './find.ts'
 export { canvasHooks, canvasMode, canvasRuntime, useCanvasPress } from './runtime.ts'
+export type { ScreenBox } from './runtime.ts'
 export { minimapPan, minimapScene } from './minimap.ts'
 export type { MinimapScene } from './minimap.ts'
 export { defaultParamsOf, renderSymbolIcon } from './render.ts'
@@ -170,7 +171,8 @@ export { useSim } from './simStore.ts'
 export { CANVAS_LOOKS, useEditor } from './store.ts'
 export type { CanvasLook, Entered, ProjectSettings, StepTaken, ThemeChoice } from './store.ts'
 export type { GateStyle } from './symbols.ts'
-export { NORMAL_TEXT, TEXT_SIZES, textStyleOf } from './symbols.ts'
+export { NORMAL_TEXT, TEXT_ALIGNS, TEXT_COLORS, TEXT_SIZES, textStyleOf } from './symbols.ts'
+export type { TextAlign, TextStyle } from './symbols.ts'
 export {
   SAFE_PALETTE,
   digitColor,

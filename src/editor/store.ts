@@ -49,6 +49,8 @@ import {
   setPartsParams,
   setComponentText,
   setTextStyle,
+  moveWireEnd,
+  turnComponents,
   withFrameContents,
   withinBounds,
 } from './document.ts'
@@ -56,6 +58,7 @@ import type { BusFormat, CircuitDoc, Fragment, Terminal, WireEnd } from './docum
 import { setBusFormat } from './busFormat.ts'
 import { setNetColor } from './netColor.ts'
 import { autoLayout } from './layout.ts'
+import { tidyCircuit } from './tidy.ts'
 import type { MemoryProgram } from './assembler.ts'
 import type { Machine } from './machine.ts'
 import { machineCircuit } from './machineCircuit.ts'
@@ -71,8 +74,8 @@ import { replacePart as replaceInDoc } from './replace.ts'
 import type { InputValue, Step } from './steps.ts'
 import { samePoint } from './geometry.ts'
 import { docBounds } from './hitTest.ts'
-import type { Point } from './geometry.ts'
-import type { GateStyle } from './symbols.ts'
+import type { Point, Rotation } from './geometry.ts'
+import type { GateStyle, TextStyle } from './symbols.ts'
 import { DEFAULT_SETTINGS, MAX_CIRCUITS, emptyProject, fromProjectData } from './project.ts'
 import type { LoadedProject, ProjectData, ProjectSettings } from './project.ts'
 import {
@@ -117,6 +120,8 @@ export interface Placing {
   readonly type: string
   /** For a named circuit (`SUB_TYPE`): the id of the circuit. */
   readonly circuit?: string
+  /** Quarter turns the part will land with: R turns it while it is carried. */
+  readonly rotation?: Rotation
   /** Grid position under the pointer, or null while it is off the canvas. */
   readonly pos: Point | null
 }
@@ -276,7 +281,7 @@ export interface EditorState {
    * a named circuit, `type` is `SUB_TYPE` and `circuit` says which one.
    * With `splice`, a part dropped onto a wire goes into it.
    */
-  addComponent(type: string, pos: Point, circuit?: string, splice?: boolean): void
+  addComponent(type: string, pos: Point, circuit?: string, splice?: boolean, turns?: number): void
   /**
    * Adds a part for a wire drawn from `from` into empty canvas: the part's
    * pin that fits the wire (`pinToMeet`) lands on `at`, and the wire joins
@@ -286,8 +291,13 @@ export interface EditorState {
   addWired(type: string, at: Point, from: Extract<Terminal, { kind: 'pin' }>, circuit?: string): void
   /** Draws a wire between two ends. Returns false if it could not be made. */
   connect(a: WireEnd, b: WireEnd): boolean
-  /** Moves the selection. With `splice`, one part dropped onto a wire goes into it. */
-  moveSelection(dx: number, dy: number, splice?: boolean): void
+  /** Moves one end of a wire to `to` (`moveWireEnd`), as one edit; the wire stays selected. */
+  moveWireEnd(wireId: string, end: 'from' | 'to', to: WireEnd): boolean
+  /**
+   * Moves the selection. With `splice`, one part dropped onto a wire goes
+   * into it. `turns` turns the parts first, as R does during a drag: one edit.
+   */
+  moveSelection(dx: number, dy: number, splice?: boolean, turns?: number): void
   /** Drags a stretch of a wire by the junctions put in at `at`; selects them. */
   bendWire(wireId: string, at: readonly Point[], dx: number, dy: number): void
   /** Makes a second copy of the selection, that far away, and selects it. */
@@ -332,8 +342,8 @@ export interface EditorState {
   setLabel(id: string, label: string): void
   /** Changes what a text label says, or the title of a frame. */
   setText(id: string, text: string): void
-  /** Sets the size (`TEXT_SIZES` index) of a text label and whether it is bold. */
-  setTextStyle(id: string, style: { size?: number; bold?: boolean }): void
+  /** Sets how a text label is written: its size (`TEXT_SIZES` index), boldness, alignment and color. */
+  setTextStyle(id: string, style: Partial<TextStyle>): void
   /** Gives a state machine part a new machine: one step of undo. */
   setMachine(id: string, machine: Machine): void
   /** Gives a ROM or a RAM a program and the words assembled from it, as one edit. */
@@ -377,6 +387,8 @@ export interface EditorState {
   frameSelection(): void
   /** Arranges the whole open circuit left to right by depth (`layout.ts`), as one edit. */
   arrangeAll(): void
+  /** Cleans up the open circuit (`tidy.ts`) as one edit, and says what it took away. */
+  tidyCircuit(): { wires: number; junctions: number }
   /** Changes the size of a frame. */
   resizeFrame(id: string, size: Point): void
   /** Gives a switch or a push button a keyboard key, or none for null. */
@@ -662,9 +674,11 @@ export const useEditor = create<EditorState>()((set, get) => {
       putSteps(removeStep(stepsNow(), index), index < stepIndex ? stepIndex - 1 : stepIndex)
     },
 
-    addComponent(type, pos, circuit, splice) {
+    addComponent(type, pos, circuit, splice, turns = 0) {
       const { doc, circuits, active } = get()
-      const put = (added: { doc: CircuitDoc; id: string }): void => {
+      const put = (fresh: { doc: CircuitDoc; id: string }): void => {
+        // Turned as it was carried, before it looks for a wire to go into.
+        const added = { doc: turnComponents(fresh.doc, [fresh.id], turns), id: fresh.id }
         const target = splice ? spliceTarget(doc, added.doc.components[added.id]) : undefined
         const placed = (target && applySplice(added.doc, added.id, target)) ?? added.doc
         commit(splice ? joinTouching(placed, new Set([added.id])) : placed, [added.id])
@@ -729,9 +743,17 @@ export const useEditor = create<EditorState>()((set, get) => {
       return true
     },
 
-    moveSelection(dx, dy, splice) {
-      const { doc, selection } = get()
+    moveWireEnd(wireId, end, to) {
+      const next = moveWireEnd(get().doc, wireId, end, to)
+      if (!next) return false
+      commit(next, [wireId])
+      return true
+    },
+
+    moveSelection(dx, dy, splice, turns = 0) {
+      const { doc: before, selection } = get()
       noteLocked()
+      const doc = turnComponents(before, selection, turns)
       if (!splice) {
         commit(moveItems(doc, selection, dx, dy))
         return
@@ -767,6 +789,18 @@ export const useEditor = create<EditorState>()((set, get) => {
 
     arrangeAll() {
       commit(autoLayout(get().doc))
+    },
+
+    tidyCircuit() {
+      const { doc, selection } = get()
+      const tidied = tidyCircuit(doc)
+      if (tidied.doc === doc) return { wires: 0, junctions: 0 }
+      // What stays selected is what is still there.
+      const kept = [...selection].filter(
+        (id) => Object.hasOwn(tidied.doc.components, id) || Object.hasOwn(tidied.doc.wires, id) || Object.hasOwn(tidied.doc.junctions, id),
+      )
+      commit(tidied.doc, kept)
+      return { wires: tidied.wires, junctions: tidied.junctions }
     },
 
     resizeFrame(id, size) {

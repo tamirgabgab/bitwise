@@ -63,7 +63,7 @@ describe('a project through the file format', () => {
     const heading = {
       id: 'c900',
       type: 'text',
-      params: { size: 3, bold: 1 },
+      params: { size: 3, bold: 1, align: 1, color: 4 },
       delay: 1,
       pos: { x: 0, y: -8 },
       rotation: 0,
@@ -73,15 +73,17 @@ describe('a project through the file format', () => {
     const text = serializeProject(withText)
     expect(parseProject(text)).toEqual(withText)
     const loaded = fromProjectData(parseProject(text))
-    expect(loaded.circuits[first.id].doc.components.c900.params).toEqual({ size: 3, bold: 1 })
+    expect(loaded.circuits[first.id].doc.components.c900.params).toEqual({ size: 3, bold: 1, align: 1, color: 4 })
     expect(toProjectData(loaded)).toEqual(toProjectData(fromProjectData(withText)))
     // A size past the largest, or a setting a label does not have, is refused, and cut by the editor.
-    for (const params of [{ size: 9 }, { color: 2 }] as Record<string, number>[]) {
+    for (const params of [{ size: 9 }, { align: 3 }, { color: 6 }, { tint: 2 }] as Record<string, number>[]) {
       const wrong = { ...withText, circuits: [{ ...first, nextId: 901, components: [...first.components, { ...heading, params }] }, ...rest] }
       expect(() => parseProject(serializeProject(wrong))).toThrow(/text label/)
       expect(fromProjectData(wrong).circuits[first.id].doc.components.c900.params).toEqual({})
     }
     expect(io.MAX_TEXT_SIZE).toBe(editor.TEXT_SIZES.length - 1)
+    expect(io.MAX_TEXT_ALIGN).toBe(editor.TEXT_ALIGNS.length - 1)
+    expect(io.MAX_TEXT_COLOR).toBe(editor.TEXT_COLORS)
   })
 
   it('reads a state machine back, and makes its parameters again from the machine', () => {

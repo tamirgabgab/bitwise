@@ -68,6 +68,11 @@ export const canvasHooks: {
   wireToNothing: ((from: Extract<Terminal, { kind: 'pin' }>, at: Point) => void) | null
   /** Opens the menu of the empty canvas at a grid point, shown at a point of the window. */
   canvasMenu: ((at: Point, clientX: number, clientY: number) => void) | null
+  /**
+   * The mouse rests on a use of a named circuit: show what the circuit holds
+   * by the part's box, in the window's pixels. Null puts the card away.
+   */
+  peek: ((peek: { readonly part: string; readonly circuit: string; readonly box: ScreenBox } | null) => void) | null
 } = {
   editMachine: null,
   partMenu: null,
@@ -78,4 +83,13 @@ export const canvasHooks: {
   pasteText: null,
   wireToNothing: null,
   canvasMenu: null,
+  peek: null,
+}
+
+/** A box on the screen, in the window's pixels. */
+export interface ScreenBox {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
 }

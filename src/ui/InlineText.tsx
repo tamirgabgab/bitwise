@@ -62,9 +62,11 @@ export function InlineText() {
     // Back to the canvas, so its keys work again.
     document.querySelector<HTMLCanvasElement>('canvas.canvas')?.focus()
   }
-  const { size, bold } = textStyleOf(part.params)
+  const { size, bold, align, color } = textStyleOf(part.params)
   const at = worldToScreen(view, part.pos)
   const pixels = TEXT_SIZES[size] * UNIT * view.zoom
+  // The canvas never turns, so writing that starts or ends on its point does so on the screen's own side.
+  const shift = align === 'left' ? '-0.25em' : align === 'right' ? 'calc(-100% + 0.25em)' : '-50%'
 
   return (
     <input
@@ -82,6 +84,9 @@ export function InlineText() {
         fontSize: `${pixels}px`,
         fontWeight: bold ? 700 : 600,
         width: `${Math.max(4, [...draft].length + 2)}ch`,
+        transform: `translate(${shift}, -50%)`,
+        textAlign: align,
+        ...(color > 0 ? { color: `var(--lamp-${color})` } : {}),
       }}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => finish(true)}

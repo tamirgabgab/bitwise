@@ -109,6 +109,30 @@ function loopsOf(doc: CircuitDoc, parts: readonly DocComponent[]): string[][] {
   return loops
 }
 
+/** The open inputs of each drawing. */
+const openOf = new WeakMap<CircuitDoc, readonly Point[]>()
+
+/**
+ * Where the inputs that need a wire and have none are: the places the canvas
+ * marks with a small hollow ring. The inputs with a value of their own when
+ * unattached are left out, as in the problems. Kept per drawing.
+ */
+export function openInputs(doc: CircuitDoc): readonly Point[] {
+  const cached = openOf.get(doc)
+  if (cached) return cached
+  const nets = terminalNets(doc)
+  const open: Point[] = []
+  for (const part of circuitParts(doc)) {
+    for (const pin of symbolOf(part).pins) {
+      if (pin.direction !== 'in' || OPTIONAL_INPUTS.has(pin.name)) continue
+      const terminal = pinOf(part.id, pin.name)
+      if (!nets.has(terminalKey(terminal))) open.push(placeOf(doc, terminal, part))
+    }
+  }
+  openOf.set(doc, open)
+  return open
+}
+
 /** The problems of each drawing, in the language they were written in. */
 const staticOf = new WeakMap<CircuitDoc, { readonly language: Language; readonly problems: readonly Problem[] }>()
 

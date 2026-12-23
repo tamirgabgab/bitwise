@@ -1,9 +1,10 @@
 import { useId } from 'react'
-import { NET_TYPE, textStyleOf, useEditor } from '../editor/index.ts'
+import { NET_TYPE, TEXT_ALIGNS, textStyleOf, useEditor } from '../editor/index.ts'
 import type { DocComponent } from '../editor/index.ts'
 import { msg, t } from '../i18n/index.ts'
 import { InspectorSheet } from './InspectorSheet.tsx'
-import { ConeCheck, NameField } from './inspectorFields.tsx'
+import { ChoiceField, ConeCheck, NameField } from './inspectorFields.tsx'
+import { NET_COLOR_NAMES } from './netColorNames.ts'
 
 interface PanelProps {
   component: DocComponent
@@ -14,10 +15,16 @@ interface PanelProps {
 /** The sizes a text label can be written in, as `TEXT_SIZES` orders them. */
 const SIZE_NAMES = [msg('Small'), msg('Normal'), msg('Large'), msg('Heading')] as const
 
-/** A text label: its writing, its size and whether it is bold. */
+/** Where the writing sits on its point, as `TEXT_ALIGNS` orders them. */
+const ALIGN_NAMES = [msg('Around its point'), msg('From its point to the right'), msg('Ending on its point')] as const
+
+/** The colors of a text label: the ink, then the lamps' colors, as a net's are named. */
+const TEXT_COLOR_NAMES = [msg('Ink'), ...NET_COLOR_NAMES.slice(1)]
+
+/** A text label: its writing, its size, whether it is bold, where it sits and its color. */
 export function TextInspector({ component, active }: PanelProps) {
   const text = component.text ?? ''
-  const { size, bold } = textStyleOf(component.params)
+  const { size, bold, align, color } = textStyleOf(component.params)
   const sizeId = useId()
   return (
     <InspectorSheet label={t('Text settings')} title={t('Text')}>
@@ -50,6 +57,18 @@ export function TextInspector({ component, active }: PanelProps) {
         />
         {t('Bold')}
       </label>
+      <ChoiceField
+        label={msg('Alignment')}
+        options={ALIGN_NAMES}
+        value={TEXT_ALIGNS.indexOf(align)}
+        onSet={(index) => useEditor.getState().setTextStyle(component.id, { align: TEXT_ALIGNS[index] })}
+      />
+      <ChoiceField
+        label={msg('Color')}
+        options={TEXT_COLOR_NAMES}
+        value={color}
+        onSet={(next) => useEditor.getState().setTextStyle(component.id, { color: next })}
+      />
       <p className="note">{t('Writing on the canvas. It is not part of the circuit. Double-click it to write in place.')}</p>
     </InspectorSheet>
   )

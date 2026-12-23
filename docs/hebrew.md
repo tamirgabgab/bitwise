@@ -141,7 +141,7 @@ only.
   `DialogHost`, `presentation`, `LaserPointer`, `Tour`, `tour`,
   `CanvasView`, `Minimap`, `NameInput`, `useModal`, `panelSize`, `icons`,
   `language`, `whatsNew`, `WhatsNewDialog`, `uiSize`, `stepNotes`, `BackBar`,
-  `FindBar`, `SelectionBar`, `TabPreview`.
+  `FindBar`, `SelectionBar`, `TabPreview`, `tidying`.
 - **parts:** parts and their properties: `src/ui/` `parts`, `Palette`,
   `paletteModel`, `PartPicker`, `Inspector`, `PartInspector`,
   `NoteInspector`, `SubInspector`, `WireInspector`, `ArrangePanel`,

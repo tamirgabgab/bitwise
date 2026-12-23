@@ -195,6 +195,7 @@ export const editor: Dictionary = {
   'Delete {count} items': 'מחיקת {count} פריטים',
   'Change how a bus is written': 'שינוי אופן הכתיבה של באס',
   'Connect wire': 'חיבור חוט',
+  'Reconnect wire': 'העברת קצה של חוט',
   'Move wire': 'הזזת חוט',
   'Rotate {part}': 'סיבוב {part}',
   'Move {part}': 'הזזת {part}',

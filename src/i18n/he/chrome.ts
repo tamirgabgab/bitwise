@@ -287,6 +287,13 @@ export const chrome: Dictionary = {
   // StatusBar.tsx
   '1 wire': 'חוט אחד',
   '{count} wires': '{count} חוטים',
+  '1 junction': 'צומת אחד',
+  '{count} junctions': '{count} צמתים',
+  'Clean up the circuit': 'ניקוי המעגל',
+  'Takes away doubled wires, loose junctions and the bends of wires': 'מסיר חוטים כפולים, צמתים מיותרים וכיפופים של חוטים',
+  'The circuit is clean already: nothing to take away.': 'המעגל כבר נקי, אין מה להסיר.',
+  'Cleaned up the circuit. Taken away: {first} and {second}.': 'המעגל נוקה. הוסרו: {first} ו־{second}.',
+  'Cleaned up the circuit. Taken away: {items}.': 'המעגל נוקה. הוסרו: {items}.',
   'Release over the canvas to place the part.': 'משחררים מעל הקנבס כדי להניח את הרכיב.',
   'The panel shows what this wire carries. It can also pause the run for you.':
     'החלונית מראה מה החוט הזה נושא, ואפשר גם לקבוע בה נקודת עצירה לריצה.',

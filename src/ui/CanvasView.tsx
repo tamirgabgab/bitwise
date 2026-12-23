@@ -17,6 +17,7 @@ import { ChallengeBar } from './ChallengeBar.tsx'
 import { BackBar } from './BackBar.tsx'
 import { FindBar } from './FindBar.tsx'
 import { SelectionBar } from './SelectionBar.tsx'
+import { CircuitPeek } from './TabPreview.tsx'
 
 export function CanvasView() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -50,6 +51,7 @@ export function CanvasView() {
       <PartMenu />
       <CanvasMenu />
       <InlineText />
+      <CircuitPeek />
       <WireMenu />
       <ChallengeBar />
       {isEmpty && !isPlacing && (

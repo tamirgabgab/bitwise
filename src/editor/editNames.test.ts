@@ -8,6 +8,7 @@ import {
   emptyDoc,
   frameAround,
   moveItems,
+  moveWireEnd,
   resizeFrame,
   rotateComponents,
   flipComponents,
@@ -114,5 +115,20 @@ describe('describeEdit on a state machine', () => {
     const machine = doc.components.c1.machine!
     const edited = setComponentMachine(doc, 'c1', { ...machine, outputs: ['lamp'] })
     expect(name(doc, edited)).toBe('Edit the machine of FSM')
+  })
+})
+
+describe('a wire end carried to another place', () => {
+  it('is named as reconnecting the wire', () => {
+    let doc = emptyDoc()
+    doc = addComponent(doc, 'input', { x: 0, y: 0 }).doc
+    doc = addComponent(doc, 'input', { x: 0, y: 6 }).doc
+    doc = addComponent(doc, 'not', { x: 10, y: 0 }).doc
+    const wired = addWire(doc, { kind: 'pin', component: 'c1', port: 'out' }, { kind: 'pin', component: 'c3', port: 'in' })!
+    const moved = moveWireEnd(wired.doc, wired.id, 'from', {
+      kind: 'terminal',
+      terminal: { kind: 'pin', component: 'c2', port: 'out' },
+    })!
+    expect(name(wired.doc, moved)).toBe('Reconnect wire')
   })
 })

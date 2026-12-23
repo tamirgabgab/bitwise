@@ -20,6 +20,7 @@ import {
   duplicateItems,
   setComponentText,
   setTextStyle,
+  moveWireEnd,
   connectEnds,
   copyItems,
   deleteItems,
@@ -152,6 +153,40 @@ describe('wires', () => {
     expect(junctions[0].pos).toEqual({ x: 6, y: 0 })
     expect(Object.keys(next.wires)).toHaveLength(4)
     expect(junctionDegrees(next).get(junctions[0].id)).toBe(3)
+  })
+
+  it('moves one end of a wire to another pin, keeping the wire', () => {
+    const doc = andCircuit()
+    const moved = moveWireEnd(doc, 'w4', 'from', at(pin('c2', 'out')))!
+    expect(moved.wires.w4).toMatchObject({ from: pin('c2', 'out'), to: pin('c3', 'in0') })
+    expect(Object.keys(moved.wires)).toEqual(Object.keys(doc.wires))
+    // Not onto where it is, nor onto its other end, nor onto the wire itself.
+    expect(moveWireEnd(doc, 'w4', 'from', at(pin('c1', 'out')))).toBeUndefined()
+    expect(moveWireEnd(doc, 'w4', 'from', at(pin('c3', 'in0')))).toBeUndefined()
+    expect(moveWireEnd(doc, 'w4', 'to', { kind: 'wire', wire: 'w4', pos: { x: 6, y: 0 } })).toBeUndefined()
+    expect(moveWireEnd(doc, 'w9', 'to', at(pin('c3', 'in1')))).toBeUndefined()
+    // Not so that it doubles a wire already there.
+    const doubled = addWire(doc, pin('c1', 'out'), pin('c3', 'in1'))!.doc
+    expect(moveWireEnd(doubled, 'w4', 'to', at(pin('c3', 'in1')))).toBeUndefined()
+  })
+
+  it('moves an end onto another wire with a junction, and drops a junction it leaves alone', () => {
+    const doc = andCircuit()
+    const onto = moveWireEnd(doc, 'w4', 'from', { kind: 'wire', wire: 'w5', pos: { x: 6, y: 6 } })!
+    const [junction] = Object.values(onto.junctions)
+    expect(junction.pos).toEqual({ x: 6, y: 6 })
+    expect(onto.wires.w4.from).toEqual({ kind: 'junction', junction: junction.id })
+    // Carried away again, the junction keeps the two halves of the wire it cut.
+    const away = moveWireEnd(onto, 'w4', 'from', at(pin('c1', 'out')))!
+    expect(away.junctions[junction.id]).toBeDefined()
+    // A junction with only this wire on it goes with the end.
+    const lone: CircuitDoc = {
+      ...doc,
+      junctions: { j9: { id: 'j9', pos: { x: 4, y: -4 } } },
+      wires: { ...doc.wires, w10: { id: 'w10', from: { kind: 'junction', junction: 'j9' }, to: pin('c3', 'in1') } },
+    }
+    const freed = moveWireEnd(lone, 'w10', 'from', at(pin('c1', 'out')))!
+    expect(freed.junctions).toEqual({})
   })
 
   it('reuses a junction that is already at that spot', () => {
@@ -519,6 +554,23 @@ describe('a text label', () => {
     expect(setTextStyle(added.doc, added.id, { size: 9 })).toBe(added.doc)
     expect(setTextStyle(big, added.id, { bold: true })).toBe(big)
     expect(setTextStyle(andCircuit(), 'c3', { size: 2 })).toEqual(andCircuit())
+  })
+
+  it('sits around its point, starts or ends on it, and takes a lamp color', () => {
+    const added = addText(emptyDoc(), { x: 0, y: 0 }, 'Title')
+    const box = (doc: CircuitDoc) => symbolOf(doc.components[added.id]).bounds
+    const left = setTextStyle(added.doc, added.id, { align: 'left', color: 3 })
+    expect(left.components[added.id].params).toEqual({ align: 1, color: 3 })
+    expect(symbolOf(left.components[added.id]).notes?.[0]).toMatchObject({ align: 'left', color: 3 })
+    // The box reaches from its point the way the writing goes, as wide as before.
+    expect(box(left).x0).toBeGreaterThan(-1)
+    const right = setTextStyle(added.doc, added.id, { align: 'right' })
+    expect(box(right).x1).toBeLessThan(1)
+    expect(box(right).x1 - box(right).x0).toBe(box(added.doc).x1 - box(added.doc).x0)
+    expect(setTextStyle(left, added.id, { align: 'center', color: 0 }).components[added.id].params).toEqual({})
+    // A color or a way it does not have changes nothing.
+    expect(setTextStyle(added.doc, added.id, { color: 6 })).toBe(added.doc)
+    expect(setTextStyle(added.doc, added.id, { align: 'up' as never })).toBe(added.doc)
   })
 
   it('cannot be turned, named, delayed or given parameters', () => {

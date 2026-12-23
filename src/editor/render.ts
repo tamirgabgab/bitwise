@@ -13,7 +13,7 @@ import type { BusFormat, CircuitDoc, DocComponent, SubRef } from './document.ts'
 import { formatAt } from './busFormat.ts'
 import { wireColors } from './netColor.ts'
 import { placeRect } from './geometry.ts'
-import type { Point, Rect } from './geometry.ts'
+import type { Point, Rect, Rotation } from './geometry.ts'
 import { FLOATING, type LiveValues, type WireValue } from './liveValues.ts'
 import { DEFAULT_FRAME, FRAME_SIZE, FRAME_TITLE, inStyle, leadEnd, symbolOf } from './symbols.ts'
 import type { ComponentSymbol, GateStyle, PinGeometry, SymbolFace, SymbolLabel, SymbolReadout } from './symbols.ts'
@@ -38,6 +38,8 @@ export interface Scene {
   readonly hoverWires?: ReadonlySet<string>
   /** While a wire is drawn: the pins of its width, ringed, and those of another, dimmed. */
   readonly pins?: PinMarks
+  /** The ends of the selected wire, each to be carried to another place: hollow handles. */
+  readonly ends?: readonly Point[]
   /** Where the selected wire can be dragged by: the middle of each straight stretch. */
   readonly handles?: readonly Point[]
   /** The wire being drawn right now. */
@@ -50,6 +52,8 @@ export interface Scene {
   readonly ghost: {
     readonly type: string
     readonly pos: Point
+    /** Quarter turns it will land with. */
+    readonly rotation?: Rotation
     readonly sub?: SubRef
     readonly onto?: string
   } | null
@@ -83,6 +87,10 @@ export interface Scene {
   readonly wireValues?: boolean
   /** Where a pin of the parts being carried lands on a pin it will join when let go. */
   readonly joins?: readonly Point[]
+  /** The part under the mouse, not selected: outlined softly, so it is clear what a click takes. */
+  readonly hoverPart?: string
+  /** Inputs that need a wire and have none, each marked with a small hollow ring; never in a picture. */
+  readonly openPins?: readonly Point[]
   /** Leave the grid out, as for a picture of the circuit. */
   readonly paper?: boolean
   /** How gates are drawn; ANSI shapes when left out. */
@@ -592,7 +600,8 @@ function drawPart(
   }
   for (const note of symbol.notes ?? []) {
     const at = note.inward ? insideEdge(ctx, note, note.inward) : note.pos
-    drawText(ctx, note.text, at, note.size, look.stroke, undefined, FONT, 'center', note.heavy)
+    const color = note.color ? (theme.lamps[note.color - 1] ?? look.stroke) : look.stroke
+    drawText(ctx, note.text, at, note.size, color, undefined, FONT, note.align ?? 'center', note.heavy)
   }
   if (symbol.readout) {
     drawReadout(ctx, symbol.readout, number?.digits, number?.radix ?? 2, theme, number)
@@ -881,6 +890,15 @@ export function renderScene(
         ctx.stroke()
       })
     }
+    if (scene.hoverPart === component.id && !selected) {
+      // Under the mouse: a faint ring where the selection's would be.
+      ring(0.35, 0.4, () => {
+        ctx.globalAlpha *= 0.3
+        ctx.strokeStyle = theme.ink
+        ctx.lineWidth = 0.07
+        ctx.stroke()
+      })
+    }
     if (scene.active.has(component.id)) {
       // A change is passing through this part right now.
       ring(0.35, 0.4, () => {
@@ -967,6 +985,22 @@ export function renderScene(
     drawValue(ctx, text, at, one ? 0.56 : 0.64, theme.ink, theme.background)
   }
 
+  if (scene.openPins && scene.openPins.length > 0) {
+    // An input with no wire: a small hole in the color of a floating value,
+    // so what is still to be joined shows without opening the problems.
+    ctx.save()
+    ctx.lineWidth = 0.07
+    ctx.strokeStyle = theme.signalHiz
+    ctx.fillStyle = theme.background
+    for (const pin of scene.openPins) {
+      ctx.beginPath()
+      ctx.arc(pin.x, pin.y, 0.2, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
   for (const mark of scene.marks) {
     // A breakpoint: a diamond around the point of the wire it sits on.
     const reach = 0.48
@@ -988,6 +1022,16 @@ export function renderScene(
     tracePath(ctx, scene.wirePreview)
     ctx.strokeStyle = theme.accent
     ctx.lineWidth = WIRE_STROKE
+    ctx.stroke()
+  }
+
+  for (const end of scene.ends ?? []) {
+    ctx.beginPath()
+    ctx.arc(end.x, end.y, 0.3, 0, Math.PI * 2)
+    ctx.fillStyle = theme.background
+    ctx.fill()
+    ctx.strokeStyle = theme.accent
+    ctx.lineWidth = 0.1
     ctx.stroke()
   }
 
@@ -1061,7 +1105,7 @@ export function renderScene(
     drawPart(
       ctx,
       inStyle(symbolOf({ type: ghost.type, params, sub: ghost.sub }), scene.gates),
-      { pos: scene.ghost.pos, rotation: 0 },
+      { pos: scene.ghost.pos, rotation: scene.ghost.rotation ?? 0 },
       { stroke: theme.accent, fill: theme.partFill, lineWidth: STROKE },
       theme,
       style,

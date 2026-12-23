@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MAX_COORD, NET_TYPE, SUB_TYPE, TEXT_TYPE, terminalEnd } from './document.ts'
+import { MAX_COORD, NET_TYPE, SUB_TYPE, TEXT_TYPE, terminalEnd, turnComponents } from './document.ts'
 import type { Terminal, WireEnd } from './document.ts'
 import { toProjectData } from './project.ts'
 import type { ProjectData } from './project.ts'
@@ -1048,5 +1048,54 @@ describe('pins that touch join', () => {
     editor().setSelection([second])
     editor().moveSelection(out.x - into.x, out.y - into.y)
     expect(Object.keys(editor().doc.wires)).toHaveLength(0)
+  })
+})
+
+describe('turning what is carried', () => {
+  it('turns and moves the parts of a drag in one step', () => {
+    const editor = () => useEditor.getState()
+    editor().addComponent('not', { x: 0, y: 0 })
+    const [id] = Object.keys(editor().doc.components)
+    const before = editor().doc
+    editor().setSelection([id])
+    editor().moveSelection(4, 2, true, 1)
+    expect(editor().doc.components[id]).toMatchObject({ pos: { x: 4, y: 2 }, rotation: 1 })
+    editor().undo()
+    expect(editor().doc).toBe(before)
+    // Turns alone, with no move, are an edit too; four turns come round to none.
+    editor().moveSelection(0, 0, true, 2)
+    expect(editor().doc.components[id].rotation).toBe(2)
+    expect(turnComponents(editor().doc, [id], 4)).toBe(editor().doc)
+  })
+
+  it('lands a part from the palette with the turns it was given', () => {
+    useEditor.getState().addComponent('and', { x: 3, y: 3 }, undefined, true, 3)
+    const [part] = Object.values(useEditor.getState().doc.components)
+    expect(part.rotation).toBe(3)
+  })
+})
+
+describe('cleaning up the circuit', () => {
+  it('takes the bends out in one step, says what it took, and undoes in one step', () => {
+    const editor = () => useEditor.getState()
+    editor().addComponent('input', { x: 0, y: 0 })
+    editor().addComponent('not', { x: 10, y: 4 })
+    const [from, to] = Object.keys(editor().doc.components)
+    editor().connect(
+      { kind: 'terminal', terminal: { kind: 'pin', component: from, port: 'out' } },
+      { kind: 'terminal', terminal: { kind: 'pin', component: to, port: 'in' } },
+    )
+    const [wire] = Object.keys(editor().doc.wires)
+    editor().bendWire(wire, [{ x: 5, y: 0 }, { x: 5, y: 4 }], 2, 0)
+    const bent = editor().doc
+    expect(editor().tidyCircuit()).toEqual({ wires: 2, junctions: 2 })
+    expect(editor().doc.junctions).toEqual({})
+    editor().undo()
+    expect(editor().doc).toBe(bent)
+    // Nothing more to take away: no step.
+    editor().redo()
+    const clean = editor().doc
+    expect(editor().tidyCircuit()).toEqual({ wires: 0, junctions: 0 })
+    expect(editor().doc).toBe(clean)
   })
 })

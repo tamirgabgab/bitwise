@@ -49,6 +49,7 @@ import {
   startNewProject,
 } from './persistence.ts'
 import { placeAtCenter } from './placing.ts'
+import { tidyUp } from './tidying.ts'
 
 /*
  * Everything the app can be told to do, as one list. The command search
@@ -410,6 +411,15 @@ export function listCommands(): Command[] {
       keywords: 'auto layout tidy sort columns depth clean up',
       disabled: Object.keys(editor.doc.components).length === 0,
       run: editor.arrangeAll,
+    },
+    {
+      id: 'edit.tidy',
+      group: t('Edit'),
+      ...titled(msg('Clean up the circuit')),
+      detail: t('Takes away doubled wires, loose junctions and the bends of wires'),
+      keywords: 'tidy clean junctions bends duplicate wires stubs leftovers',
+      disabled: Object.keys(editor.doc.wires).length === 0 && Object.keys(editor.doc.junctions).length === 0,
+      run: tidyUp,
     },
     {
       id: 'file.describe',

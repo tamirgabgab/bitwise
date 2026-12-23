@@ -89,7 +89,9 @@ function carry(type: string, circuit: string | undefined, done?: () => void): vo
   const { setPlacing, addComponent } = useEditor.getState()
   const gridAt = (e: PointerEvent) => canvasRuntime.current?.clientToGrid(e.clientX, e.clientY) ?? null
 
-  const move = (e: PointerEvent) => setPlacing({ type, circuit, pos: gridAt(e) })
+  // R turns the part while it is carried (the canvas's keys); the turn rides along.
+  const turned = () => useEditor.getState().placing?.rotation ?? 0
+  const move = (e: PointerEvent) => setPlacing({ type, circuit, pos: gridAt(e), rotation: turned() })
   const stop = () => {
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', up)
@@ -99,10 +101,11 @@ function carry(type: string, circuit: string | undefined, done?: () => void): vo
   }
   const up = (e: PointerEvent) => {
     const pos = gridAt(e)
+    const turns = turned()
     stop()
     if (!pos) return
     // Dropped onto a wire, the part goes into it.
-    addComponent(type, pos, circuit, true)
+    addComponent(type, pos, circuit, true, turns)
     added(type)
   }
 

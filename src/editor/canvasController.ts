@@ -4,10 +4,12 @@ import {
   isAnnotation,
   isSwitchKey,
   resizeFrame,
+  SUB_TYPE,
   sameTerminal,
   selectionDoc,
   terminalEnd,
   terminalKey,
+  turnComponents,
   withFrameContents,
 } from './document.ts'
 import type { CircuitDoc, DocComponent, Terminal, WireEnd } from './document.ts'
@@ -51,13 +53,22 @@ import { useEditor } from './store.ts'
 import type { EditorState, Placing, ProjectSettings } from './store.ts'
 import { subRefOf } from './subcircuit.ts'
 import { circuitPng, circuitSvg } from './svgExport.ts'
-import { FRAME_SIZE, TEXT_TYPE, symbolOf } from './symbols.ts'
+import { FRAME_SIZE, FRAME_TYPE, TEXT_TYPE, symbolOf } from './symbols.ts'
 import { readCanvasTheme } from './theme.ts'
 import type { CanvasTheme } from './theme.ts'
 import type { GateStyle } from './symbols.ts'
 import { makeValueStyle } from './valueStyle.ts'
 import type { ValueStyle } from './valueStyle.ts'
-import { UNIT, edgeScroll, fitView, keepInSight, pinchView, screenToWorld, wheelZoomFactor } from './view.ts'
+import {
+  UNIT,
+  edgeScroll,
+  fitView,
+  keepInSight,
+  pinchView,
+  screenToWorld,
+  wheelZoomFactor,
+  worldToScreen,
+} from './view.ts'
 import { glideToFit, moveView } from './viewMotion.ts'
 import { bendPoints, wirePath } from './wireLayout.ts'
 import { wireHandles } from './wireShape.ts'
@@ -68,6 +79,7 @@ import { alignGuides } from './guides.ts'
 import { placementParams } from './placement.ts'
 import { moveAndSplice, spliceTarget } from './splice.ts'
 import { touchingPins } from './pinTouch.ts'
+import { openInputs } from './problems.ts'
 import type { Guide } from './guides.ts'
 
 /** How far the pointer must travel, in pixels, before a press is a drag. */
@@ -76,6 +88,9 @@ const DRAG_THRESHOLD = 4
 const TOUCH_SLOP = 10
 /** How long a finger rests, in milliseconds, before it means what a right click does. */
 const LONG_PRESS = 500
+
+/** How long the mouse rests on a use of a named circuit before its picture shows, in ms. */
+const PEEK_DELAY = 500
 /** How far from a pin a press may end and still be a tap on it, which arms a connection, in grid units. */
 const TAP_REACH = 0.8
 /** How far a finger finds a pin, in screen pixels. */
@@ -115,6 +130,8 @@ type Mode =
       readonly copy: boolean
       dx: number
       dy: number
+      /** Quarter turns R gave the parts during the drag. */
+      turns: number
     }
   /**
    * A straight stretch of a selected wire being dragged sideways. Junctions
@@ -146,6 +163,8 @@ type Mode =
       readonly fromEnd: RouteEnd
       current: Point
       target: Hit | null
+      /** An end of a selected wire, carried to another place; `from` is its other end. */
+      readonly rewire?: { readonly wire: string; readonly end: 'from' | 'to' }
     }
 
 /** The drags that move the view when they come near the edge of the canvas. */
@@ -213,6 +232,10 @@ export class CanvasController {
   private readonly touches = new Map<number, Point>()
   /** The timer of a finger that may be resting for a long press, or 0. */
   private longPress = 0
+  /** Counts down to the picture of the named circuit the mouse rests on. */
+  private peekTimer = 0
+  /** The part whose circuit's picture is shown. */
+  private peeking: string | null = null
   /** Set when the user asked the system for less motion: no waves then. */
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -332,6 +355,7 @@ export class CanvasController {
   }
 
   dispose(): void {
+    this.endPeek()
     this.endLongPress()
     this.stopEdgeScroll()
     cancelAnimationFrame(this.frame)
@@ -439,6 +463,10 @@ export class CanvasController {
       hoverWires,
       pins,
       handles: mode.kind === 'idle' ? this.handlesOf(doc, state.selection) : undefined,
+      ends:
+        mode.kind === 'idle' && !canvasMode.readOnly
+          ? this.endsOf(doc, state.selection).map((end) => end.pos)
+          : undefined,
       wirePreview,
       marquee: mode.kind === 'marquee' ? rectFromPoints(mode.start, mode.current) : null,
       ghost: this.ghostOf(state),
@@ -454,8 +482,41 @@ export class CanvasController {
       heat: useSim.getState().heatShown ? heatOfParts() : undefined,
       found: this.foundIn(state.active),
       wireValues: state.wireValues,
+      openPins: canvasMode.readOnly ? undefined : openInputs(doc),
+      hoverPart: mode.kind === 'idle' && !canvasMode.readOnly ? this.hoverPartOf(doc) : undefined,
       gates: state.gateStyle,
     })
+  }
+
+  /** Draws where the parts of a move drag would land, turned as R turned them. */
+  private previewMove(mode: Extract<Mode, { kind: 'move' }>): void {
+    const state = useEditor.getState()
+    const { dx, dy } = mode
+    if (!mode.copy) {
+      const turned = turnComponents(state.doc, state.selection, mode.turns)
+      this.previewDoc = moveAndSplice(turned, state.selection, dx, dy)
+      // What lies inside a frame moves with it and lines up with nothing of its own.
+      const carried = withFrameContents(turned, state.selection)
+      this.guides = alignGuides(this.previewDoc, carried)
+      // Pins that would join once the parts are let go.
+      this.joins = touchingPins(this.previewDoc, carried).map((touch) => touch.at)
+    } else if (dx === 0 && dy === 0) {
+      this.previewDoc = null
+      this.guides = []
+      this.joins = []
+    } else {
+      const copy = duplicateItems(state.doc, state.selection, { x: dx, y: dy })
+      this.previewDoc = copy.doc
+      this.guides = alignGuides(copy.doc, new Set(copy.ids))
+    }
+    this.requestDraw()
+  }
+
+  /** The part under the mouse, outlined so it is clear what a click takes: not a frame, which has its own edge. */
+  private hoverPartOf(doc: CircuitDoc): string | undefined {
+    if (this.hover?.kind !== 'component') return undefined
+    const part = doc.components[this.hover.id]
+    return part && part.type !== FRAME_TYPE ? part.id : undefined
   }
 
   /** The parts the open search found in this circuit, if it found any here. */
@@ -555,6 +616,42 @@ export class CanvasController {
   }
 
   /** Shows the probe on the wire under the pointer, or puts it away. */
+  /** The mouse came to rest on something: on a use of a named circuit, its picture shows a moment later. */
+  private restOn(hover: Hit | null, event: PointerEvent): void {
+    this.endPeek()
+    if (event.pointerType !== 'mouse' || hover?.kind !== 'component') return
+    const part = useEditor.getState().doc.components[hover.id]
+    if (part?.type !== SUB_TYPE || !part.sub) return
+    const id = part.id
+    this.peekTimer = window.setTimeout(() => {
+      this.peekTimer = 0
+      const doc = useEditor.getState().doc
+      const still = doc.components[id]
+      if (this.mode.kind !== 'idle' || this.hover?.kind !== 'component' || this.hover.id !== id || !still?.sub) return
+      const bounds = componentBounds(doc, id)
+      if (!bounds) return
+      const view = useEditor.getState().view
+      const rect = this.canvas.getBoundingClientRect()
+      const a = worldToScreen(view, { x: bounds.x0, y: bounds.y0 })
+      const b = worldToScreen(view, { x: bounds.x1, y: bounds.y1 })
+      this.peeking = id
+      canvasHooks.peek?.({
+        part: id,
+        circuit: still.sub.circuit,
+        box: { left: rect.left + a.x, top: rect.top + a.y, right: rect.left + b.x, bottom: rect.top + b.y },
+      })
+    }, PEEK_DELAY)
+  }
+
+  /** Puts the picture of a named circuit away, or stops it from coming. */
+  private endPeek(): void {
+    clearTimeout(this.peekTimer)
+    this.peekTimer = 0
+    if (this.peeking === null) return
+    this.peeking = null
+    canvasHooks.peek?.(null)
+  }
+
   private probe(hover: Hit | null, event?: MouseEvent): void {
     const terminal = terminalOfHit(useEditor.getState().doc, hover)
     if (!terminal || !event) {
@@ -583,10 +680,16 @@ export class CanvasController {
       params: { ...defaultParamsOf(placing.type), ...placementParams(placing.type, state.settings.radix) },
       delay: 1,
       pos: placing.pos,
-      rotation: 0,
+      rotation: placing.rotation ?? 0,
       ...(sub ? { sub } : {}),
     }
-    const scene = { type: placing.type, pos: placing.pos, sub, onto: spliceTarget(state.doc, part)?.wire }
+    const scene = {
+      type: placing.type,
+      pos: placing.pos,
+      rotation: placing.rotation,
+      sub,
+      onto: spliceTarget(state.doc, part)?.wire,
+    }
     this.ghost = { placing, doc: state.doc, scene }
     return scene
   }
@@ -705,6 +808,37 @@ export class CanvasController {
     return path ? wireHandles(path).map((handle) => handle.pos) : []
   }
 
+  /** The two ends of the one selected wire, where it can be picked up and carried to another place. */
+  private endsOf(doc: CircuitDoc, selection: ReadonlySet<string>): { end: 'from' | 'to'; pos: Point }[] {
+    if (selection.size !== 1) return []
+    const [id] = selection
+    const wire = doc.wires[id]
+    if (!wire) return []
+    const ends: { end: 'from' | 'to'; pos: Point }[] = []
+    for (const end of ['from', 'to'] as const) {
+      const at = terminalEnd(doc, wire[end])
+      if (at) ends.push({ end, pos: at.pos })
+    }
+    return ends
+  }
+
+  /** An end of the selected wire under the pointer. */
+  private endAt(
+    doc: CircuitDoc,
+    selection: ReadonlySet<string>,
+    world: Point,
+    touch: boolean,
+  ): { wire: string; end: 'from' | 'to' } | undefined {
+    if (canvasMode.readOnly) return undefined
+    const reach = touch ? FINGER_REACH / (UNIT * useEditor.getState().view.zoom) : 0.45
+    const near = this.endsOf(doc, selection).find(
+      (end) => Math.hypot(end.pos.x - world.x, end.pos.y - world.y) <= reach,
+    )
+    if (!near) return undefined
+    const [wire] = selection
+    return { wire, end: near.end }
+  }
+
   /** A handle of the selected wire under the pointer, as a press on the wire there. */
   private handleAt(doc: CircuitDoc, selection: ReadonlySet<string>, world: Point, touch: boolean): Hit | undefined {
     const reach = touch ? FINGER_REACH / (UNIT * useEditor.getState().view.zoom) : 0.5
@@ -792,9 +926,11 @@ export class CanvasController {
   }
 
   /** What a wire being drawn from `from` could attach to at `world`. */
-  private wireTarget(from: WireEnd, world: Point): Hit | null {
+  private wireTarget(from: WireEnd, world: Point, carried?: string): Hit | null {
     const hit = hitTest(useEditor.getState().doc, world)
     if (!hit || hit.kind === 'component') return null
+    // The wire whose end is carried is not a place for it to go.
+    if (hit.kind === 'wire' && hit.id === carried) return null
     const end = this.wireEndOfHit(hit)
     if (!end) return null
     if (from.kind === 'wire' && end.kind === 'wire' && from.wire === end.wire) return null
@@ -933,6 +1069,7 @@ export class CanvasController {
   private readonly onPointerDown = (event: PointerEvent): void => {
     this.canvas.focus()
     this.probe(null)
+    this.endPeek()
     useCanvasPress.setState({ pressing: true })
     if (event.pointerType === 'touch') {
       // The first finger down: no other is on the glass, whatever was missed of the ones before.
@@ -985,6 +1122,28 @@ export class CanvasController {
       const size = state.doc.components[resized].size ?? FRAME_SIZE
       this.mode = { kind: 'resize', id: resized, start: world, size, dx: 0, dy: 0 }
       this.setCursor()
+      return
+    }
+
+    const grabbed = this.endAt(state.doc, state.selection, world, touch)
+    if (grabbed) {
+      const wire = state.doc.wires[grabbed.wire]
+      const other = grabbed.end === 'from' ? wire.to : wire.from
+      const fromEnd = terminalEnd(state.doc, other)
+      if (!fromEnd) return
+      this.mode = {
+        kind: 'wire',
+        from: { kind: 'terminal', terminal: other },
+        fromEnd,
+        current: world,
+        target: null,
+        rewire: grabbed,
+      }
+      // The wire is drawn as it would run from its other end; the old way goes.
+      const { [grabbed.wire]: _carried, ...wires } = state.doc.wires
+      this.previewDoc = { ...state.doc, wires }
+      this.setCursor()
+      this.requestDraw()
       return
     }
 
@@ -1085,23 +1244,7 @@ export class CanvasController {
         if (dx === mode.dx && dy === mode.dy) return
         mode.dx = dx
         mode.dy = dy
-        if (!mode.copy) {
-          this.previewDoc = moveAndSplice(state.doc, state.selection, dx, dy)
-          // What lies inside a frame moves with it and lines up with nothing of its own.
-          const carried = withFrameContents(state.doc, state.selection)
-          this.guides = alignGuides(this.previewDoc, carried)
-          // Pins that would join once the parts are let go.
-          this.joins = touchingPins(this.previewDoc, carried).map((touch) => touch.at)
-        } else if (dx === 0 && dy === 0) {
-          this.previewDoc = null
-          this.guides = []
-          this.joins = []
-        } else {
-          const copy = duplicateItems(state.doc, state.selection, { x: dx, y: dy })
-          this.previewDoc = copy.doc
-          this.guides = alignGuides(copy.doc, new Set(copy.ids))
-        }
-        this.requestDraw()
+        this.previewMove(mode)
         return
       }
       case 'bend': {
@@ -1131,7 +1274,7 @@ export class CanvasController {
       }
       case 'wire':
         mode.current = world
-        mode.target = this.wireTarget(mode.from, world)
+        mode.target = this.wireTarget(mode.from, world, mode.rewire?.wire)
         this.requestDraw()
         return
       case 'hold':
@@ -1145,6 +1288,7 @@ export class CanvasController {
         this.setCursor()
         if (changed) {
           this.probe(hover, event)
+          this.restOn(hover, event)
           this.requestDraw()
         } else if (hover !== null && useProbe.getState().at === null) {
           // A press put the probe away; it comes back as soon as the pointer moves.
@@ -1192,7 +1336,7 @@ export class CanvasController {
     } else if (hit.kind !== 'pin' && (press.poke || state.selection.has(hit.id))) {
       // Dragging a switch by its face moves it like any other part.
       if (!state.selection.has(hit.id)) state.setSelection([hit.id])
-      this.mode = { kind: 'move', start: press.world, copy: press.alt, dx: 0, dy: 0 }
+      this.mode = { kind: 'move', start: press.world, copy: press.alt, dx: 0, dy: 0, turns: 0 }
     } else {
       // Shift-click just took this item out of the selection: nothing to drag.
       this.mode = { kind: 'idle' }
@@ -1235,7 +1379,9 @@ export class CanvasController {
       }
       case 'move':
         if (mode.copy) state.duplicateSelection(mode.dx, mode.dy)
-        else if (mode.dx !== 0 || mode.dy !== 0) state.moveSelection(mode.dx, mode.dy, true)
+        else if (mode.dx !== 0 || mode.dy !== 0 || mode.turns % 4 !== 0) {
+          state.moveSelection(mode.dx, mode.dy, true, mode.turns)
+        }
         break
       case 'bend':
         state.bendWire(mode.wire, mode.at, mode.dx, mode.dy)
@@ -1251,7 +1397,10 @@ export class CanvasController {
       case 'wire': {
         const to = mode.target ? this.wireEndOfHit(mode.target) : undefined
         const away = Math.hypot(mode.current.x - mode.fromEnd.pos.x, mode.current.y - mode.fromEnd.pos.y)
-        if (to) state.connect(mode.from, to)
+        if (mode.rewire) {
+          // Let go on nothing, or where it was: the wire stays as it was.
+          if (to) state.moveWireEnd(mode.rewire.wire, mode.rewire.end, to)
+        } else if (to) state.connect(mode.from, to)
         else if (mode.from.kind === 'terminal' && mode.from.terminal.kind === 'pin') {
           if (away <= TAP_REACH) {
             // A tap on a pin, not a drag from it: the next tap says where the wire goes.
@@ -1343,6 +1492,7 @@ export class CanvasController {
   }
 
   private readonly onPointerLeave = (): void => {
+    this.endPeek()
     if (this.mode.kind !== 'idle' || this.hover === null) return
     this.hover = null
     this.hoverPoke = false
@@ -1353,6 +1503,7 @@ export class CanvasController {
 
   private readonly onWheel = (event: WheelEvent): void => {
     event.preventDefault()
+    this.endPeek()
     const rect = this.canvas.getBoundingClientRect()
     // Over a switch the wheel steps its value; a pinch (Ctrl) always zooms.
     const over = event.ctrlKey ? null : this.switchAt(this.toWorld(event))
@@ -1383,6 +1534,7 @@ export class CanvasController {
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     if (isTypingTarget(event.target) || canvasMode.readOnly) return
+    this.endPeek()
     const tap = useTapConnect.getState()
     if (event.code === 'Escape' && (tap.armed || tap.choices)) {
       tap.cancel()
@@ -1409,6 +1561,21 @@ export class CanvasController {
       else if (this.mode.kind !== 'idle') this.finish()
       else state.setSelection([])
       return
+    }
+
+    // R turns what is carried: a part on its way from the palette, or the parts of a drag.
+    if (code === 'KeyR' && !command && !event.altKey) {
+      if (state.placing) {
+        event.preventDefault()
+        state.setPlacing({ ...state.placing, rotation: (((state.placing.rotation ?? 0) + 1) % 4) as Rotation })
+        return
+      }
+      if (this.mode.kind === 'move' && !this.mode.copy) {
+        event.preventDefault()
+        this.mode.turns = (this.mode.turns + 1) % 4
+        this.previewMove(this.mode)
+        return
+      }
     }
 
     if (command && code === 'KeyV') {

@@ -642,6 +642,27 @@ three, and answered two guiding questions (the sounds stay, off).
 
 Status: done.
 
+## Phase PP: open inputs, wire ends, a peek inside, tidy drawings
+
+The owner asked for more things to see and to use, chose seven, and
+answered two guiding questions (open inputs always marked, softly; a wire
+end let go on nothing goes back).
+
+- **Open inputs.** Every input with no wire, except those with a default,
+  has a thin hollow ring in the color of Z.
+- **The part under the mouse** has a soft outline.
+- **Turning what is carried.** R turns the parts of a drag, or the part on
+  its way from the palette, in the same step as the move.
+- **Wire ends.** The ends of the selected wire have handles; one dragged to
+  another pin, junction or wire moves that end, as one edit.
+- **A peek inside.** The mouse resting on a use of a named circuit shows the
+  card of its tab beside it.
+- **Text color and alignment**, in the inspector and in both readers.
+- **Clean up the circuit.** Doubled wires, loose junctions, stubs and the
+  bends of wires go in one edit, and a short message counts them.
+
+Status: done.
+
 ## Sources
 
 - [The Best Digital Logic Simulators in 2026 (DigiSim)](https://digisim.io/blog/best-digital-logic-simulators-2026)

@@ -196,7 +196,11 @@ keeps text files LF in the repository.
   mouse resting on the tab of another circuit for `PREVIEW_DELAY` shows a
   card under it (`TabPreview.tsx`): its picture (`projectSvg` with that
   circuit open, kept per drawing), its name and its count of parts; never
-  for a finger, and gone on a press, a drag or a menu.
+  for a finger, and gone on a press, a drag or a menu. The mouse resting on
+  a use of a named circuit for `PEEK_DELAY` shows the same card beside it
+  (`CircuitPeek`, through `canvasHooks.peek`; the controller times it and
+  puts it away on a press, the wheel, a key or leaving), over the part
+  when there is no room under it.
 - Looking inside one use of a named circuit (`inside.ts`, `InsideDialog.tsx`,
   from the inspector or the part menu): `flatten` lists the terminals inside
   a named circuit under their path (`c7/` before the key), and
@@ -303,13 +307,17 @@ keeps text files LF in the repository.
   `render.ts`), on the screen and in pictures alike.
 - A text label is a part of type `TEXT_TYPE` with a `text` field and no
   pins. `flatten.ts` skips it, so the simulator never sees it. Its `size`
-  (an index of `TEXT_SIZES`, `NORMAL_TEXT` when left out) and `bold` are
-  its only parameters, kept only when not the default (`setTextStyle`)
-  and checked by both readers (`textStyleParams`, `MAX_TEXT_SIZE`); bold
-  is drawn as the writing with an outline of its own color (`heavy` on the
+  (an index of `TEXT_SIZES`, `NORMAL_TEXT` when left out), `bold`, `align`
+  (an index of `TEXT_ALIGNS`: around its point, from it to the right,
+  ending on it; the canvas never turns, so left and right are the
+  screen's) and `color` (0 the ink, else a lamp color up to `TEXT_COLORS`)
+  are its only parameters, kept only when not the default (`setTextStyle`,
+  `textStyleParams` in `symbols.ts`) and checked by both readers
+  (`MAX_TEXT_SIZE`, `MAX_TEXT_ALIGN`, `MAX_TEXT_COLOR`); bold is drawn as
+  the writing with an outline of its own color (`heavy` on the
   `SymbolLabel`). The inspector chooses them. A double-click writes it in
-  place (`InlineText.tsx`, through `canvasHooks.editText`), in its own size
-  and outside the chrome's zoom: Enter or leaving keeps it as one edit, Esc
+  place (`InlineText.tsx`, through `canvasHooks.editText`), in its own size,
+  alignment and color and outside the chrome's zoom: Enter or leaving keeps it as one edit, Esc
   puts it back. A new text or frame starts with its word in the open
   language.
 - `arrange.ts` aligns and spreads parts; `extract.ts` turns a selection
@@ -340,7 +348,12 @@ keeps text files LF in the repository.
   it and moves them, so the file format has no bends of its own. The one
   selected wire shows a handle in the middle of each straight stretch
   (`wireHandles` in `wireShape.ts`, `handles` in the scene), and after a
-  bend the stretch that moved stays selected. Automatic route
+  bend the stretch that moved stays selected. Each end of the one selected
+  wire has a hollow handle (`ends` in the scene); dragged to a pin, a
+  junction or another wire it moves that end (`moveWireEnd` in
+  `document.ts`: the wire keeps its id and marks, a junction left with no
+  wire goes; "Reconnect wire"), and let go on nothing changes nothing.
+  Automatic route
   (`unbendWire`) drops the junctions that only bend it (`bendChain`: on
   through every junction with just two wires) and joins its ends again. A
   finger reaches pins, junctions and wires further (`slack` in `hitTest`).
@@ -486,6 +499,10 @@ keeps text files LF in the repository.
   `NET_COLORS`, on its wires like a bus format, carried by `marksOf` when a
   wire is cut or joined. It is a soft band in a `--lamp-*` color under the
   wires; the wire keeps the color of its value.
+- R turns what is carried: the parts of a move drag (`turns` on the
+  `move` mode, `turnComponents` in `document.ts`) or a part on its way from
+  the palette (`rotation` on `Placing`, the ghost drawn turned), in the same
+  edit as the move or the drop.
 - While parts are dragged, `guides.ts` finds where their box or pins line
   up with a part that stays put, and `render.ts` draws the guides.
 - With the pointer on a switch, a digit key (`digitKeys.ts`) puts it on
@@ -650,6 +667,16 @@ keeps text files LF in the repository.
 - The meter board (`MeterBoard.tsx`) and the timing diagram's markers A and
   B live only for the session: the board in `session.ts` next to the
   watched wires, the markers in `TimingPanel`.
+- Every input with no wire, but those with a default (`OPTIONAL_INPUTS`),
+  has a thin hollow ring in the color of Z (`openInputs` in `problems.ts`,
+  cached per drawing; `openPins` in the scene), never read only or in a
+  picture. The part under a resting mouse has a soft outline (`hoverPart`),
+  not when selected and never a frame.
+- `tidy.ts` (`tidyCircuit`, in the store and `tidying.ts`; the command
+  search and the canvas menu) cleans a drawing in one edit: a wire that
+  doubles another or ends where it starts, a junction with no wire, a stub
+  that reaches only junctions, and every junction that only bends a wire
+  (`unbendWire`). A short message counts the wires and junctions taken.
 - `problems.ts` lists what is likely a mistake: unattached inputs (not
   `cin`, `bin`, `en`, `load`, `set` or `reset`), wires nothing drives, loops with
   no memory part, parts that drive nothing, and from the running circuit

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addComponent, addNetLabel, addWire, emptyDoc } from './document.ts'
 import type { CircuitDoc, DocComponent, Terminal } from './document.ts'
 import { readLiveValues } from './liveValues.ts'
-import { circuitProblems, drawingProblems } from './problems.ts'
+import { circuitProblems, drawingProblems, openInputs } from './problems.ts'
 import type { Problem } from './problems.ts'
 import { SimBridge } from './simBridge.ts'
 
@@ -106,5 +106,25 @@ describe('problems of a drawing', () => {
     mixed = addWire(mixed, pin('c1', 'out'), pin('c2', 'in'))!.doc
     const live = readLiveValues(mixed, running(mixed))
     expect(kinds(circuitProblems(mixed, live, nameOf))).toContain('mixed')
+  })
+})
+
+describe('openInputs', () => {
+  it('gives where each input that needs a wire has none, the same answer for the same drawing', () => {
+    const doc = andGate()
+    const open = openInputs(doc)
+    expect(open).toHaveLength(1)
+    expect(open[0]).toEqual(drawingProblems(doc, nameOf)[0].at)
+    expect(openInputs(doc)).toBe(open)
+    const whole = addWire(doc, pin('c1', 'out'), pin('c2', 'in1'))!.doc
+    expect(openInputs(whole)).toEqual([])
+  })
+
+  it('leaves out inputs with a value of their own, and parts that are not in the circuit', () => {
+    let doc = emptyDoc()
+    doc = addComponent(doc, 'dff', { x: 0, y: 0 }).doc
+    doc = addNetLabel(doc, { x: 10, y: 0 }, 'bus').doc
+    // D and the clock; not Set or Reset, nor the net label.
+    expect(openInputs(doc)).toHaveLength(2)
   })
 })

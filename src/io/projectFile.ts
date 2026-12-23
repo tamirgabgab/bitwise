@@ -170,6 +170,12 @@ const MAX_PROGRAM_DIGITS = 8
 /** The largest `size` of a text label: 0 small, 1 normal (left out), 2 large, 3 a heading. */
 export const MAX_TEXT_SIZE = 3
 
+/** The last way a text label's writing can sit on its point (`TEXT_ALIGNS` in the editor). */
+export const MAX_TEXT_ALIGN = 2
+
+/** The last color a text label can take (`TEXT_COLORS` in the editor). */
+export const MAX_TEXT_COLOR = 5
+
 /**
  * Whether `id` can name a circuit, part, junction or wire: a letter and then
  * letters, digits, `_` or `-`, and never the name of something every object
@@ -806,7 +812,8 @@ function checkNesting(circuits: readonly FileCircuit[]): void {
  */
 /**
  * How a text label is written, from its parameters: `size` 0 to
- * `MAX_TEXT_SIZE` and `bold` 1, each only when it is not the default.
+ * `MAX_TEXT_SIZE`, `bold` 1, `align` up to `MAX_TEXT_ALIGN` and `color`
+ * up to `MAX_TEXT_COLOR`, each only when it is not the default.
  */
 function textStyleParams(given: unknown, what: string): Record<string, number> {
   if (given === undefined) return {}
@@ -821,6 +828,10 @@ function textStyleParams(given: unknown, what: string): Record<string, number> {
       if (value !== 1) style.size = value as number
     } else if (key === 'bold' && (value === 0 || value === 1)) {
       if (value === 1) style.bold = 1
+    } else if (key === 'align' && Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_TEXT_ALIGN) {
+      if (value !== 0) style.align = value as number
+    } else if (key === 'color' && Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_TEXT_COLOR) {
+      if (value !== 0) style.color = value as number
     } else {
       fail(t('{what} is a text label with the unknown setting "{name}".', { what, name: shown(key) }))
     }

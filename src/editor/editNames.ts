@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts'
-import { FRAME_TYPE } from './document.ts'
+import { FRAME_TYPE, terminalKey } from './document.ts'
 import type { CircuitDoc, DocComponent } from './document.ts'
 
 /*
@@ -95,6 +95,12 @@ export function describeEdit(before: CircuitDoc, after: CircuitDoc, nameOf: Part
     // Only wires and junctions changed. A new wire may cut others in two,
     // and each cut leaves a junction: one wire more than the junctions added.
     const grown = wires.added.length - wires.removed.length
+    // A wire that keeps its id but not its ends had one end carried to another place.
+    const rewired = wires.changed.some(
+      ({ before: a, after: b }) =>
+        terminalKey(a.from) !== terminalKey(b.from) || terminalKey(a.to) !== terminalKey(b.to),
+    )
+    if (rewired) return t('Reconnect wire')
     if (grown > 0 && grown === junctions.added.length + 1) return t('Connect wire')
     return t('Move wire')
   }

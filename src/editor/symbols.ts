@@ -186,12 +186,48 @@ export const TEXT_SIZES = [0.7, 0.95, 1.4, 2] as const
 /** The size a text label has when it says none. */
 export const NORMAL_TEXT = 1
 
-/** The size of a text label, `TEXT_SIZES` index, and whether it is bold, from its parameters. */
-export function textStyleOf(params: Readonly<Record<string, number>>): { size: number; bold: boolean } {
-  const size = params.size
+/**
+ * Where a text label's writing sits on its point: around it, starting from
+ * it, or ending on it. The canvas never turns, so left and right are the
+ * screen's. The parameter `align` is the index, kept only when not 0.
+ */
+export const TEXT_ALIGNS = ['center', 'left', 'right'] as const
+export type TextAlign = (typeof TEXT_ALIGNS)[number]
+
+/** The colors a text label can take besides the ink: the lamps' colors, 1 to this. */
+export const TEXT_COLORS = 5
+
+/** How a text label is written. */
+export interface TextStyle {
+  /** An index of `TEXT_SIZES`. */
+  readonly size: number
+  readonly bold: boolean
+  readonly align: TextAlign
+  /** 0 for the ink, else a lamp color, 1 to `TEXT_COLORS`. */
+  readonly color: number
+}
+
+const inRange = (value: number | undefined, top: number): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= top
+
+/** How a text label is written, from its parameters; anything out of range reads as the default. */
+export function textStyleOf(params: Readonly<Record<string, number>>): TextStyle {
   return {
-    size: Number.isInteger(size) && size >= 0 && size < TEXT_SIZES.length ? size : NORMAL_TEXT,
+    size: inRange(params.size, TEXT_SIZES.length - 1) ? params.size : NORMAL_TEXT,
     bold: params.bold === 1,
+    align: inRange(params.align, TEXT_ALIGNS.length - 1) ? TEXT_ALIGNS[params.align] : 'center',
+    color: inRange(params.color, TEXT_COLORS) ? params.color : 0,
+  }
+}
+
+/** The parameters of a text label written in `style`: each only when it is not the default. */
+export function textStyleParams(style: TextStyle): Record<string, number> {
+  const align = TEXT_ALIGNS.indexOf(style.align)
+  return {
+    ...(style.size !== NORMAL_TEXT ? { size: style.size } : {}),
+    ...(style.bold ? { bold: 1 } : {}),
+    ...(align > 0 ? { align } : {}),
+    ...(style.color > 0 ? { color: style.color } : {}),
   }
 }
 
@@ -222,6 +258,10 @@ export interface SymbolLabel {
   readonly size: number
   /** Drawn heavier than the rest, as a bold text label is. */
   readonly heavy?: boolean
+  /** Written from `pos` to the right, or ending on it, rather than around it. */
+  readonly align?: 'left' | 'right'
+  /** A lamp color, 1 to `TEXT_COLORS`, instead of the outline's. */
+  readonly color?: number
   /**
    * Set for a pin's name inside a box: `pos` is then on the box's edge, and
    * this is the way into the box (a unit vector). The drawing pushes the
@@ -1468,14 +1508,25 @@ function chipSymbol(sub: SubRef): ComponentSymbol {
  * A text label: writing with no pins. The box is a guess at the width of the
  * writing, wide enough to select and drag it by.
  */
-function textSymbol(text: string, size: number, bold: boolean): ComponentSymbol {
+function textSymbol(text: string, { size, bold, align, color }: TextStyle): ComponentSymbol {
   const height = TEXT_SIZES[size]
   const half = Math.max(1, Math.ceil((text.length * height * (bold ? 0.6 : 0.56)) / 2 + 0.3))
   const reach = Math.max(0.8, height * 0.75)
+  // Writing that starts or ends on its point reaches the whole width one way.
+  const x0 = align === 'left' ? -0.5 : align === 'right' ? 0.5 - 2 * half : -half
   return {
     pins: [],
-    notes: [{ text, pos: { x: 0, y: 0 }, size: height, ...(bold ? { heavy: true } : {}) }],
-    bounds: { x0: 0 - half, y0: -reach, x1: half, y1: reach },
+    notes: [
+      {
+        text,
+        pos: { x: 0, y: 0 },
+        size: height,
+        ...(bold ? { heavy: true } : {}),
+        ...(align !== 'center' ? { align } : {}),
+        ...(color > 0 ? { color } : {}),
+      },
+    ],
+    bounds: { x0, y0: -reach, x1: x0 + 2 * half, y1: reach },
     draw() {},
   }
 }
@@ -1560,11 +1611,11 @@ export function symbolOf(part: {
   }
   if (part.type === TEXT_TYPE) {
     const text = part.text ?? DEFAULT_TEXT
-    const { size, bold } = textStyleOf(part.params)
-    const key = `${size}${bold ? 'b' : ''}|${text}`
+    const style = textStyleOf(part.params)
+    const key = `${style.size}${style.bold ? 'b' : ''}${style.align}${style.color}|${text}`
     let symbol = texts.get(key)
     if (!symbol) {
-      symbol = textSymbol(text, size, bold)
+      symbol = textSymbol(text, style)
       texts.set(key, symbol)
     }
     return symbol

@@ -13,14 +13,16 @@ import {
   FRAME_TYPE,
   NET_PIN,
   NET_TYPE,
-  NORMAL_TEXT,
   SUB_TYPE,
+  TEXT_ALIGNS,
+  TEXT_COLORS,
   TEXT_SIZES,
   TEXT_TYPE,
   symbolOf,
   textStyleOf,
+  textStyleParams,
 } from './symbols.ts'
-import type { SubRef } from './symbols.ts'
+import type { SubRef, TextStyle } from './symbols.ts'
 
 export { FRAME_TYPE, NET_PIN, NET_TYPE, SUB_TYPE, TEXT_TYPE }
 export type { SubPin, SubRef } from './symbols.ts'
@@ -486,20 +488,22 @@ export function setComponentText(doc: CircuitDoc, id: string, text: string): Cir
 }
 
 /**
- * Sets how a text label is written: its size (`TEXT_SIZES` index) and
- * whether it is bold. The normal size and plain writing are left out of
- * its parameters, as a label that says nothing has them.
+ * Sets how a text label is written: its size (`TEXT_SIZES` index), whether
+ * it is bold, where it sits on its point and its color. The defaults are
+ * left out of its parameters, as a label that says nothing has them. A
+ * value out of range changes nothing.
  */
-export function setTextStyle(doc: CircuitDoc, id: string, style: { size?: number; bold?: boolean }): CircuitDoc {
+export function setTextStyle(doc: CircuitDoc, id: string, style: Partial<TextStyle>): CircuitDoc {
   const component = doc.components[id]
   if (!component || component.type !== TEXT_TYPE) return doc
   const now = textStyleOf(component.params)
-  const size = style.size ?? now.size
-  const bold = style.bold ?? now.bold
-  if (!Number.isInteger(size) || size < 0 || size >= TEXT_SIZES.length) return doc
-  if (size === now.size && bold === now.bold) return doc
-  const params = { ...(size !== NORMAL_TEXT ? { size } : {}), ...(bold ? { bold: 1 } : {}) }
-  return { ...doc, components: { ...doc.components, [id]: { ...component, params } } }
+  const next: TextStyle = { ...now, ...style }
+  if (!Number.isInteger(next.size) || next.size < 0 || next.size >= TEXT_SIZES.length) return doc
+  if (!TEXT_ALIGNS.includes(next.align)) return doc
+  if (!Number.isInteger(next.color) || next.color < 0 || next.color > TEXT_COLORS) return doc
+  const same = (Object.keys(next) as (keyof TextStyle)[]).every((key) => next[key] === now[key])
+  if (same) return doc
+  return { ...doc, components: { ...doc.components, [id]: { ...component, params: textStyleParams(next) } } }
 }
 
 /** Names a part, or takes its name away when `label` is blank. */
@@ -737,6 +741,51 @@ export function connectEnds(doc: CircuitDoc, a: WireEnd, b: WireEnd): CircuitDoc
 }
 
 /**
+ * Moves one end of a wire to another place: a terminal, or a point on
+ * another wire, which gets a junction there. The wire keeps its id and its
+ * marks; a junction the old end leaves with no wire goes. Undefined when
+ * nothing would change or the move makes no wire: onto the other end, onto
+ * the wire itself, or doubling a wire already there.
+ */
+export function moveWireEnd(doc: CircuitDoc, wireId: string, end: 'from' | 'to', to: WireEnd): CircuitDoc | undefined {
+  const wire = doc.wires[wireId]
+  if (!wire) return undefined
+  if (to.kind === 'wire' && to.wire === wireId) return undefined
+  const fixed = end === 'from' ? wire.to : wire.from
+  if (to.kind === 'terminal' && (sameTerminal(to.terminal, wire[end]) || sameTerminal(to.terminal, fixed))) {
+    return undefined
+  }
+  let next = doc
+  let target: Terminal
+  if (to.kind === 'terminal') target = to.terminal
+  else {
+    const split = splitWire(next, to.wire, to.pos)
+    if (!split) return undefined
+    next = split.doc
+    target = split.terminal
+  }
+  if (sameTerminal(target, fixed) || !terminalEnd(next, target)) return undefined
+  const a = terminalKey(fixed)
+  const b = terminalKey(target)
+  for (const other of Object.values(next.wires)) {
+    if (other.id === wireId) continue
+    const ends = [terminalKey(other.from), terminalKey(other.to)]
+    if ((ends[0] === a && ends[1] === b) || (ends[0] === b && ends[1] === a)) return undefined
+  }
+  const moved: DocWire = { ...wire, [end]: target }
+  const wires = { ...next.wires, [wireId]: moved }
+  const left = wire[end]
+  if (left.kind !== 'junction') return { ...next, wires }
+  // The junction the end came from goes when no wire ends on it any more.
+  const stillUsed = Object.values(wires).some(
+    (other) => sameTerminal(other.from, left) || sameTerminal(other.to, left),
+  )
+  if (stillUsed) return { ...next, wires }
+  const { [left.junction]: _gone, ...junctions } = next.junctions
+  return { ...next, wires, junctions }
+}
+
+/**
  * Drags a stretch of a wire: a junction goes in at each point of `at`, in
  * order from the wire's first end to its second, and all of them move by
  * `dx`, `dy`. The wires between and on either side follow.
@@ -813,6 +862,14 @@ export function rotateComponents(doc: CircuitDoc, ids: Iterable<string>): Circui
     }
   }
   return components === doc.components ? doc : { ...doc, components }
+}
+
+/** Turns the listed parts a quarter `turns` times (0 to 3 count; more go round again). */
+export function turnComponents(doc: CircuitDoc, ids: Iterable<string>, turns: number): CircuitDoc {
+  const list = [...ids]
+  let turned = doc
+  for (let i = 0; i < ((turns % 4) + 4) % 4; i++) turned = rotateComponents(turned, list)
+  return turned
 }
 
 /** Turns the listed parts over left to right, or back. Writing and frames stay as they are. */

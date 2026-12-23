@@ -6,6 +6,7 @@ import { useChrome } from './chrome.ts'
 import { fitToScreen } from './commands.ts'
 import { ContextMenu } from './ContextMenu.tsx'
 import type { MenuRow } from './ContextMenu.tsx'
+import { tidyUp } from './tidying.ts'
 
 interface Place {
   /** The grid point that was right-clicked, where what is added goes. */
@@ -46,6 +47,7 @@ export function CanvasMenu() {
           { name: t('Select everything'), keys: 'Ctrl+A', run: editor.selectAll },
           { name: t('Fit the circuit to the screen'), run: fitToScreen },
           { name: t('Arrange the circuit left to right'), run: editor.arrangeAll },
+          { name: t('Clean up the circuit'), run: tidyUp },
         ]
       : []),
   ]
