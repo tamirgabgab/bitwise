@@ -10,6 +10,7 @@ import {
 } from './document.ts'
 import { accumulatorSet, assemble, wordParams } from './assembler.ts'
 import type { MemoryProgram } from './assembler.ts'
+import { setBusFormat } from './busFormat.ts'
 import type { AddComponentOptions, Terminal } from './document.ts'
 import { DEFAULT_SETTINGS, toProjectData } from './project.ts'
 import type { ProjectData, ProjectSettings } from './project.ts'
@@ -75,6 +76,10 @@ function sketch() {
     /** One wire after another, from each stop to the next. */
     run(...stops: readonly string[]): void {
       for (let i = 0; i + 1 < stops.length; i++) this.wire(stops[i], stops[i + 1])
+    },
+    /** Writes the bus on this pin's net in decimal. */
+    decimal(ref: string): void {
+      doc = setBusFormat(doc, pin(ref), 'decimal')
     },
     /** Gives a ROM its program and the words assembled from it. */
     program(id: string, program: MemoryProgram, words: Readonly<Record<string, number>>): void {
@@ -445,14 +450,23 @@ done:   ADD 2       ; 2
  * opens.
  */
 function accumulatorProcessor(radix: 2 | 3): ProjectData {
+  const { circuit } = processorCircuit(radix, radix === 2 ? SMALL_PROGRAM : TERNARY_PROGRAM, false)
+  return project([circuit], circuit, radix === 2 ? {} : { radix: 3, preset: 'kleene' })
+}
+
+/**
+ * The accumulator processor running `source`. With `manual`, a switch
+ * named Clock takes the place of the clock, so a lesson can step it; its
+ * id is `clock`.
+ */
+function processorCircuit(radix: 2 | 3, source: string, manual: boolean, steps?: (clock: string) => Step[]): { circuit: Circuit; clock: string } {
   const digits = radix === 2 ? 4 : 3
-  const source = radix === 2 ? SMALL_PROGRAM : TERNARY_PROGRAM
   const set = accumulatorSet(2 * digits)
   const target = { radix, width: 2 * digits, words: radix ** digits }
   const { words, errors } = assemble(source, set, target)
   if (errors.length > 0) throw new Error(`The example program does not assemble: ${errors[0].message}`)
   const cpu = sketch()
-  const clock = cpu.part('clock', 0, 10, { params: { half: 10 } })
+  const clock = manual ? cpu.part('input', 0, 10, { label: t(msg('Clock')) }) : cpu.part('clock', 0, 10, { params: { half: 10 } })
   const pc = cpu.part('counter', 8, 8, { params: { width: digits }, label: 'PC' })
   const rom = cpu.part('rom', 22, 8, { params: { address: digits, width: 2 * digits }, label: 'Program' })
   cpu.program(rom, { source, set }, wordParams(words, target.words))
@@ -503,8 +517,9 @@ function accumulatorProcessor(radix: 2 | 3): ProjectData {
   cpu.wire(`${notTaken}.out`, `${stay}.in1`)
   cpu.wire(`${stay}.out`, `${load}.in`)
   cpu.wire(`${load}.out`, `${pc}.load`)
-  const circuit = cpu.done('k1', 'Processor')
-  return project([circuit], circuit, radix === 2 ? {} : { radix: 3, preset: 'kleene' })
+  if (manual) for (const ref of [`${acc}.q`, `${pc}.q`]) cpu.decimal(ref)
+  const circuit = cpu.done('k1', manual ? t(msg('A processor, step by step')) : 'Processor', steps?.(clock))
+  return { circuit, clock }
 }
 
 /*
@@ -597,11 +612,79 @@ function hazardLesson(): ProjectData {
   return project([circuit], circuit, {})
 }
 
+/** The program of the processor lesson: short enough to follow one clock at a time. */
+const LESSON_PROGRAM = `; Load 5, add 2, and go back to the start.
+start:  LDI 5
+        ADD 2
+        JMP start
+`
+
+const PROCESSOR_NOTES = [
+  msg('The program counter PC is 0, so the ROM gives its first word: LDI 5. Nothing moves until the clock rises.'),
+  msg('The clock rose. The accumulator ACC took 5, which LDI loads, and PC counted on to 1.'),
+  msg('The clock fell, and nothing moved. The ROM now gives ADD 2, and the ALU already has 5 + 2 waiting for ACC.'),
+  msg('ACC is 7 and PC is 2, where the word is JMP start. The decoder of the instruction tells the counter to load.'),
+  msg('On the next rise PC loads the operand, 0, in place of counting, and ACC keeps 7 through the jump.'),
+  msg('PC is back at 0 and the loop goes on. Select the ROM and choose Edit the program to write your own.'),
+]
+
+/** The small processor with a switch for its clock, one rise or fall a step. */
+function processorLesson(): ProjectData {
+  const { circuit } = processorCircuit(2, LESSON_PROGRAM, true, (clock) =>
+    PROCESSOR_NOTES.map((note, index) => ({ note: t(note), inputs: { [clock]: index % 2 } })),
+  )
+  return project([circuit], circuit, {})
+}
+
+/** The program of the assembler lesson. */
+const ASSEMBLER_PROGRAM = `; Words for a ROM, one line each.
+start:  LDI 4       ; load 4
+        ADD 3       ; add 3
+        JMP start   ; back to the label start
+`
+
+/** A ROM holding an assembled program, read one address at a time: each word cut into its instruction and its operand. */
+function assemblerLesson(): ProjectData {
+  const set = accumulatorSet(8)
+  const target = { radix: 2, width: 8, words: 16 }
+  const { words, errors } = assemble(ASSEMBLER_PROGRAM, set, target)
+  if (errors.length > 0) throw new Error(`The lesson program does not assemble: ${errors[0].message}`)
+  const sheet = sketch()
+  const address = sheet.part('input', 0, 4, { params: { width: 4 }, label: t(msg('Address')) })
+  const rom = sheet.part('rom', 12, 2, { params: { address: 4, width: 8 }, label: 'ROM' })
+  sheet.program(rom, { source: ASSEMBLER_PROGRAM, set }, wordParams(words, target.words))
+  const split = sheet.part('split', 24, 2, { params: { width: 8, each: 4 } })
+  const operand = sheet.part('output', 34, 0, { params: { width: 4 }, label: t(msg('Operand')) })
+  const instruction = sheet.part('output', 34, 8, { params: { width: 4 }, label: t(msg('Instruction')) })
+  sheet.wire(`${address}.out`, `${rom}.a`)
+  sheet.wire(`${rom}.q`, `${split}.in`)
+  sheet.wire(`${split}.d0`, `${operand}.in`)
+  sheet.wire(`${split}.d1`, `${instruction}.in`)
+  for (const ref of [`${address}.out`, `${split}.d0`, `${split}.d1`]) sheet.decimal(ref)
+  const code = (name: string): number => set.instructions.find((item) => item.name === name)!.code
+  const notes = [
+    t(msg('Word 0 is the line LDI 4. The high digits hold the code of LDI, {code}, and the low digits the operand, 4.'), { code: code('LDI') }),
+    t(msg('Word 1 is ADD 3: the code of ADD, {code}, and the operand 3. A comment after ; becomes nothing.'), { code: code('ADD') }),
+    t(msg('Word 2 is JMP start. The label start names address 0, so the operand is 0, and JMP is code {code}.'), { code: code('JMP') }),
+    t(msg('Word 3 has no line, so it is 0. Select the ROM and choose Edit the program: change a line, and Assemble into the memory writes the words.')),
+  ]
+  const steps: Step[] = notes.map((note, index) => ({ note, inputs: { [address]: index.toString(2).padStart(4, '0') } }))
+  const circuit = sheet.done('k1', t(msg('The assembler')), steps)
+  return project([circuit], circuit, {})
+}
+
 /** The lessons, in the order to take them. Each opens with its steps on screen. */
 export const LESSONS: readonly Example[] = [
   { id: 'lesson-gates', name: msg('Three gates'), summary: msg('What AND, OR and XOR do, one input at a time'), build: gatesLesson },
   { id: 'lesson-latch', name: msg('A latch'), summary: msg('Two NOR gates that remember one bit'), build: latchLesson },
   { id: 'lesson-glitch', name: msg('A glitch'), summary: msg('Why A AND NOT A can flash, seen in the timing diagram'), build: hazardLesson },
+  { id: 'lesson-assembler', name: msg('The assembler'), summary: msg('How each line of a program becomes a word of a ROM'), build: assemblerLesson },
+  {
+    id: 'lesson-processor',
+    name: msg('A processor, step by step'),
+    summary: msg('Work the clock by hand and follow a program through PC, ROM and ACC'),
+    build: processorLesson,
+  },
 ]
 
 export const EXAMPLES: readonly Example[] = [

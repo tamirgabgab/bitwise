@@ -59,6 +59,32 @@ export const editor: Dictionary = {
   'What AND, OR and XOR do, one input at a time': 'מה AND, ‏OR ו-XOR עושים, כניסה אחת בכל פעם',
   'Two NOR gates that remember one bit': 'שני שערי NOR שזוכרים ביט אחד',
   'Why A AND NOT A can flash, seen in the timing diagram': 'למה A AND NOT A יכול להבהב, כפי שרואים בדיאגרמת הזמנים',
+  'The assembler': 'האסמבלר',
+  'How each line of a program becomes a word of a ROM': 'איך כל שורה של תוכנית הופכת למילה ב-ROM',
+  'A processor, step by step': 'מעבד, צעד אחר צעד',
+  'Work the clock by hand and follow a program through PC, ROM and ACC':
+    'הפעילו את השעון ביד ועקבו אחרי תוכנית דרך PC, ‏ROM ו-ACC',
+  Instruction: 'הוראה',
+  'Word 0 is the line LDI 4. The high digits hold the code of LDI, {code}, and the low digits the operand, 4.':
+    'מילה 0 היא השורה LDI 4. הספרות העליונות מחזיקות את הקוד של LDI, ‏{code}, והתחתונות את האופרנד, 4.',
+  'Word 1 is ADD 3: the code of ADD, {code}, and the operand 3. A comment after ; becomes nothing.':
+    'מילה 1 היא ADD 3: הקוד של ADD, ‏{code}, והאופרנד 3. הערה אחרי ; לא הופכת לשום דבר.',
+  'Word 2 is JMP start. The label start names address 0, so the operand is 0, and JMP is code {code}.':
+    'מילה 2 היא JMP start. התווית start היא שם לכתובת 0, ולכן האופרנד 0, ו-JMP הוא קוד {code}.',
+  'Word 3 has no line, so it is 0. Select the ROM and choose Edit the program: change a line, and Assemble into the memory writes the words.':
+    'למילה 3 אין שורה, ולכן היא 0. בחרו את ה-ROM ולחצו על „עריכת התוכנית”: שנו שורה, ו„אסמבלו לזיכרון” כותב את המילים.',
+  'The program counter PC is 0, so the ROM gives its first word: LDI 5. Nothing moves until the clock rises.':
+    'מונה התוכנית PC הוא 0, ולכן ה-ROM נותן את המילה הראשונה שלו: LDI 5. שום דבר לא זז עד שהשעון עולה.',
+  'The clock rose. The accumulator ACC took 5, which LDI loads, and PC counted on to 1.':
+    'השעון עלה. הצובר ACC קיבל 5, ש-LDI טוען, ו-PC התקדם ל-1.',
+  'The clock fell, and nothing moved. The ROM now gives ADD 2, and the ALU already has 5 + 2 waiting for ACC.':
+    'השעון ירד, ושום דבר לא זז. ה-ROM נותן עכשיו ADD 2, וה-ALU כבר מחזיק 5 + 2 שמחכה ל-ACC.',
+  'ACC is 7 and PC is 2, where the word is JMP start. The decoder of the instruction tells the counter to load.':
+    'ACC הוא 7 ו-PC הוא 2, ושם המילה היא JMP start. מפענח ההוראה אומר למונה לטעון.',
+  'On the next rise PC loads the operand, 0, in place of counting, and ACC keeps 7 through the jump.':
+    'בעלייה הבאה PC טוען את האופרנד, 0, במקום לספור, ו-ACC שומר על 7 לאורך הקפיצה.',
+  'PC is back at 0 and the loop goes on. Select the ROM and choose Edit the program to write your own.':
+    'PC חזר ל-0 והלולאה ממשיכה. בחרו את ה-ROM ולחצו על „עריכת התוכנית” כדי לכתוב תוכנית משלכם.',
   'Small processor': 'מעבד קטן',
   'Radix 2. An assembled program runs an ALU on an accumulator, with jumps, one instruction a clock':
     'בסיס 2. תוכנית מאוסמבלת מפעילה ALU על צובר, עם קפיצות, פקודה אחת בכל פעימת שעון',

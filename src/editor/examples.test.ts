@@ -328,6 +328,49 @@ describe('lessons', () => {
     }
   })
 
+  it('step the processor the way their notes tell it', () => {
+    const project = fromProjectData(LESSONS.find((lesson) => lesson.id === 'lesson-processor')!.build())
+    const circuit = project.circuits[project.active]
+    const bridge = new SimBridge()
+    bridge.sim.setRadix(2)
+    bridge.sync(circuit.doc, project.circuits)
+    const parts = Object.values(circuit.doc.components)
+    const shown = (label: string): number | undefined => {
+      const part = parts.find((item) => item.type === 'output' && item.label === label)!
+      const probe = bridge.probeTerminal(terminalKey({ kind: 'pin', component: part.id, port: 'in' }))
+      return probe ? numberValue(probe.value, 2) : undefined
+    }
+    const seen: [number | undefined, number | undefined][] = []
+    for (const step of circuit.steps!) {
+      for (const [id, value] of Object.entries(step.inputs)) bridge.setInput(id, value)
+      bridge.sim.run(40)
+      seen.push([shown('PC'), shown('ACC')])
+    }
+    // PC and ACC after each step: LDI 5 at the first rise, ADD 2 at the second, JMP start at the third.
+    expect(seen).toEqual([[0, 0], [1, 5], [1, 5], [2, 7], [2, 7], [0, 7]])
+  })
+
+  it('read the assembled words their notes name', () => {
+    const project = fromProjectData(LESSONS.find((lesson) => lesson.id === 'lesson-assembler')!.build())
+    const circuit = project.circuits[project.active]
+    const bridge = new SimBridge()
+    bridge.sim.setRadix(2)
+    bridge.sync(circuit.doc, project.circuits)
+    const parts = Object.values(circuit.doc.components)
+    const shown = (label: string): number | undefined => {
+      const part = parts.find((item) => item.type === 'output' && item.label === label)!
+      const probe = bridge.probeTerminal(terminalKey({ kind: 'pin', component: part.id, port: 'in' }))
+      return probe ? numberValue(probe.value, 2) : undefined
+    }
+    const seen = circuit.steps!.map((step) => {
+      for (const [id, value] of Object.entries(step.inputs)) bridge.setInput(id, value)
+      bridge.sim.settle()
+      return [shown('Instruction'), shown('Operand')]
+    })
+    // LDI 4, ADD 3, JMP start (address 0), and an empty word.
+    expect(seen).toEqual([[8, 4], [0, 3], [9, 0], [0, 0]])
+  })
+
   it('show the glitch they talk about', () => {
     const project = fromProjectData(LESSONS[2].build())
     const doc = project.circuits[project.active].doc
